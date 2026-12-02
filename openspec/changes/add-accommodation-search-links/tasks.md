@@ -29,10 +29,15 @@
 - [ ] 5.3 Add the slider to the form with the range text in the default currency, plus en/de translations. Verify that the key sets match and the slider works with the mouse and keyboard in `npm run dev`.
 - [x] 5.4 Extend `cypress/e2e/search.cy.ts`: no price on load; moving the handles with the keyboard updates the range text and adds the Airbnb and Booking.com price parameters; other links carry no price. Verify that the search spec passes.
 
-## 6. Tests and integration
+## 6. Provider params types
 
-- [x] 6.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
-- [ ] 6.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
+- [x] 6.1 Split `lib/booking-links.ts` into `lib/booking-links/` (`search.ts`, `url.ts`, `index.ts`, and one file per provider in `providers/`), each provider with a documented `<Provider>SearchParams` type and a `to<Provider>Params()` mapping (design §3b). Verify with `tsc` and a before/after run over 7 sample searches showing identical URLs apart from the new price params.
+- [x] 6.2 Map price onto Expedia (`nightly_price`) and Trip.com (`listFilters` + `curr`) from the captured links (design §3a). Verify with a param-by-param comparison against the captured Barcelona links and by extending the Cypress price test; the search spec passes.
+
+## 7. Tests and integration
+
+- [x] 7.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
+- [ ] 7.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up
 

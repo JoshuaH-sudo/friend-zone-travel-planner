@@ -47,7 +47,7 @@ describe("Search page", () => {
   };
 
   /** Parsed URL of a provider link, read from its current href. */
-  const linkUrl = (id: "booking" | "airbnb") =>
+  const linkUrl = (id: string) =>
     cy
       .get(`[data-cy=provider-link-${id}]`)
       .invoke("attr", "href")
@@ -203,7 +203,7 @@ describe("Search page", () => {
       });
   });
 
-  it("adds the price range to the Airbnb and Booking.com links only", () => {
+  it("adds the price range to the Airbnb, Booking.com, Expedia and Trip.com links only", () => {
     visitSearch();
     // Default range: no price filter anywhere.
     cy.get("[data-cy=search-price-value]").should("have.text", "$0 – $500+");
@@ -224,10 +224,20 @@ describe("Search page", () => {
       expect(url.searchParams.get("selected_currency")).to.equal("USD");
       expect(url.searchParams.get("nflt")).to.equal("price=USD-50-200-1");
     });
-    for (const id of ["expedia", "hotels", "vrbo", "tripcom", "google"]) {
+    linkUrl("expedia")
+      .its("searchParams")
+      .invoke("getAll", "nightly_price")
+      .should("deep.eq", ["50", "200"]);
+    linkUrl("tripcom").then((url) => {
+      expect(url.searchParams.get("listFilters")).to.equal(
+        "15~Range*15*50~200",
+      );
+      expect(url.searchParams.get("curr")).to.equal("USD");
+    });
+    for (const id of ["hotels", "vrbo", "google"]) {
       cy.get(`[data-cy=provider-link-${id}]`)
         .invoke("attr", "href")
-        .should("not.match", /price|currency/i);
+        .should("not.match", /price|currency|curr=|listFilters/i);
     }
 
     // Keyboard: repeated presses build on each other (200 -> 300 -> 400).
@@ -250,6 +260,14 @@ describe("Search page", () => {
       .its("searchParams")
       .invoke("get", "nflt")
       .should("eq", "price=USD-50-max-1");
+    linkUrl("expedia")
+      .its("searchParams")
+      .invoke("getAll", "nightly_price")
+      .should("deep.eq", ["50"]);
+    linkUrl("tripcom")
+      .its("searchParams")
+      .invoke("get", "listFilters")
+      .should("eq", "15~Range*15*50~");
   });
 
   it("encodes special characters in the destination", () => {

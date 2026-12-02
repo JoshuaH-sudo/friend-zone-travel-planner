@@ -58,7 +58,13 @@ URLs are built with `URL` and `URLSearchParams`, never by joining strings, so en
 - `toAccommodationSearch()` adds `priceMin` only when above 0 and `priceMax` only when below 500, plus the currency.
 - **Airbnb**: `price_min`, `price_max`, `currency`. Checked live: `price_max=80` cut results to about €88 a night or less, and `price_min=300` raised them to €310 a night or more.
 - **Booking.com**: `selected_currency=<CUR>` and `nflt=price=<CUR>-<min>-<max>-1`, with `max` as the literal word when there is no upper limit. This is Booking's usual filter format, but it can't be checked automatically (bot block).
-- **Left out**: Trip.com recorded `minPrice` but showed no sign of using `maxPrice`; Google ignores prices in `q` ("Price, Not selected"); no Expedia-group format could be confirmed.
+- **Expedia**: `nightly_price` repeated as `[min, max]` (only `[min]` with no maximum), taken from a link captured on expedia.com. It has no currency parameter and uses the site's own currency (USD on expedia.com). The captured link sent `-3` for the lowest handle; links here send `0`.
+- **Trip.com**: `listFilters=15~Range*15*<min>~<max>` (empty max for no limit) plus `curr`, taken from a link captured on trip.com. The page was confirmed to read it as a filter (`0|70`, `50|200`, `50|`). The earlier `minPrice`/`maxPrice` params were dropped: only `minPrice` was read.
+- **Left out**: Google ignores prices in `q` ("Price, Not selected"); Hotels.com and Vrbo probably share Expedia's `nightly_price` but no captured link confirms it.
+
+### 3b. One params type per provider
+`lib/booking-links/` is split by provider: `providers/<provider>.ts` holds a `<Provider>SearchParams` type, with a comment on every query param giving its format and an example taken from a link captured on that site; a `to<Provider>Params(search)` mapping from the neutral `AccommodationSearch`; and the provider entry (`id`, `label`, `baseUrl`, `toParams`). `url.ts` serializes any params object in key order (arrays become repeated keys, undefined is left out). `search.ts` holds the neutral search and its validation. Expedia, Hotels.com and Vrbo share `ExpediaGroupSearchParams`, with flags for rooms and price.
+*Alternatives:* one builder function per provider writing straight to `URLSearchParams` (the first version). It worked, but the param names and formats were spread through imperative code and hard to compare with links captured from each site.
 
 ### 4. Validation with zod and react-hook-form
 Following `AccommodationForm`: a zod schema with `destination.trim().min(1)`, both dates required, `.refine(checkOut > checkIn)` with the error on `checkOut`, `adults` 1–30, `children` 0–10, `rooms` 1–30, and `childAges` (an array whose length matches `children`, each 0–17). `useFieldArray` (or resizing the array) keeps the age inputs in step with the child count. Error messages use translation keys.
