@@ -36,6 +36,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {tHeader("trips")}
             </Link>
             <Link
+              href="/search"
+              data-cy="nav-search-link"
+              className={cn(
+                "hover:bg-secondary rounded-lg px-3 py-2 text-sm",
+                pathname.startsWith("/search")
+                  ? "bg-secondary text-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              {tHeader("search")}
+            </Link>
+            <Link
               href="/settings"
               className={cn(
                 "hover:bg-secondary rounded-lg px-3 py-2 text-sm",

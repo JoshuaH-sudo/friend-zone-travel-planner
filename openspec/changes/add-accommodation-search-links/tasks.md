@@ -1,0 +1,26 @@
+# Tasks
+
+## 1. Link builders
+
+- [x] 1.1 Create `lib/booking-links.ts` with the `AccommodationSearch`/`ProviderLink` types, the Booking.com and Airbnb builders (using `URL`/`URLSearchParams`, with one `age` param per child for Booking), and `buildAccommodationLinks()`. Verify with `npx tsc --noEmit` and by checking in a quick `node`/`tsx` run that the spec's Lisbon example produces the exact Booking.com and Airbnb URLs, and that "São Paulo / Centro & Sé" round-trips through `URL` with no extra params.
+
+## 2. Accommodation form
+
+- [x] 2.1 Add the `search.*` translation keys (field labels, placeholders, validation errors, submit button, results heading, provider names, "opens in new tab" hint) to `messages/en.json` and `messages/de.json`. Verify both files parse and have matching key sets (`node -e` key diff).
+- [x] 2.2 Build `app/search/components/AccommodationSearchForm.tsx` (client): react-hook-form + zod schema per design §4. Use defaults 2 adults / 0 children / 1 room, date-only check-in/check-out pickers from `Calendar` + `Popover` with past dates disabled, `YYYY-MM-DD` local formatting, and child age inputs in step with the child count. Validate on change (`mode: "onChange"`), with no submit button. Add `data-cy` attributes on every input. Verify with `tsc` (ESLint currently crashes on every file) and by checking in `npm run dev` that each validation error from the spec appears.
+- [ ] 2.3 Add `toAccommodationSearch()` to `lib/booking-links.ts` and make the builders skip missing fields. Render provider links from the first load, recomputed live from the watched form values (design §5). Each link is an `<a target="_blank" rel="noopener noreferrer" data-cy="provider-link-<id>">`. Verify in `npm run dev` that clicking each link opens a filled-in results page on Booking.com and on Airbnb.
+
+## 3. Page, navigation and SEO
+
+- [x] 3.1 Create `app/search/page.tsx` (server component) with `generateMetadata` reading `metadata.search.*` (title, description, OpenGraph and Twitter, as in `app/support/page.tsx`), a hero/heading and an Accommodation section holding the form. Add the `metadata.search` keys to both message files. Verify that `/search` renders with the right `<title>` in both locales.
+- [x] 3.2 Add a "Search" nav link (`header.search` key, both locales) in `components/layout/AppLayout.tsx` next to Trips and Settings. Verify that it appears and goes to `/search`.
+- [x] 3.3 Add the `/search` entry to `app/sitemap.ts`. Verify that `/sitemap.xml` lists it.
+
+## 4. Tests and integration
+
+- [x] 4.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
+- [ ] 4.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
+
+## Workflow follow-up
+
+- Archive the change after review to create `openspec/specs/booking-search-links/spec.md`.

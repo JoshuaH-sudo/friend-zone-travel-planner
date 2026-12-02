@@ -15,6 +15,10 @@
     "trip": {
       "title": "Trip Details",
       "description": "View and manage your trip itinerary, budget, map, and expenses."
+    },
+    "search": {
+      "title": "Find Stays",
+      "description": "Enter your destination, dates and guests once, then jump straight to prefilled accommodation searches on Booking.com and Airbnb."
     }
   },
   "layout": {
@@ -27,7 +31,8 @@
     "toggleTheme": "Toggle theme",
     "settings": "Settings",
     "trips": "Trips",
-    "support": "Support"
+    "support": "Support",
+    "search": "Search"
   },
   "home": {
     "newTripName": "New Trip",
@@ -447,5 +452,36 @@
     "import": "Import",
     "success": "Trip imported.",
     "error": "Import failed."
+  },
+  "search": {
+    "eyebrow": "Search",
+    "title": "Find a place to stay",
+    "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites. Nothing is sent anywhere until you click a link.",
+    "accommodationTitle": "Accommodation",
+    "destination": "Destination",
+    "destinationPlaceholder": "e.g. Lisbon, Portugal",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "pickDate": "Pick a date",
+    "adults": "Adults",
+    "children": "Children",
+    "rooms": "Rooms",
+    "childAge": "Age of child {number}",
+    "resultsTitle": "Open your search",
+    "resultsDescription": "Each link opens the provider's results with your details filled in.",
+    "openProvider": "Search on {provider}",
+    "opensInNewTab": "(opens in a new tab)",
+    "providerNotes": {
+      "booking": "Includes rooms and children's ages.",
+      "airbnb": "Rooms and children's ages are not supported by Airbnb links."
+    },
+    "errors": {
+      "destinationRequired": "Enter a destination.",
+      "checkOutAfterCheckIn": "Check-out must be after check-in.",
+      "adultsRange": "Enter between 1 and 30 adults.",
+      "childrenRange": "Enter between 0 and 10 children.",
+      "roomsRange": "Enter between 1 and 30 rooms.",
+      "childAgeRequired": "Enter an age from 0 to 17."
+    }
   }
 }

@@ -15,6 +15,10 @@
     "trip": {
       "title": "Reisedetails",
       "description": "Verwalte deine Reiseroute, Budget, Karte und Ausgaben."
+    },
+    "search": {
+      "title": "Unterkunft finden",
+      "description": "Gib Reiseziel, Daten und Gäste einmal ein und springe direkt zu vorausgefüllten Unterkunftssuchen auf Booking.com und Airbnb."
     }
   },
   "layout": {
@@ -27,7 +31,8 @@
     "toggleTheme": "Design umschalten",
     "settings": "Einstellungen",
     "trips": "Reisen",
-    "support": "Support"
+    "support": "Support",
+    "search": "Suche"
   },
   "home": {
     "newTripName": "Neue Reise",
@@ -447,5 +452,36 @@
     "import": "Importieren",
     "success": "Reise importiert.",
     "error": "Import fehlgeschlagen."
+  },
+  "search": {
+    "eyebrow": "Suche",
+    "title": "Finde eine Unterkunft",
+    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten. Es wird nichts gesendet, bis du auf einen Link klickst.",
+    "accommodationTitle": "Unterkunft",
+    "destination": "Reiseziel",
+    "destinationPlaceholder": "z. B. Lissabon, Portugal",
+    "checkIn": "Anreise",
+    "checkOut": "Abreise",
+    "pickDate": "Datum wählen",
+    "adults": "Erwachsene",
+    "children": "Kinder",
+    "rooms": "Zimmer",
+    "childAge": "Alter von Kind {number}",
+    "resultsTitle": "Suche öffnen",
+    "resultsDescription": "Jeder Link öffnet die Ergebnisse des Anbieters mit deinen Angaben.",
+    "openProvider": "Auf {provider} suchen",
+    "opensInNewTab": "(öffnet in einem neuen Tab)",
+    "providerNotes": {
+      "booking": "Inklusive Zimmeranzahl und Alter der Kinder.",
+      "airbnb": "Zimmeranzahl und Alter der Kinder werden von Airbnb-Links nicht unterstützt."
+    },
+    "errors": {
+      "destinationRequired": "Gib ein Reiseziel ein.",
+      "checkOutAfterCheckIn": "Die Abreise muss nach der Anreise liegen.",
+      "adultsRange": "Gib zwischen 1 und 30 Erwachsene ein.",
+      "childrenRange": "Gib zwischen 0 und 10 Kinder ein.",
+      "roomsRange": "Gib zwischen 1 und 30 Zimmer ein.",
+      "childAgeRequired": "Gib ein Alter von 0 bis 17 ein."
+    }
   }
 }
