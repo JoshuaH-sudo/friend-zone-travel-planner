@@ -14,6 +14,12 @@ import { defineProvider } from "../url";
  *  &regionId=513&startDate=2027-01-04&endDate=2027-01-08&adults=1
  *  &sort=RECOMMENDED&nightly_price=-3&nightly_price=70`
  *
+ * Example (Vrbo; Yokohama, 13–19 Dec 2026, 2 adults, 1 child aged 5,
+ * up to $109/night) — same params, no `rooms`:
+ * `/search?destination=Yokohama%2C+Kanagawa+Prefecture%2C+Japan&regionId=10593
+ *  &startDate=2026-12-13&endDate=2026-12-19&adults=2&children=1_5
+ *  &sort=RECOMMENDED&nightly_price=-3&nightly_price=109`
+ *
  * These sites block automated requests, so only links captured by hand in a
  * browser confirm the format.
  */
@@ -27,7 +33,8 @@ export type ExpediaGroupSearchParams = {
   /** Number of adults (per room as a comma list; here the total, in room 1). */
   adults?: number;
   /**
-   * Children as a comma list of `<room>_<age>`, e.g. `1_7,1_4`.
+   * Children as a comma list of `<room>_<age>`, e.g. `1_5` (one child aged 5
+   * in room 1) or `1_7,1_4`.
    * Every child is put in room 1.
    */
   children?: string;
@@ -35,9 +42,9 @@ export type ExpediaGroupSearchParams = {
   rooms?: number;
   /**
    * Price per night, repeated as `[min, max]` in the site's own currency
-   * (USD on expedia.com; there is no currency parameter). The captured link
-   * sent `-3` for the lowest handle; links here send `0`. With no upper limit
-   * only the minimum is sent.
+   * (USD on expedia.com and vrbo.com; there is no currency parameter). Both
+   * captured links sent `-3` for the lowest handle; links here send `0`. With
+   * no upper limit only the minimum is sent.
    */
   nightly_price?: number[];
   // Not set: `regionId` (Expedia's internal place ID, which free text cannot
@@ -47,7 +54,7 @@ export type ExpediaGroupSearchParams = {
 type ExpediaGroupOptions = {
   /** Send `rooms` (Expedia, Hotels.com) or not (Vrbo). */
   rooms: boolean;
-  /** Send `nightly_price`; only confirmed for Expedia. */
+  /** Send `nightly_price`; confirmed for Expedia and Vrbo. */
   price: boolean;
 };
 
@@ -95,5 +102,5 @@ export const vrboProvider = defineProvider({
   label: "Vrbo",
   baseUrl: "https://www.vrbo.com/search",
   toParams: (search) =>
-    toExpediaGroupParams(search, { rooms: false, price: false }),
+    toExpediaGroupParams(search, { rooms: false, price: true }),
 });

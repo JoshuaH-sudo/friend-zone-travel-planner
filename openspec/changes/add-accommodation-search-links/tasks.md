@@ -32,7 +32,7 @@
 ## 6. Provider params types
 
 - [x] 6.1 Split `lib/booking-links.ts` into `lib/booking-links/` (`search.ts`, `url.ts`, `index.ts`, and one file per provider in `providers/`), each provider with a documented `<Provider>SearchParams` type and a `to<Provider>Params()` mapping (design §3b). Verify with `tsc` and a before/after run over 7 sample searches showing identical URLs apart from the new price params.
-- [x] 6.2 Map price onto Expedia (`nightly_price`) and Trip.com (`listFilters` + `curr`) from the captured links (design §3a). Verify with a param-by-param comparison against the captured Barcelona links and by extending the Cypress price test; the search spec passes.
+- [x] 6.2 Map price onto Expedia and Vrbo (`nightly_price`) and Trip.com (`listFilters` + `curr`) from the captured links (design §3a). Verify with a param-by-param comparison against the captured Barcelona and Yokohama links and by extending the Cypress price test; the search spec passes.
 
 ## 7. Tests and integration
 

@@ -41,7 +41,7 @@ The form SHALL have a two-handle slider for price per night, from 0 to 500 in st
 
 #### Scenario: Upper handle at the top
 - **WHEN** the visitor sets the lower handle to 50 and leaves the upper handle at 500
-- **THEN** the links carry a minimum price of 50 and no maximum (Booking.com `price=<CUR>-50-max-1`, Expedia a single `nightly_price=50`, Trip.com `15~Range*15*50~`)
+- **THEN** the links carry a minimum price of 50 and no maximum (Booking.com `price=<CUR>-50-max-1`, Expedia and Vrbo a single `nightly_price=50`, Trip.com `15~Range*15*50~`)
 
 ### Requirement: Accommodation form validation
 The form SHALL check each field as the visitor edits it. A non-empty destination is needed for a destination to be sent. Check-out must be later than check-in. Adults must be 1–30, children 0–10 and rooms 1–30, and each child needs an age from 0 to 17. An invalid field SHALL show an error next to it once the visitor has changed it, and SHALL be left out of the links (see Prefilled provider links).
@@ -86,11 +86,11 @@ The page SHALL show one link each for Booking.com, Airbnb, Expedia, Hotels.com, 
 - **WHEN** the visitor enters destination "Lisbon, Portugal", check-in 2027-03-10 and check-out 2027-03-14
 - **THEN** the Google Hotels link points to `https://www.google.com/travel/search`, with `q=hotels in Lisbon, Portugal from March 10 2027 to March 14 2027` (URL-encoded), and carries no guest or room counts
 
-#### Scenario: Price filter in Airbnb, Booking.com, Expedia and Trip.com links
+#### Scenario: Price filter in Airbnb, Booking.com, Expedia, Vrbo and Trip.com links
 - **WHEN** the visitor sets the price range to 50–200 with the default currency EUR
 - **THEN** the Airbnb link adds `price_min=50`, `price_max=200` and `currency=EUR`, and the Booking.com link adds `selected_currency=EUR` and `nflt=price=EUR-50-200-1` (URL-encoded)
-- **AND** the Expedia link adds `nightly_price=50&nightly_price=200`, and the Trip.com link adds `listFilters=15~Range*15*50~200` and `curr=EUR` (URL-encoded)
-- **AND** the Hotels.com, Vrbo and Google Hotels links carry no price, since their price filters could not be confirmed
+- **AND** the Expedia and Vrbo links add `nightly_price=50&nightly_price=200`, and the Trip.com link adds `listFilters=15~Range*15*50~200` and `curr=EUR` (URL-encoded)
+- **AND** the Hotels.com and Google Hotels links carry no price, since their price filters could not be confirmed
 
 #### Scenario: Special characters in the destination
 - **WHEN** the visitor enters a destination with spaces, accents, slashes or `&` (for example "São Paulo / Centro & Sé")
