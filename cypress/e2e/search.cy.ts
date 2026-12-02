@@ -29,6 +29,23 @@ describe("Search page", () => {
       .type(value);
   };
 
+  /**
+   * Set a price slider handle the way the browser does for a drag or arrow
+   * key: change the native range input's value and fire an input event.
+   */
+  const setThumb = (index: 0 | 1, value: number) => {
+    cy.get(`[data-cy=search-price-slider-thumb-${index}]`).then(($input) => {
+      const input = $input[0] as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      setter?.call(input, String(value));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  };
+
   /** Parsed URL of a provider link, read from its current href. */
   const linkUrl = (id: "booking" | "airbnb") =>
     cy
@@ -156,6 +173,83 @@ describe("Search page", () => {
       .and("have.attr", "rel")
       .and("match", /noopener/)
       .and("match", /noreferrer/);
+  });
+
+  it("builds prefilled links for Expedia, Hotels.com, Vrbo, Trip.com and Google Hotels", () => {
+    visitSearch();
+    fillLisbonSearch();
+
+    const expected: Record<string, string> = {
+      expedia: `https://www.expedia.com/Hotel-Search?destination=Lisbon%2C+Portugal&startDate=${checkIn}&endDate=${checkOut}&adults=2&children=1_7&rooms=1`,
+      hotels: `https://www.hotels.com/Hotel-Search?destination=Lisbon%2C+Portugal&startDate=${checkIn}&endDate=${checkOut}&adults=2&children=1_7&rooms=1`,
+      vrbo: `https://www.vrbo.com/search?destination=Lisbon%2C+Portugal&startDate=${checkIn}&endDate=${checkOut}&adults=2&children=1_7`,
+      tripcom: `https://www.trip.com/hotels/list?keyword=Lisbon%2C+Portugal&checkin=${checkIn}&checkout=${checkOut}&adult=2&children=1&ages=7&crn=1`,
+      google: `https://www.google.com/travel/search?q=hotels+in+Lisbon%2C+Portugal+from+March+10+${year}+to+March+14+${year}`,
+    };
+    for (const [id, href] of Object.entries(expected)) {
+      cy.get(`[data-cy=provider-link-${id}]`).should("have.attr", "href", href);
+    }
+  });
+
+  it("shows all 7 provider links, each opening safely in a new tab", () => {
+    visitSearch();
+    cy.get("[data-cy^=provider-link-]")
+      .should("have.length", 7)
+      .each(($a) => {
+        expect($a.attr("target")).to.equal("_blank");
+        expect($a.attr("rel"))
+          .to.match(/noopener/)
+          .and.match(/noreferrer/);
+      });
+  });
+
+  it("adds the price range to the Airbnb and Booking.com links only", () => {
+    visitSearch();
+    // Default range: no price filter anywhere.
+    cy.get("[data-cy=search-price-value]").should("have.text", "$0 – $500+");
+    cy.get("[data-cy^=provider-link-]").each(($a) => {
+      expect($a.attr("href")).not.to.match(/price|currency/);
+    });
+
+    setThumb(0, 50);
+    setThumb(1, 200);
+    cy.get("[data-cy=search-price-value]").should("have.text", "$50 – $200");
+
+    linkUrl("airbnb").then((url) => {
+      expect(url.searchParams.get("price_min")).to.equal("50");
+      expect(url.searchParams.get("price_max")).to.equal("200");
+      expect(url.searchParams.get("currency")).to.equal("USD");
+    });
+    linkUrl("booking").then((url) => {
+      expect(url.searchParams.get("selected_currency")).to.equal("USD");
+      expect(url.searchParams.get("nflt")).to.equal("price=USD-50-200-1");
+    });
+    for (const id of ["expedia", "hotels", "vrbo", "tripcom", "google"]) {
+      cy.get(`[data-cy=provider-link-${id}]`)
+        .invoke("attr", "href")
+        .should("not.match", /price|currency/i);
+    }
+
+    // Keyboard: repeated presses build on each other (200 -> 300 -> 400).
+    // Wait for each update before the next press, as a person would.
+    for (const expected of ["$50 – $300", "$50 – $400"]) {
+      cy.get("[data-cy=search-price-slider-thumb-1]")
+        .focus()
+        .trigger("keydown", { key: "PageUp", force: true });
+      cy.get("[data-cy=search-price-value]").should("have.text", expected);
+    }
+
+    // Upper handle back to the top: no maximum.
+    setThumb(1, 500);
+    cy.get("[data-cy=search-price-value]").should("have.text", "$50 – $500+");
+    linkUrl("airbnb")
+      .its("searchParams")
+      .invoke("has", "price_max")
+      .should("eq", false);
+    linkUrl("booking")
+      .its("searchParams")
+      .invoke("get", "nflt")
+      .should("eq", "price=USD-50-max-1");
   });
 
   it("encodes special characters in the destination", () => {

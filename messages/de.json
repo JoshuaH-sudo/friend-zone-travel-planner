@@ -471,10 +471,6 @@
     "resultsDescription": "Jeder Link öffnet die Ergebnisse des Anbieters mit deinen Angaben.",
     "openProvider": "Auf {provider} suchen",
     "opensInNewTab": "(öffnet in einem neuen Tab)",
-    "providerNotes": {
-      "booking": "Inklusive Zimmeranzahl und Alter der Kinder.",
-      "airbnb": "Zimmeranzahl und Alter der Kinder werden von Airbnb-Links nicht unterstützt."
-    },
     "errors": {
       "destinationRequired": "Gib ein Reiseziel ein.",
       "checkOutAfterCheckIn": "Die Abreise muss nach der Anreise liegen.",
@@ -482,6 +478,10 @@
       "childrenRange": "Gib zwischen 0 und 10 Kinder ein.",
       "roomsRange": "Gib zwischen 1 und 30 Zimmer ein.",
       "childAgeRequired": "Gib ein Alter von 0 bis 17 ein."
-    }
+    },
+    "priceRange": "Preis pro Nacht",
+    "priceRangeValue": "{min} – {max}",
+    "priceMinLabel": "Mindestpreis pro Nacht",
+    "priceMaxLabel": "Höchstpreis pro Nacht"
   }
 }

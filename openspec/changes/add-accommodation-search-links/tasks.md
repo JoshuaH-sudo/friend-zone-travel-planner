@@ -16,10 +16,23 @@
 - [x] 3.2 Add a "Search" nav link (`header.search` key, both locales) in `components/layout/AppLayout.tsx` next to Trips and Settings. Verify that it appears and goes to `/search`.
 - [x] 3.3 Add the `/search` entry to `app/sitemap.ts`. Verify that `/sitemap.xml` lists it.
 
-## 4. Tests and integration
+## 4. More providers
 
-- [x] 4.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
-- [ ] 4.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
+- [x] 4.1 Add Expedia, Hotels.com, Vrbo, Trip.com and Google Hotels builders to `lib/booking-links.ts` (design §3), each skipping missing fields like the others. Verify with a `tsx` run that the spec's Lisbon example produces each expected URL.
+- [x] 4.2 Lay the 7 links out in a responsive grid. Verify that the key sets still match and that `/search` shows all 7 links.
+- [x] 4.3 Extend `cypress/e2e/search.cy.ts` with the exact Lisbon `href` for each new provider, and check that all 7 links have `target="_blank"` and a safe `rel`. Verify that the search spec passes.
+
+## 5. Price range
+
+- [x] 5.1 Add `components/ui/slider.tsx` (base-ui `Slider`, two thumbs, styled like the other inputs). Verify with `tsc`.
+- [x] 5.2 Add `priceMin`/`priceMax`/`currency` to `toAccommodationSearch()` and the Airbnb and Booking.com builders (design §3a). Verify with a `tsx` run that 50–200 EUR and 50–(no max) produce the expected URLs, and that the default range adds nothing.
+- [ ] 5.3 Add the slider to the form with the range text in the default currency, plus en/de translations. Verify that the key sets match and the slider works with the mouse and keyboard in `npm run dev`.
+- [x] 5.4 Extend `cypress/e2e/search.cy.ts`: no price on load; moving the handles with the keyboard updates the range text and adds the Airbnb and Booking.com price parameters; other links carry no price. Verify that the search spec passes.
+
+## 6. Tests and integration
+
+- [x] 6.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
+- [ ] 6.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up
 

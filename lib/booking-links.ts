@@ -5,6 +5,9 @@
  * file so a provider change only needs fixing in one place.
  */
 
+import { format } from "date-fns";
+import { enUS } from "date-fns/locale";
+
 /**
  * A search with only valid values. Any field left undefined is omitted from
  * the provider links, and the provider asks for it instead.
@@ -19,6 +22,11 @@ export type AccommodationSearch = {
   /** One age (0-17) per child; undefined omits children entirely. */
   childAges?: number[];
   rooms?: number;
+  /** Price per night, in `currency`. Set only when narrower than the full range. */
+  priceMin?: number;
+  priceMax?: number;
+  /** ISO 4217 code; set whenever priceMin or priceMax is set. */
+  currency?: string;
 };
 
 /** Raw form values, which may be empty, NaN or out of range. */
@@ -30,7 +38,13 @@ export type AccommodationSearchInput = {
   children: number;
   childAges: number[];
   rooms: number;
+  /** [min, max] price per night from the slider. */
+  priceRange: [number, number];
+  currency: string;
 };
+
+/** Price slider bounds; the top value means "no maximum". */
+export const PRICE_RANGE = { min: 0, max: 500, step: 10 } as const;
 
 export const ACCOMMODATION_LIMITS = {
   adults: { min: 1, max: 30 },
@@ -87,10 +101,27 @@ export function toAccommodationSearch(
       search.childAges = ages;
     }
   }
+  const [priceMin, priceMax] = input.priceRange;
+  if (Number.isFinite(priceMin) && priceMin > PRICE_RANGE.min) {
+    search.priceMin = priceMin;
+  }
+  if (Number.isFinite(priceMax) && priceMax < PRICE_RANGE.max) {
+    search.priceMax = priceMax;
+  }
+  if (search.priceMin !== undefined || search.priceMax !== undefined) {
+    search.currency = input.currency;
+  }
   return search;
 }
 
-export type AccommodationProviderId = "booking" | "airbnb";
+export type AccommodationProviderId =
+  | "booking"
+  | "airbnb"
+  | "expedia"
+  | "hotels"
+  | "vrbo"
+  | "tripcom"
+  | "google";
 
 export type ProviderLink = {
   id: AccommodationProviderId;
@@ -122,6 +153,13 @@ function buildBookingUrl(search: AccommodationSearch): string {
   for (const age of search.childAges ?? []) {
     params.append("age", String(age));
   }
+  if (search.currency) {
+    // Booking's price filter: price=<CUR>-<min>-<max>-1, "max" for no limit.
+    params.set("selected_currency", search.currency);
+    const min = search.priceMin ?? PRICE_RANGE.min;
+    const max = search.priceMax ?? "max";
+    params.set("nflt", `price=${search.currency}-${min}-${max}-1`);
+  }
   return url.toString();
 }
 
@@ -140,12 +178,105 @@ function buildAirbnbUrl(search: AccommodationSearch): string {
   if (search.childAges) {
     params.set("children", String(search.childAges.length));
   }
+  if (search.priceMin !== undefined) {
+    params.set("price_min", String(search.priceMin));
+  }
+  if (search.priceMax !== undefined) {
+    params.set("price_max", String(search.priceMax));
+  }
+  if (search.currency) params.set("currency", search.currency);
+  return url.toString();
+}
+
+/**
+ * Expedia-group search (Expedia, Hotels.com, Vrbo). `children` is a comma
+ * list of `<room>_<age>`; every child is put in room 1. These sites block
+ * automated requests, so the format has only been checked by hand.
+ */
+function buildExpediaGroupUrl(
+  base: string,
+  search: AccommodationSearch,
+  includeRooms: boolean,
+): string {
+  const url = new URL(base);
+  const params = url.searchParams;
+  if (search.destination) params.set("destination", search.destination);
+  if (search.checkIn && search.checkOut) {
+    params.set("startDate", search.checkIn);
+    params.set("endDate", search.checkOut);
+  }
+  if (search.adults !== undefined) params.set("adults", String(search.adults));
+  if (search.childAges && search.childAges.length > 0) {
+    params.set("children", search.childAges.map((age) => `1_${age}`).join(","));
+  }
+  if (includeRooms && search.rooms !== undefined) {
+    params.set("rooms", String(search.rooms));
+  }
+  return url.toString();
+}
+
+function buildTripComUrl(search: AccommodationSearch): string {
+  const url = new URL("https://www.trip.com/hotels/list");
+  const params = url.searchParams;
+  if (search.destination) params.set("keyword", search.destination);
+  if (search.checkIn && search.checkOut) {
+    params.set("checkin", search.checkIn);
+    params.set("checkout", search.checkOut);
+  }
+  if (search.adults !== undefined) params.set("adult", String(search.adults));
+  if (search.childAges) {
+    params.set("children", String(search.childAges.length));
+    if (search.childAges.length > 0) {
+      params.set("ages", search.childAges.join(","));
+    }
+  }
+  if (search.rooms !== undefined) params.set("crn", String(search.rooms));
+  return url.toString();
+}
+
+/** "2027-03-10" -> "March 10 2027", always in English for Google to parse. */
+function toGoogleDateText(value: string): string {
+  const [y, m, d] = value.split("-").map(Number);
+  return format(new Date(y, m - 1, d), "MMMM d yyyy", { locale: enUS });
+}
+
+/**
+ * Google ignores date parameters but reads English dates written in `q`.
+ * It does not read guest counts from `q`, so those are left out.
+ */
+function buildGoogleHotelsUrl(search: AccommodationSearch): string {
+  const url = new URL("https://www.google.com/travel/search");
+  let query = search.destination ? `hotels in ${search.destination}` : "hotels";
+  if (search.checkIn && search.checkOut) {
+    query += ` from ${toGoogleDateText(search.checkIn)} to ${toGoogleDateText(search.checkOut)}`;
+  }
+  url.searchParams.set("q", query);
   return url.toString();
 }
 
 export const accommodationProviders: AccommodationProvider[] = [
   { id: "booking", label: "Booking.com", build: buildBookingUrl },
   { id: "airbnb", label: "Airbnb", build: buildAirbnbUrl },
+  {
+    id: "expedia",
+    label: "Expedia",
+    build: (s) =>
+      buildExpediaGroupUrl("https://www.expedia.com/Hotel-Search", s, true),
+  },
+  {
+    id: "hotels",
+    label: "Hotels.com",
+    build: (s) =>
+      buildExpediaGroupUrl("https://www.hotels.com/Hotel-Search", s, true),
+  },
+  {
+    id: "vrbo",
+    label: "Vrbo",
+    // Vrbo books whole properties, so there is no rooms parameter.
+    build: (s) => buildExpediaGroupUrl("https://www.vrbo.com/search", s, false),
+  },
+  { id: "tripcom", label: "Trip.com", build: buildTripComUrl },
+  { id: "google", label: "Google Hotels", build: buildGoogleHotelsUrl },
 ];
 
 export function buildAccommodationLinks(

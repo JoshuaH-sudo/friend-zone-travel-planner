@@ -28,6 +28,21 @@ The accommodation form SHALL have these fields: destination (free text), check-i
 - **WHEN** the visitor sets the number of children to 2
 - **THEN** two child age inputs are shown, each accepting a whole number from 0 to 17
 
+### Requirement: Price range slider
+The form SHALL have a two-handle slider for price per night, from 0 to 500 in steps of 10, in the app's default currency (from Settings). It SHALL show the chosen range as text, with the top end shown as "500+" meaning no upper limit. The default is the full range, meaning no price filter.
+
+#### Scenario: Default price range
+- **WHEN** the accommodation form first appears
+- **THEN** the slider covers the full range, and no provider link carries a price filter
+
+#### Scenario: Visitor narrows the range
+- **WHEN** the visitor moves the handles to 50 and 200, with the default currency set to EUR
+- **THEN** the range text shows €50 to €200 per night, and the links that support price filters carry that range in EUR
+
+#### Scenario: Upper handle at the top
+- **WHEN** the visitor sets the lower handle to 50 and leaves the upper handle at 500
+- **THEN** the links carry a minimum price of 50 and no maximum
+
 ### Requirement: Accommodation form validation
 The form SHALL check each field as the visitor edits it. A non-empty destination is needed for a destination to be sent. Check-out must be later than check-in. Adults must be 1–30, children 0–10 and rooms 1–30, and each child needs an age from 0 to 17. An invalid field SHALL show an error next to it once the visitor has changed it, and SHALL be left out of the links (see Prefilled provider links).
 
@@ -44,7 +59,7 @@ The form SHALL check each field as the visitor edits it. A non-empty destination
 - **THEN** an error appears on the child age field, and the links carry no children or child ages
 
 ### Requirement: Prefilled provider links
-The page SHALL show one link each for Booking.com and Airbnb as soon as it loads, with no submit step. Each link's URL SHALL carry every currently valid value: destination, check-in and check-out dates (`YYYY-MM-DD`), adults, children, and (where the provider supports them) child ages and rooms. Invalid or empty values SHALL be left out. Following a link SHALL open that provider's search for those details.
+The page SHALL show one link each for Booking.com, Airbnb, Expedia, Hotels.com, Vrbo, Trip.com and Google Hotels as soon as it loads, with no submit step. Each link's URL SHALL carry every currently valid value: destination, check-in and check-out dates (`YYYY-MM-DD`), adults, children, and (where the provider supports them) child ages and rooms. Invalid or empty values SHALL be left out. Following a link SHALL open that provider's search for those details.
 
 #### Scenario: Links visible on first load
 - **WHEN** the visitor opens `/search` and has not typed anything
@@ -58,6 +73,24 @@ The page SHALL show one link each for Booking.com and Airbnb as soon as it loads
 - **WHEN** the visitor enters destination "Lisbon, Portugal", check-in 2027-03-10, check-out 2027-03-14, 2 adults, and 1 child aged 7
 - **THEN** the Airbnb link points to `https://www.airbnb.com/s/homes`, with the destination given only in the query, using query parameters `query=Lisbon, Portugal` (URL-encoded), `checkin=2027-03-10`, `checkout=2027-03-14`, `adults=2` and `children=1`
 
+#### Scenario: Expedia-group links carry the search
+- **WHEN** the visitor enters destination "Lisbon, Portugal", check-in 2027-03-10, check-out 2027-03-14, 2 adults, 1 child aged 7, and 1 room
+- **THEN** the Expedia and Hotels.com links point to `https://www.expedia.com/Hotel-Search` and `https://www.hotels.com/Hotel-Search`, with query parameters `destination=Lisbon, Portugal` (URL-encoded), `startDate=2027-03-10`, `endDate=2027-03-14`, `adults=2`, `children=1_7` and `rooms=1`
+- **AND** the Vrbo link points to `https://www.vrbo.com/search`, with the same parameters except `rooms`
+
+#### Scenario: Trip.com link carries the search
+- **WHEN** the visitor enters destination "Lisbon, Portugal", check-in 2027-03-10, check-out 2027-03-14, 2 adults, 1 child aged 7, and 1 room
+- **THEN** the Trip.com link points to `https://www.trip.com/hotels/list`, with query parameters `keyword=Lisbon, Portugal` (URL-encoded), `checkin=2027-03-10`, `checkout=2027-03-14`, `adult=2`, `children=1`, `ages=7` and `crn=1`
+
+#### Scenario: Google Hotels link carries destination and dates
+- **WHEN** the visitor enters destination "Lisbon, Portugal", check-in 2027-03-10 and check-out 2027-03-14
+- **THEN** the Google Hotels link points to `https://www.google.com/travel/search`, with `q=hotels in Lisbon, Portugal from March 10 2027 to March 14 2027` (URL-encoded), and carries no guest or room counts
+
+#### Scenario: Price filter in Airbnb and Booking.com links
+- **WHEN** the visitor sets the price range to 50–200 with the default currency EUR
+- **THEN** the Airbnb link adds `price_min=50`, `price_max=200` and `currency=EUR`, and the Booking.com link adds `selected_currency=EUR` and `nflt=price=EUR-50-200-1` (URL-encoded)
+- **AND** the Expedia, Hotels.com, Vrbo, Trip.com and Google Hotels links carry no price, since their price filters could not be confirmed
+
 #### Scenario: Special characters in the destination
 - **WHEN** the visitor enters a destination with spaces, accents, slashes or `&` (for example "São Paulo / Centro & Sé")
 - **THEN** each link encodes the destination so the provider receives the exact text typed, and no stray query parameters are created
@@ -66,7 +99,7 @@ The page SHALL show one link each for Booking.com and Airbnb as soon as it loads
 Each provider link SHALL open in a new browser tab. It SHALL not give the provider page access to the app's window (no opener) and SHALL not send referrer details.
 
 #### Scenario: Visitor follows a provider link
-- **WHEN** the visitor clicks the Booking.com or Airbnb link
+- **WHEN** the visitor clicks any provider link
 - **THEN** the provider's results page opens in a new tab, and the search page stays open in the original tab
 
 ### Requirement: Links stay in step with the form

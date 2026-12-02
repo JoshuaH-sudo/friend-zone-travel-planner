@@ -46,6 +46,20 @@ URLs are built with `URL` and `URLSearchParams`, never by joining strings, so en
   *Alternatives:* Airbnb's own path style (`/s/Lisbon--Portugal/homes`). It finds the same places but needs extra handling for "/" in destinations.
 *Alternatives:* localized domains (`booking.de`, `airbnb.de`). The `.com` domains redirect by locale themselves, so a single format is simpler.
 
+- **Expedia / Hotels.com** (same platform): `https://www.expedia.com/Hotel-Search` / `https://www.hotels.com/Hotel-Search` with `destination`, `startDate`, `endDate`, `adults`, `children` and `rooms`. `children` is a comma list of `<room>_<age>`, with every child put in room 1 (for example `1_7,1_4`). `adults` is the total. These sites block automated requests (HTTP 429), so the format could only be checked by hand in a browser.
+- **Vrbo** (Expedia group): `https://www.vrbo.com/search` with the same parameters minus `rooms`, since Vrbo books whole properties. Also unchecked for the same reason.
+- **Trip.com**: `https://www.trip.com/hotels/list` with `keyword`, `checkin`, `checkout`, `adult`, `children`, `ages` (comma list) and `crn` (rooms). The returned page was confirmed to read every one of these values, including several children and rooms.
+- **Google Hotels**: `https://www.google.com/travel/search?q=hotels in <dest> from <Month D YYYY> to <Month D YYYY>`. Google ignores `checkin`/`checkout` parameters (it fell back to today), but reads dates written in English in `q`; the page showed "Wed, Mar 10" to "Sun, Mar 14". The guest count is not read from `q` (it stayed at 2), so guests are left out. Dates are always written in English, whatever the app's language, because that is what Google parses.
+- **Checked and left out for now**: Trivago (`?sQuery=` reads only the destination, fails on commas and accents, and sent "Sao Paulo" to São Miguel, Portugal), Agoda and Hostelworld (no free-text search link; both need internal city IDs or continent/country/city paths).
+
+### 3a. Price range
+- Slider: base-ui `Slider` (already a dependency through `@base-ui/react`), wrapped as `components/ui/slider.tsx` with two thumbs. Each thumb renders a native `<input type="range">`, so it works with the keyboard and screen readers.
+- Range 0–500 per night, step 10. 500 means "no maximum". The currency is the app's `defaultCurrency` setting, so links use the same currency the rest of the app shows.
+- `toAccommodationSearch()` adds `priceMin` only when above 0 and `priceMax` only when below 500, plus the currency.
+- **Airbnb**: `price_min`, `price_max`, `currency`. Checked live: `price_max=80` cut results to about €88 a night or less, and `price_min=300` raised them to €310 a night or more.
+- **Booking.com**: `selected_currency=<CUR>` and `nflt=price=<CUR>-<min>-<max>-1`, with `max` as the literal word when there is no upper limit. This is Booking's usual filter format, but it can't be checked automatically (bot block).
+- **Left out**: Trip.com recorded `minPrice` but showed no sign of using `maxPrice`; Google ignores prices in `q` ("Price, Not selected"); no Expedia-group format could be confirmed.
+
 ### 4. Validation with zod and react-hook-form
 Following `AccommodationForm`: a zod schema with `destination.trim().min(1)`, both dates required, `.refine(checkOut > checkIn)` with the error on `checkOut`, `adults` 1–30, `children` 0–10, `rooms` 1–30, and `childAges` (an array whose length matches `children`, each 0–17). `useFieldArray` (or resizing the array) keeps the age inputs in step with the child count. Error messages use translation keys.
 

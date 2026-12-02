@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { addDays } from "date-fns";
@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { Slider } from "@/components/ui/slider";
+import { useSettings } from "@/lib/SettingsProvider";
 import {
   DatePicker,
   parseLocalDate,
@@ -18,6 +20,7 @@ import {
 } from "@/components/ui/date-picker";
 import {
   ACCOMMODATION_LIMITS,
+  PRICE_RANGE,
   buildAccommodationLinks,
   toAccommodationSearch,
   type AccommodationSearchInput,
@@ -26,7 +29,8 @@ import { cn } from "@/lib/utils";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
-type AccommodationSearchValues = AccommodationSearchInput;
+// Currency comes from Settings, not from the form.
+type AccommodationSearchValues = Omit<AccommodationSearchInput, "currency">;
 
 const defaultValues: AccommodationSearchValues = {
   destination: "",
@@ -36,6 +40,7 @@ const defaultValues: AccommodationSearchValues = {
   children: 0,
   rooms: 1,
   childAges: [],
+  priceRange: [PRICE_RANGE.min, PRICE_RANGE.max],
 };
 
 /** Clamp a possibly-NaN child count into the renderable range. */
@@ -46,6 +51,8 @@ function childCount(value: number): number {
 
 export function AccommodationSearchForm() {
   const t = useTranslations("search");
+  const locale = useLocale();
+  const { defaultCurrency } = useSettings();
 
   const schema = useMemo(() => {
     const count = (min: number, max: number, message: string) =>
@@ -64,6 +71,7 @@ export function AccommodationSearchForm() {
         children: count(0, MAX_CHILDREN, t("errors.childrenRange")),
         rooms: count(1, 30, t("errors.roomsRange")),
         childAges: z.array(count(0, 17, t("errors.childAgeRequired"))),
+        priceRange: z.tuple([z.number(), z.number()]),
       })
       .refine(
         (data) => {
@@ -112,7 +120,24 @@ export function AccommodationSearchForm() {
 
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
-  const links = buildAccommodationLinks(toAccommodationSearch(values));
+  const links = buildAccommodationLinks(
+    toAccommodationSearch({ ...values, currency: defaultCurrency }),
+  );
+
+  const formatPrice = (amount: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: defaultCurrency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  const [priceMin, priceMax] = values.priceRange;
+  const priceText = t("priceRangeValue", {
+    min: formatPrice(priceMin),
+    max:
+      priceMax >= PRICE_RANGE.max
+        ? `${formatPrice(PRICE_RANGE.max)}+`
+        : formatPrice(priceMax),
+  });
 
   const checkIn = values.checkIn;
   const today = toLocalDateString(new Date());
@@ -247,6 +272,46 @@ export function AccommodationSearchForm() {
             ))}
           </div>
         )}
+
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <Label id="search-price-label">{t("priceRange")}</Label>
+            <span
+              className="text-muted-foreground text-sm"
+              aria-live="polite"
+              data-cy="search-price-value"
+            >
+              {priceText}
+            </span>
+          </div>
+          <Controller
+            control={control}
+            name="priceRange"
+            render={({ field }) => (
+              <Slider
+                aria-labelledby="search-price-label"
+                value={field.value}
+                onValueChange={(value) =>
+                  field.onChange(value as [number, number])
+                }
+                min={PRICE_RANGE.min}
+                max={PRICE_RANGE.max}
+                step={PRICE_RANGE.step}
+                largeStep={100}
+                minStepsBetweenValues={1}
+                getThumbLabel={(index) =>
+                  index === 0 ? t("priceMinLabel") : t("priceMaxLabel")
+                }
+                getThumbValueText={(value) =>
+                  value >= PRICE_RANGE.max
+                    ? `${formatPrice(PRICE_RANGE.max)}+`
+                    : formatPrice(value)
+                }
+                data-cy="search-price-slider"
+              />
+            )}
+          />
+        </div>
       </form>
 
       <section
@@ -262,7 +327,7 @@ export function AccommodationSearchForm() {
             {t("resultsDescription")}
           </p>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {links.map((link) => (
             <li key={link.id} className="flex flex-col gap-1">
               <a
@@ -280,9 +345,6 @@ export function AccommodationSearchForm() {
                 <ExternalLink className="h-4 w-4" aria-hidden />
                 <span className="sr-only">{t("opensInNewTab")}</span>
               </a>
-              <p className="text-muted-foreground px-1 text-xs">
-                {t(`providerNotes.${link.id}`)}
-              </p>
             </li>
           ))}
         </ul>

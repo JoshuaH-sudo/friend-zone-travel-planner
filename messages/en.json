@@ -471,10 +471,6 @@
     "resultsDescription": "Each link opens the provider's results with your details filled in.",
     "openProvider": "Search on {provider}",
     "opensInNewTab": "(opens in a new tab)",
-    "providerNotes": {
-      "booking": "Includes rooms and children's ages.",
-      "airbnb": "Rooms and children's ages are not supported by Airbnb links."
-    },
     "errors": {
       "destinationRequired": "Enter a destination.",
       "checkOutAfterCheckIn": "Check-out must be after check-in.",
@@ -482,6 +478,10 @@
       "childrenRange": "Enter between 0 and 10 children.",
       "roomsRange": "Enter between 1 and 30 rooms.",
       "childAgeRequired": "Enter an age from 0 to 17."
-    }
+    },
+    "priceRange": "Price per night",
+    "priceRangeValue": "{min} – {max}",
+    "priceMinLabel": "Minimum price per night",
+    "priceMaxLabel": "Maximum price per night"
   }
 }
