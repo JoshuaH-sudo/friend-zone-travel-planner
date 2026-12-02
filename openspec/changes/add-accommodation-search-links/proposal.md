@@ -1,0 +1,30 @@
+# Proposal
+
+## Why
+
+To find somewhere to stay, people retype the same destination, dates and guest count into each booking site. A standalone page in the app can take those details once and give links that open Booking.com and Airbnb on results pages that are already filled in. This saves time and gives the app a starting point for more booking shortcuts later (flights, trains, car hire).
+
+## What Changes
+
+- Add a new standalone page at `/search`. It does not depend on a trip, and visitors can use it with no saved data.
+- The first (and for now only) form on the page is **Accommodation**. It has fields for destination, check-in date, check-out date, number of adults, number of children (with each child's age), and number of rooms.
+- After the form is submitted with valid input, the page shows one link per provider: **Booking.com** and **Airbnb**. Each link opens the provider's search results page in a new tab, with the form values already in the link's query.
+- The form is checked before links are shown: a destination is required, check-out must be after check-in, and guest and room counts must be within sensible limits.
+- The page is added to the header navigation and the sitemap, gets its own SEO metadata like other pages do, and has English and German translations.
+- No account, back end or provider API is used. Links are built in the browser only.
+
+## Capabilities
+
+### New Capabilities
+- `booking-search-links`: A standalone page that turns basic travel search details into prefilled search links for outside booking providers. It starts with an accommodation form for Booking.com and Airbnb, and is built so more forms and providers can be added later.
+
+### Modified Capabilities
+<!-- None: openspec/specs/ has no existing capabilities. -->
+
+## Impact
+
+- **New route**: `app/search/page.tsx`, plus a client form component and a pure URL builder module (for example `lib/booking-links.ts`).
+- **Navigation / SEO**: `app/components/Header.tsx` (new nav link), `app/sitemap.ts` (new entry), `messages/en.json` and `messages/de.json` (new `metadata.search`, `header.search` and `search.*` keys).
+- **Tests**: a new Cypress spec `cypress/e2e/search.cy.ts`.
+- **Dependencies**: none new. It reuses the existing shadcn UI parts (`Card`, `Input`, `Field`, `Button`, the date picker), `react-hook-form`/`zod` if they are already used for forms, and `date-fns`.
+- **External systems**: it relies on the public search URL formats of Booking.com and Airbnb. These are not versioned APIs and could change without warning (see design.md).
