@@ -482,6 +482,27 @@
     "priceRange": "Price per night",
     "priceRangeValue": "{min} – {max}",
     "priceMinLabel": "Minimum price per night",
-    "priceMaxLabel": "Maximum price per night"
+    "priceMaxLabel": "Maximum price per night",
+    "savedStays": {
+      "title": "Saved stays",
+      "inputLabel": "Paste a link to a place you like",
+      "placeholder": "https://…",
+      "add": "Add",
+      "empty": "No saved stays yet. Paste a link from any booking site.",
+      "invalid": "Enter a link starting with http:// or https://.",
+      "duplicate": "That link is already saved.",
+      "loading": "Reading details…",
+      "unreadable": "Couldn't read the details from this site. Use edit to add them.",
+      "opensInNewTab": "(opens in a new tab)",
+      "edit": "Edit details",
+      "remove": "Remove",
+      "save": "Save",
+      "cancel": "Cancel",
+      "fields": {
+        "name": "Name",
+        "price": "Price",
+        "address": "Address"
+      }
+    }
   }
 }

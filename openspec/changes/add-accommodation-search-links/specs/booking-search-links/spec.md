@@ -111,7 +111,7 @@ Provider links SHALL update as the visitor edits the form, so they always match 
 - **THEN** both links carry "Porto" without any further action, and never keep pointing to "Lisbon"
 
 ### Requirement: No personal data leaves the device except through provider links
-The search page SHALL not send the form values to any server run by the app, and SHALL not need an account. The values SHALL only leave the device when the visitor follows a provider link.
+The search page SHALL not send the search form values to any server run by the app, and SHALL not need an account. The values SHALL only leave the device when the visitor follows a provider link. The one exception is a pasted accommodation link, which is sent to the app's server so it can read the page's details (see `accommodation-link-previews`).
 
 #### Scenario: Filling in the form
 - **WHEN** the visitor fills in an accommodation search

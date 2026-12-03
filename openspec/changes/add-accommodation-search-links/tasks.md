@@ -34,10 +34,21 @@
 - [x] 6.1 Split `lib/booking-links.ts` into `lib/booking-links/` (`search.ts`, `url.ts`, `index.ts`, and one file per provider in `providers/`), each provider with a documented `<Provider>SearchParams` type and a `to<Provider>Params()` mapping (design §3b). Verify with `tsc` and a before/after run over 7 sample searches showing identical URLs apart from the new price params.
 - [x] 6.2 Map price onto Expedia and Vrbo (`nightly_price`) and Trip.com (`listFilters` + `curr`) from the captured links (design §3a). Verify with a param-by-param comparison against the captured Barcelona and Yokohama links and by extending the Cypress price test; the search spec passes.
 
-## 7. Tests and integration
+## 7. Saved stays
 
-- [x] 7.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
-- [ ] 7.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
+- [x] 7.1 Add `lib/link-preview/parse.ts` (JSON-LD, Open Graph, `<title>` → name, price, address, site name). Verify with a `tsx` run over sample HTML (a Hotel with `PostalAddress` and offers, an `@graph` page, an Open Graph-only page, an empty page).
+- [x] 7.2 Add `lib/link-preview/safe-fetch.ts` and `app/api/link-preview/route.ts` (design §3c). Verify with `curl` that a public page returns details, and that `http://localhost:3000`, `http://127.0.0.1`, `http://169.254.169.254` and `ftp://` links are refused.
+- [x] 7.3 Build the saved stays panel (paste input, cards with name link, price, address and host, loading/error states, edit and remove) with `localStorage` persistence, and the two-column page layout. Add en/de translations. Verify with `tsc`, matching key sets, and by checking in `npm run dev`.
+- [x] 7.4 Add Cypress tests with the route stubbed: paste adds a card with a safe new-tab name link, price and address; invalid and duplicate links show errors; a failed fetch shows the fallback card; editing a price survives a reload; removing a card survives a reload. Verify that the search spec passes.
+
+- [x] 7.5 Show the Open Graph preview on each card: parse `og:image`/`twitter:image`/schema.org `image` (absolute http(s) only) and `og:description`, store them, and render the image across the card top (hidden if it fails to load) and the description under the name. Verify with a `tsx` run over sample HTML (relative, object, array and unsafe images), the live route on a Hostelworld listing, and Cypress tests for the image, description and broken-image fallback.
+
+- [x] 7.6 Take the first link out of pasted text (`lib/link-preview/extract-url.ts`), and fill missing details from the final URL (`lib/link-preview/url-hints.ts`, with `FetchFailedError` carrying the last address). Verify with `tsx` cases for extraction (share messages, punctuation, brackets, quotes, no link) and hints (Expedia .com/.co.uk, Booking.com language suffixes, unknown sites), the live route on `https://expe.onelink.me/hnLd/odwgebmk`, and a Cypress test pasting a share message.
+
+## 8. Tests and integration
+
+- [x] 8.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
+- [ ] 8.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up
 

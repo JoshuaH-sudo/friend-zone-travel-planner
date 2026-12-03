@@ -482,6 +482,27 @@
     "priceRange": "Preis pro Nacht",
     "priceRangeValue": "{min} – {max}",
     "priceMinLabel": "Mindestpreis pro Nacht",
-    "priceMaxLabel": "Höchstpreis pro Nacht"
+    "priceMaxLabel": "Höchstpreis pro Nacht",
+    "savedStays": {
+      "title": "Gespeicherte Unterkünfte",
+      "inputLabel": "Füge einen Link zu einer Unterkunft ein",
+      "placeholder": "https://…",
+      "add": "Hinzufügen",
+      "empty": "Noch keine gespeicherten Unterkünfte. Füge einen Link von einer beliebigen Buchungsseite ein.",
+      "invalid": "Gib einen Link ein, der mit http:// oder https:// beginnt.",
+      "duplicate": "Dieser Link ist bereits gespeichert.",
+      "loading": "Details werden gelesen…",
+      "unreadable": "Die Details konnten von dieser Seite nicht gelesen werden. Füge sie über Bearbeiten hinzu.",
+      "opensInNewTab": "(öffnet in einem neuen Tab)",
+      "edit": "Details bearbeiten",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "fields": {
+        "name": "Name",
+        "price": "Preis",
+        "address": "Adresse"
+      }
+    }
   }
 }
