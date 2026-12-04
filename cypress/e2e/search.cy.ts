@@ -22,7 +22,9 @@ const pickDates = (trigger: string, from: string, to: string) => {
   cy.get(`[data-day="${from}"]:not([data-outside]) button`).click();
   showDay(to);
   cy.get(`[data-day="${to}"]:not([data-outside]) button`).click();
-  // Choosing check-out closes the calendar.
+  // The calendar stays open until the user leaves it.
+  cy.contains("Select check-in date").should("be.visible");
+  cy.get("body").type("{esc}");
   cy.get("[data-day]").should("not.exist");
   cy.get(trigger)
     .should("have.attr", "data-from", from)
@@ -150,6 +152,37 @@ describe("Search page", () => {
       .its("searchParams")
       .invoke("get", "checkin")
       .should("eq", `${year}-03-01`);
+  });
+
+  it("previews the range on hover, stays open, and restarts after a full range", () => {
+    visitSearch("desktop");
+    const day = (iso: string) =>
+      cy.get(`[data-day="${iso}"]:not([data-outside])`);
+    cy.get(searchDates).click();
+    showDay(checkIn);
+    day(checkIn).find("button").click();
+
+    // Hovering a later day shades check-in up to it, like a chosen range.
+    day(`${year}-03-12`).find("button").trigger("mouseover");
+    day(`${year}-03-11`).should("have.class", "preview-day");
+    day(`${year}-03-12`).should("have.class", "preview-end");
+    day(`${year}-03-13`).should("not.have.class", "preview-day");
+
+    // Picking check-out keeps the calendar open.
+    day(checkOut).find("button").click();
+    cy.get(searchDates).should("have.attr", "data-to", checkOut);
+    cy.get("[data-cy=search-dates-input-calendar]").should("be.visible");
+    day(`${year}-03-11`).should("not.have.class", "preview-day");
+
+    // Another click starts over with a new check-in.
+    day(`${year}-03-20`).find("button").click();
+    cy.get(searchDates).should("have.attr", "data-from", `${year}-03-20`);
+    cy.get(searchDates).should("not.have.attr", "data-to");
+    cy.contains("Select check-out date").should("be.visible");
+
+    // Clicking away closes it.
+    cy.get("h1").click();
+    cy.get("[data-cy=search-dates-input-calendar]").should("not.exist");
   });
 
   it("clears both dates at once", () => {

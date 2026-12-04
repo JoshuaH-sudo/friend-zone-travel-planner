@@ -13,6 +13,14 @@ import { cn } from "@/lib/utils";
 
 export type CalendarProps = DayPickerProps;
 
+/** Month arrows, in the same light green as hovered days and ranges. */
+const NAV_BUTTON = cn(
+  "flex h-7 w-7 items-center justify-center rounded-md p-0",
+  "bg-primary/15 text-foreground hover:bg-primary/25 [&_svg]:fill-current",
+  "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
+  "disabled:opacity-40",
+);
+
 function Calendar({
   className,
   classNames,
@@ -52,14 +60,8 @@ function Calendar({
         months_dropdown: "font-medium",
         years_dropdown: "font-medium",
         nav: "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
-        button_previous: cn(
-          "h-7 w-7 rounded-md border border-input p-0 opacity-60 shadow-xs fill-text-foreground",
-          "hover:opacity-100 hover:bg-accent flex items-center justify-center bg-accent",
-        ),
-        button_next: cn(
-          "h-7 w-7 rounded-md border border-input p-0 opacity-60 shadow-xs fill-text-foreground",
-          "hover:opacity-100 hover:bg-accent flex items-center justify-center bg-accent",
-        ),
+        button_previous: NAV_BUTTON,
+        button_next: NAV_BUTTON,
         weekdays: "flex",
         weekday:
           "text-muted-foreground w-9 text-center text-[0.8rem] font-normal",
@@ -68,14 +70,15 @@ function Calendar({
         day: "flex h-9 w-9 items-center justify-center p-0 text-sm",
         day_button: cn(
           "h-9 w-9 rounded-md p-0 font-normal",
-          "hover:bg-accent hover:text-accent-foreground",
+          "hover:bg-primary/15 hover:text-foreground",
           "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
         ),
         ...classNames,
       }}
       modifiersClassNames={{
+        // The day's own hover tint stays off a filled (selected) day.
         selected:
-          "bg-primary! text-primary-foreground! rounded-md hover:bg-primary! hover:text-primary-foreground!",
+          "bg-primary! text-primary-foreground! rounded-md [&_button]:hover:bg-transparent [&_button]:hover:text-primary-foreground",
         today: "font-semibold",
         outside: "text-muted-foreground opacity-50",
         disabled: "text-muted-foreground opacity-30 cursor-not-allowed",

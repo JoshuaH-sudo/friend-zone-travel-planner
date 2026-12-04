@@ -58,6 +58,8 @@
 
 - [x] 7.11 Replace the check-in/check-out pickers with one Airbnb-style `DateRangePicker` in the search form and the saved-stay edit form (design §6). Verify with `tsc`, the search Cypress spec (range picking, restart before check-in, clear, two months on desktop, saved-stay dates) and screenshots on desktop and mobile.
 
+- [x] 7.12 Preview the range on hover while choosing check-out, keep the calendar open after check-out until the user clicks away, and restart from a new check-in on the next click. Verify with `tsc`, the search Cypress spec (preview classes, stays open, restart, click away) and a screenshot of the hover preview.
+
 - [ ] 8.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up

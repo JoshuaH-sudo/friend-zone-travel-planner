@@ -52,7 +52,15 @@ The form SHALL check each field as the visitor edits it. A non-empty destination
 
 #### Scenario: Picking dates on one calendar
 - **WHEN** the visitor opens the dates field and clicks 10 March, then 14 March
-- **THEN** the field shows "Mar 10 – 14" with "4 nights", the calendar closes, and the links carry both dates
+- **THEN** the field shows "Mar 10 – 14" with "4 nights", the calendar stays open until the visitor clicks away, and the links carry both dates
+
+#### Scenario: Previewing check-out
+- **WHEN** check-in is 10 March and the visitor moves the pointer over 12 March
+- **THEN** 10 to 12 March are shaded the way a chosen range is
+
+#### Scenario: Clicking after a full range
+- **WHEN** 10 to 14 March is chosen and the visitor clicks 20 March
+- **THEN** 20 March becomes the new check-in and check-out is to be chosen again
 
 #### Scenario: Clicking a day before check-in
 - **WHEN** check-in is 10 March and the visitor next clicks 1 March

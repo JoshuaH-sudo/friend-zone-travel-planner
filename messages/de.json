@@ -456,7 +456,7 @@
   "search": {
     "eyebrow": "Suche",
     "title": "Finde eine Unterkunft",
-    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten. Es wird nichts gesendet, bis du auf einen Link klickst.",
+    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten.",
     "accommodationTitle": "Unterkunft",
     "destination": "Reiseziel",
     "destinationPlaceholder": "z. B. Lissabon, Portugal",
