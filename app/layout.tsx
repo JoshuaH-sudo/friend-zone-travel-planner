@@ -62,6 +62,10 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
+           <meta
+          name="impact-site-verification"
+          {...{ value: "44f53c72-104f-4a10-a960-aedf2a76dfe2" }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
