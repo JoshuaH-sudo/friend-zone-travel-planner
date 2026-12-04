@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { BedDouble } from "lucide-react";
+import { BedDouble, Bookmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccommodationSearchForm } from "./components/AccommodationSearchForm";
+import { SavedStaysPanel } from "./components/SavedStaysPanel";
+import { SearchDatesProvider } from "./components/SearchDatesContext";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -48,20 +50,43 @@ export default async function SearchPage() {
         </div>
       </section>
 
-      <Card
-        className="shadow-soft rounded-2xl border"
-        data-cy="accommodation-search-section"
-      >
-        <CardHeader className="flex flex-row items-center gap-3">
-          <BedDouble className="text-primary" aria-hidden />
-          <CardTitle>
-            <h2 className="text-xl font-semibold">{t("accommodationTitle")}</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AccommodationSearchForm />
-        </CardContent>
-      </Card>
+      <SearchDatesProvider>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Card
+            className="shadow-soft rounded-2xl border"
+            data-cy="saved-stays-section"
+          >
+            <CardHeader className="flex flex-row items-center gap-3">
+              <Bookmark className="text-primary" aria-hidden />
+              <CardTitle>
+                <h2 className="text-xl font-semibold">
+                  {t("savedStays.title")}
+                </h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <SavedStaysPanel />
+            </CardContent>
+          </Card>
+
+          <Card
+            className="shadow-soft rounded-2xl border"
+            data-cy="accommodation-search-section"
+          >
+            <CardHeader className="flex flex-row items-center gap-3">
+              <BedDouble className="text-primary" aria-hidden />
+              <CardTitle>
+                <h2 className="text-xl font-semibold">
+                  {t("accommodationTitle")}
+                </h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AccommodationSearchForm />
+            </CardContent>
+          </Card>
+        </div>
+      </SearchDatesProvider>
     </div>
   );
 }

@@ -2,31 +2,29 @@
 
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { addDays } from "date-fns";
-import { ExternalLink } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import {
-  DatePicker,
-  parseLocalDate,
-  toLocalDateString,
-} from "@/components/ui/date-picker";
+import { Slider } from "@/components/ui/slider";
+import { useSettings } from "@/lib/SettingsProvider";
+import { parseLocalDate, toLocalDateString } from "@/components/ui/date-picker";
 import {
   ACCOMMODATION_LIMITS,
-  buildAccommodationLinks,
+  PRICE_RANGE,
   toAccommodationSearch,
   type AccommodationSearchInput,
 } from "@/lib/booking-links";
-import { cn } from "@/lib/utils";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { useSearchDates } from "./SearchDatesContext";
+import { ProviderLinks } from "./ProviderLinks";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
-type AccommodationSearchValues = AccommodationSearchInput;
+// Currency comes from Settings, not from the form.
+type AccommodationSearchValues = Omit<AccommodationSearchInput, "currency">;
 
 const defaultValues: AccommodationSearchValues = {
   destination: "",
@@ -36,6 +34,7 @@ const defaultValues: AccommodationSearchValues = {
   children: 0,
   rooms: 1,
   childAges: [],
+  priceRange: [PRICE_RANGE.min, PRICE_RANGE.max],
 };
 
 /** Clamp a possibly-NaN child count into the renderable range. */
@@ -46,6 +45,8 @@ function childCount(value: number): number {
 
 export function AccommodationSearchForm() {
   const t = useTranslations("search");
+  const locale = useLocale();
+  const { defaultCurrency } = useSettings();
 
   const schema = useMemo(() => {
     const count = (min: number, max: number, message: string) =>
@@ -64,6 +65,7 @@ export function AccommodationSearchForm() {
         children: count(0, MAX_CHILDREN, t("errors.childrenRange")),
         rooms: count(1, 30, t("errors.roomsRange")),
         childAges: z.array(count(0, 17, t("errors.childAgeRequired"))),
+        priceRange: z.tuple([z.number(), z.number()]),
       })
       .refine(
         (data) => {
@@ -112,14 +114,40 @@ export function AccommodationSearchForm() {
 
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
-  const links = buildAccommodationLinks(toAccommodationSearch(values));
+  const search = toAccommodationSearch({
+    ...values,
+    currency: defaultCurrency,
+  });
+
+  const formatPrice = (amount: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: defaultCurrency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  const [priceMin, priceMax] = values.priceRange;
+  const priceText = t("priceRangeValue", {
+    min: formatPrice(priceMin),
+    max:
+      priceMax >= PRICE_RANGE.max
+        ? `${formatPrice(PRICE_RANGE.max)}+`
+        : formatPrice(priceMax),
+  });
 
   const checkIn = values.checkIn;
+  const checkOut = values.checkOut;
+  const { setDates } = useSearchDates();
+  // Share valid dates with the saved stays panel (new links start with them).
+  useEffect(() => {
+    const inDate = parseLocalDate(checkIn);
+    const outDate = parseLocalDate(checkOut);
+    setDates({
+      checkIn: inDate ? checkIn : undefined,
+      checkOut: outDate && (!inDate || outDate > inDate) ? checkOut : undefined,
+    });
+  }, [checkIn, checkOut, setDates]);
+
   const today = toLocalDateString(new Date());
-  const checkInDate = parseLocalDate(checkIn);
-  const minCheckOut = checkInDate
-    ? toLocalDateString(addDays(checkInDate, 1))
-    : toLocalDateString(addDays(new Date(), 1));
 
   const numberField = (
     name: "adults" | "children" | "rooms",
@@ -167,52 +195,28 @@ export function AccommodationSearchForm() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="search-checkIn">{t("checkIn")}</Label>
-            <Controller
-              control={control}
-              name="checkIn"
-              rules={{ deps: ["checkOut"] }}
-              render={({ field }) => (
-                <DatePicker
-                  id="search-checkIn"
-                  value={field.value}
-                  onChange={field.onChange}
-                  min={today}
-                  placeholder={t("pickDate")}
-                  invalid={!!errors.checkIn}
-                  data-cy="search-checkin-input"
-                />
-              )}
-            />
-            <FieldError
-              data-cy="search-checkin-error"
-              errors={[errors.checkIn]}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="search-checkOut">{t("checkOut")}</Label>
-            <Controller
-              control={control}
-              name="checkOut"
-              render={({ field }) => (
-                <DatePicker
-                  id="search-checkOut"
-                  value={field.value}
-                  onChange={field.onChange}
-                  min={minCheckOut}
-                  placeholder={t("pickDate")}
-                  invalid={!!errors.checkOut}
-                  data-cy="search-checkout-input"
-                />
-              )}
-            />
-            <FieldError
-              data-cy="search-checkout-error"
-              errors={[errors.checkOut]}
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="search-dates">{t("dates")}</Label>
+          <DateRangePicker
+            id="search-dates"
+            from={checkIn}
+            to={checkOut}
+            min={today}
+            onChange={({ from, to }) => {
+              setValue("checkIn", from, { shouldDirty: true });
+              setValue("checkOut", to, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+            placeholder={t("datesPlaceholder")}
+            invalid={!!errors.checkOut}
+            data-cy="search-dates-input"
+          />
+          <FieldError
+            data-cy="search-dates-error"
+            errors={[errors.checkIn, errors.checkOut]}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
@@ -247,46 +251,49 @@ export function AccommodationSearchForm() {
             ))}
           </div>
         )}
+
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <Label id="search-price-label">{t("priceRange")}</Label>
+            <span
+              className="text-muted-foreground text-sm"
+              aria-live="polite"
+              data-cy="search-price-value"
+            >
+              {priceText}
+            </span>
+          </div>
+          <Controller
+            control={control}
+            name="priceRange"
+            render={({ field }) => (
+              <Slider
+                aria-labelledby="search-price-label"
+                value={field.value}
+                onValueChange={(value) =>
+                  field.onChange(value as [number, number])
+                }
+                min={PRICE_RANGE.min}
+                max={PRICE_RANGE.max}
+                step={PRICE_RANGE.step}
+                largeStep={100}
+                minStepsBetweenValues={1}
+                getThumbLabel={(index) =>
+                  index === 0 ? t("priceMinLabel") : t("priceMaxLabel")
+                }
+                getThumbValueText={(value) =>
+                  value >= PRICE_RANGE.max
+                    ? `${formatPrice(PRICE_RANGE.max)}+`
+                    : formatPrice(value)
+                }
+                data-cy="search-price-slider"
+              />
+            )}
+          />
+        </div>
       </form>
 
-      <section
-        aria-labelledby="search-results-title"
-        className="space-y-3"
-        data-cy="provider-links"
-      >
-        <div>
-          <h3 id="search-results-title" className="text-lg font-semibold">
-            {t("resultsTitle")}
-          </h3>
-          <p className="text-muted-foreground text-sm">
-            {t("resultsDescription")}
-          </p>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {links.map((link) => (
-            <li key={link.id} className="flex flex-col gap-1">
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-                data-cy={`provider-link-${link.id}`}
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "w-full justify-between",
-                )}
-              >
-                <span>{t("openProvider", { provider: link.label })}</span>
-                <ExternalLink className="h-4 w-4" aria-hidden />
-                <span className="sr-only">{t("opensInNewTab")}</span>
-              </a>
-              <p className="text-muted-foreground px-1 text-xs">
-                {t(`providerNotes.${link.id}`)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ProviderLinks search={search} />
     </div>
   );
 }

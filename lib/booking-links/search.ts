@@ -1,8 +1,6 @@
 /**
- * Pure builders for prefilled search links on external booking providers.
- *
- * Provider URL formats are public but unversioned; keep every format in this
- * file so a provider change only needs fixing in one place.
+ * The provider-neutral accommodation search, and the rules for turning raw
+ * form values into it. Each provider maps this onto its own query params.
  */
 
 /**
@@ -19,6 +17,11 @@ export type AccommodationSearch = {
   /** One age (0-17) per child; undefined omits children entirely. */
   childAges?: number[];
   rooms?: number;
+  /** Price per night, in `currency`. Set only when narrower than the full range. */
+  priceMin?: number;
+  priceMax?: number;
+  /** ISO 4217 code; set whenever priceMin or priceMax is set. */
+  currency?: string;
 };
 
 /** Raw form values, which may be empty, NaN or out of range. */
@@ -30,7 +33,13 @@ export type AccommodationSearchInput = {
   children: number;
   childAges: number[];
   rooms: number;
+  /** [min, max] price per night from the slider. */
+  priceRange: [number, number];
+  currency: string;
 };
+
+/** Price slider bounds; the top value means "no maximum". */
+export const PRICE_RANGE = { min: 0, max: 500, step: 10 } as const;
 
 export const ACCOMMODATION_LIMITS = {
   adults: { min: 1, max: 30 },
@@ -87,73 +96,22 @@ export function toAccommodationSearch(
       search.childAges = ages;
     }
   }
+  const [priceMin, priceMax] = input.priceRange;
+  if (Number.isFinite(priceMin) && priceMin > PRICE_RANGE.min) {
+    search.priceMin = priceMin;
+  }
+  if (Number.isFinite(priceMax) && priceMax < PRICE_RANGE.max) {
+    search.priceMax = priceMax;
+  }
+  if (search.priceMin !== undefined || search.priceMax !== undefined) {
+    search.currency = input.currency;
+  }
   return search;
 }
 
-export type AccommodationProviderId = "booking" | "airbnb";
-
-export type ProviderLink = {
-  id: AccommodationProviderId;
-  label: string;
-  url: string;
-};
-
-type AccommodationProvider = {
-  id: AccommodationProviderId;
-  label: string;
-  build: (search: AccommodationSearch) => string;
-};
-
-function buildBookingUrl(search: AccommodationSearch): string {
-  const url = new URL("https://www.booking.com/searchresults.html");
-  const params = url.searchParams;
-  if (search.destination) params.set("ss", search.destination);
-  if (search.checkIn && search.checkOut) {
-    params.set("checkin", search.checkIn);
-    params.set("checkout", search.checkOut);
-  }
-  if (search.adults !== undefined) {
-    params.set("group_adults", String(search.adults));
-  }
-  if (search.childAges) {
-    params.set("group_children", String(search.childAges.length));
-  }
-  if (search.rooms !== undefined) params.set("no_rooms", String(search.rooms));
-  for (const age of search.childAges ?? []) {
-    params.append("age", String(age));
-  }
-  return url.toString();
-}
-
-function buildAirbnbUrl(search: AccommodationSearch): string {
-  // The destination goes only in `query`: Airbnb resolves a path segment
-  // such as /s/Lisbon%2C%20Portugal/homes to the wrong place (Mafra).
-  // Airbnb has no rooms or child-age parameters in its public search URL.
-  const url = new URL("https://www.airbnb.com/s/homes");
-  const params = url.searchParams;
-  if (search.destination) params.set("query", search.destination);
-  if (search.checkIn && search.checkOut) {
-    params.set("checkin", search.checkIn);
-    params.set("checkout", search.checkOut);
-  }
-  if (search.adults !== undefined) params.set("adults", String(search.adults));
-  if (search.childAges) {
-    params.set("children", String(search.childAges.length));
-  }
-  return url.toString();
-}
-
-export const accommodationProviders: AccommodationProvider[] = [
-  { id: "booking", label: "Booking.com", build: buildBookingUrl },
-  { id: "airbnb", label: "Airbnb", build: buildAirbnbUrl },
-];
-
-export function buildAccommodationLinks(
+/** True when the search carries a price filter. */
+export function hasPriceFilter(
   search: AccommodationSearch,
-): ProviderLink[] {
-  return accommodationProviders.map((provider) => ({
-    id: provider.id,
-    label: provider.label,
-    url: provider.build(search),
-  }));
+): search is AccommodationSearch & { currency: string } {
+  return search.currency !== undefined;
 }

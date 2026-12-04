@@ -456,13 +456,10 @@
   "search": {
     "eyebrow": "Suche",
     "title": "Finde eine Unterkunft",
-    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten. Es wird nichts gesendet, bis du auf einen Link klickst.",
+    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten.",
     "accommodationTitle": "Unterkunft",
     "destination": "Reiseziel",
     "destinationPlaceholder": "z. B. Lissabon, Portugal",
-    "checkIn": "Anreise",
-    "checkOut": "Abreise",
-    "pickDate": "Datum wählen",
     "adults": "Erwachsene",
     "children": "Kinder",
     "rooms": "Zimmer",
@@ -471,10 +468,6 @@
     "resultsDescription": "Jeder Link öffnet die Ergebnisse des Anbieters mit deinen Angaben.",
     "openProvider": "Auf {provider} suchen",
     "opensInNewTab": "(öffnet in einem neuen Tab)",
-    "providerNotes": {
-      "booking": "Inklusive Zimmeranzahl und Alter der Kinder.",
-      "airbnb": "Zimmeranzahl und Alter der Kinder werden von Airbnb-Links nicht unterstützt."
-    },
     "errors": {
       "destinationRequired": "Gib ein Reiseziel ein.",
       "checkOutAfterCheckIn": "Die Abreise muss nach der Anreise liegen.",
@@ -482,6 +475,64 @@
       "childrenRange": "Gib zwischen 0 und 10 Kinder ein.",
       "roomsRange": "Gib zwischen 1 und 30 Zimmer ein.",
       "childAgeRequired": "Gib ein Alter von 0 bis 17 ein."
-    }
+    },
+    "priceRange": "Preis pro Nacht",
+    "priceRangeValue": "{min} – {max}",
+    "priceMinLabel": "Mindestpreis pro Nacht",
+    "priceMaxLabel": "Höchstpreis pro Nacht",
+    "savedStays": {
+      "title": "Gespeicherte Unterkünfte",
+      "inputLabel": "Füge einen Link zu einer Unterkunft ein",
+      "placeholder": "https://…",
+      "add": "Hinzufügen",
+      "empty": "Noch keine gespeicherten Unterkünfte. Füge einen Link von einer beliebigen Buchungsseite ein.",
+      "invalid": "Gib einen Link ein, der mit http:// oder https:// beginnt.",
+      "duplicate": "Dieser Link ist bereits gespeichert.",
+      "opensInNewTab": "(öffnet in einem neuen Tab)",
+      "edit": "Details bearbeiten",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "fields": {
+        "name": "Name",
+        "price": "Preis",
+        "notes": "Notizen",
+        "priceBasis": "Preis gilt",
+        "dates": "Reisedaten"
+      },
+      "count": "{count, plural, one {# Link} other {# Links}}",
+      "pricePlaceholder": "120",
+      "namePlaceholder": "z. B. Casa Azul",
+      "currencyPlaceholder": "Währung",
+      "datePlaceholder": "Datum wählen",
+      "notesPlaceholder": "z. B. Strandnah, kostenlose Stornierung",
+      "approx": "≈ {amount}",
+      "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+      "from": "Ab {date}",
+      "until": "Bis {date}",
+      "pricePerNight": "{amount} / Nacht",
+      "priceTotal": "{amount} gesamt",
+      "enteredAs": "Eingegeben als {price}",
+      "basisNight": "Pro Nacht",
+      "basisTotal": "Gesamter Aufenthalt"
+    },
+    "providers": {
+      "empty": "Keine Anbieter in deiner Liste. Füge die entfernten unten wieder hinzu.",
+      "favourite": "{provider} zu Favoriten hinzufügen",
+      "unfavourite": "{provider} aus Favoriten entfernen",
+      "remove": "{provider} aus der Liste entfernen",
+      "restore": "Entfernte Anbieter wiederherstellen ({count})"
+    },
+    "dates": "Reisedaten",
+    "datesPlaceholder": "Check-in – Check-out"
+  },
+  "dateRangePicker": {
+    "placeholder": "Daten hinzufügen",
+    "fromOnly": "{date} – Check-out wählen",
+    "selectCheckIn": "Check-in-Datum wählen",
+    "selectCheckOut": "Check-out-Datum wählen",
+    "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+    "clear": "Daten löschen",
+    "done": "Fertig"
   }
 }

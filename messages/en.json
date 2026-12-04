@@ -456,13 +456,10 @@
   "search": {
     "eyebrow": "Search",
     "title": "Find a place to stay",
-    "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites. Nothing is sent anywhere until you click a link.",
+    "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites.",
     "accommodationTitle": "Accommodation",
     "destination": "Destination",
     "destinationPlaceholder": "e.g. Lisbon, Portugal",
-    "checkIn": "Check-in",
-    "checkOut": "Check-out",
-    "pickDate": "Pick a date",
     "adults": "Adults",
     "children": "Children",
     "rooms": "Rooms",
@@ -471,10 +468,6 @@
     "resultsDescription": "Each link opens the provider's results with your details filled in.",
     "openProvider": "Search on {provider}",
     "opensInNewTab": "(opens in a new tab)",
-    "providerNotes": {
-      "booking": "Includes rooms and children's ages.",
-      "airbnb": "Rooms and children's ages are not supported by Airbnb links."
-    },
     "errors": {
       "destinationRequired": "Enter a destination.",
       "checkOutAfterCheckIn": "Check-out must be after check-in.",
@@ -482,6 +475,64 @@
       "childrenRange": "Enter between 0 and 10 children.",
       "roomsRange": "Enter between 1 and 30 rooms.",
       "childAgeRequired": "Enter an age from 0 to 17."
-    }
+    },
+    "priceRange": "Price per night",
+    "priceRangeValue": "{min} – {max}",
+    "priceMinLabel": "Minimum price per night",
+    "priceMaxLabel": "Maximum price per night",
+    "savedStays": {
+      "title": "Saved stays",
+      "inputLabel": "Paste a link to a place you like",
+      "placeholder": "https://…",
+      "add": "Add",
+      "empty": "No saved stays yet. Paste a link from any booking site.",
+      "invalid": "Enter a link starting with http:// or https://.",
+      "duplicate": "That link is already saved.",
+      "opensInNewTab": "(opens in a new tab)",
+      "edit": "Edit details",
+      "remove": "Remove",
+      "save": "Save",
+      "cancel": "Cancel",
+      "fields": {
+        "name": "Name",
+        "price": "Price",
+        "notes": "Notes",
+        "priceBasis": "Price is",
+        "dates": "Dates"
+      },
+      "count": "{count, plural, one {# link} other {# links}}",
+      "pricePlaceholder": "120",
+      "namePlaceholder": "e.g. Casa Azul",
+      "currencyPlaceholder": "Currency",
+      "datePlaceholder": "Pick a date",
+      "notesPlaceholder": "e.g. Near the beach, free cancellation",
+      "approx": "≈ {amount}",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "from": "From {date}",
+      "until": "Until {date}",
+      "pricePerNight": "{amount} / night",
+      "priceTotal": "{amount} total",
+      "enteredAs": "Entered as {price}",
+      "basisNight": "Per night",
+      "basisTotal": "Total stay"
+    },
+    "providers": {
+      "empty": "No providers in your list. Add the removed ones back below.",
+      "favourite": "Add {provider} to favourites",
+      "unfavourite": "Remove {provider} from favourites",
+      "remove": "Remove {provider} from the list",
+      "restore": "Add back removed providers ({count})"
+    },
+    "dates": "Dates",
+    "datesPlaceholder": "Check-in – check-out"
+  },
+  "dateRangePicker": {
+    "placeholder": "Add dates",
+    "fromOnly": "{date} – add check-out",
+    "selectCheckIn": "Select check-in date",
+    "selectCheckOut": "Select check-out date",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "clear": "Clear dates",
+    "done": "Done"
   }
 }
