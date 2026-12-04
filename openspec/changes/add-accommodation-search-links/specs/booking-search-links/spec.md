@@ -18,7 +18,7 @@ The system SHALL provide a page at `/search`. Anyone can open it without creatin
 - **THEN** a link to the search page is shown, and following it goes to `/search`
 
 ### Requirement: Accommodation form fields
-The accommodation form SHALL have these fields: destination (free text), check-in date, check-out date, number of adults, number of children, and number of rooms. When there is at least one child, it SHALL also ask for each child's age. Defaults: 2 adults, 0 children, 1 room, and empty dates.
+The accommodation form SHALL have these fields: destination (free text), the stay's dates (check-in and check-out, chosen in one field on one calendar), number of adults, number of children, and number of rooms. When there is at least one child, it SHALL also ask for each child's age. Defaults: 2 adults, 0 children, 1 room, and empty dates.
 
 #### Scenario: Default values on first load
 - **WHEN** the accommodation form first appears
@@ -50,9 +50,13 @@ The form SHALL check each field as the visitor edits it. A non-empty destination
 - **WHEN** the visitor types a destination and then clears it, or leaves only spaces
 - **THEN** an error appears on the destination field, and the links carry no destination
 
-#### Scenario: Check-out not after check-in
-- **WHEN** the visitor picks a check-out date on or before the check-in date
-- **THEN** an error appears on the check-out field, and the links carry neither date
+#### Scenario: Picking dates on one calendar
+- **WHEN** the visitor opens the dates field and clicks 10 March, then 14 March
+- **THEN** the field shows "Mar 10 – 14" with "4 nights", the calendar closes, and the links carry both dates
+
+#### Scenario: Clicking a day before check-in
+- **WHEN** check-in is 10 March and the visitor next clicks 1 March
+- **THEN** 1 March becomes the new check-in, check-out is still to be chosen, and the links carry neither date until it is
 
 #### Scenario: Missing child age
 - **WHEN** the visitor sets 1 child and leaves the age empty

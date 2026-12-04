@@ -1,6 +1,36 @@
 // E2E tests for the standalone /search page: accommodation form validation
 // and prefilled provider links (Booking.com, Airbnb).
 
+/** Bring the month holding `iso` into view on the open range calendar. */
+const showDay = (iso: string, tries = 40): void => {
+  cy.get("[data-day]").then(($days) => {
+    if ($days.filter(`[data-day="${iso}"]:not([data-outside])`).length) return;
+    const first = $days.first().attr("data-day") as string;
+    cy.get(
+      iso < first
+        ? "button[aria-label*='Previous']"
+        : "button[aria-label*='Next']",
+    ).click();
+    if (tries > 0) showDay(iso, tries - 1);
+  });
+};
+
+/** Open a date range field and click check-in, then check-out. */
+const pickDates = (trigger: string, from: string, to: string) => {
+  cy.get(trigger).click();
+  showDay(from);
+  cy.get(`[data-day="${from}"]:not([data-outside]) button`).click();
+  showDay(to);
+  cy.get(`[data-day="${to}"]:not([data-outside]) button`).click();
+  // Choosing check-out closes the calendar.
+  cy.get("[data-day]").should("not.exist");
+  cy.get(trigger)
+    .should("have.attr", "data-from", from)
+    .and("have.attr", "data-to", to);
+};
+
+const searchDates = "[data-cy=search-dates-input]";
+
 describe("Search page", () => {
   // Always use dates in the future so the tests do not age out.
   const year = new Date().getFullYear() + 1;
@@ -21,12 +51,6 @@ describe("Search page", () => {
       },
     });
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
-  };
-
-  const typeDate = (field: "checkin" | "checkout", value: string) => {
-    cy.get(`input[type=date][data-cy=search-${field}-input]`)
-      .clear()
-      .type(value);
   };
 
   /**
@@ -55,8 +79,7 @@ describe("Search page", () => {
 
   const fillLisbonSearch = () => {
     cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
-    typeDate("checkin", checkIn);
-    typeDate("checkout", checkOut);
+    pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-input-0]").type("7");
   };
@@ -64,8 +87,8 @@ describe("Search page", () => {
   it("loads with no trips, shows default values and links straight away", () => {
     visitSearch();
     cy.get("[data-cy=search-destination-input]").should("have.value", "");
-    cy.get("[data-cy=search-checkin-input]").should("have.value", "");
-    cy.get("[data-cy=search-checkout-input]").should("have.value", "");
+    cy.get(searchDates).should("contain.text", "Check-in – check-out");
+    cy.get(searchDates).should("not.have.attr", "data-from");
     cy.get("[data-cy=search-adults-input]").should("have.value", "2");
     cy.get("[data-cy=search-children-input]").should("have.value", "0");
     cy.get("[data-cy=search-rooms-input]").should("have.value", "1");
@@ -104,27 +127,41 @@ describe("Search page", () => {
       .should("eq", false);
   });
 
-  it("flags check-out before check-in and leaves both dates out", () => {
+  it("starts a new range when a day before check-in is clicked", () => {
     visitSearch();
-    typeDate("checkin", checkOut);
-    typeDate("checkout", checkIn);
-    cy.get("[data-cy=search-checkout-error]").should("be.visible");
+    cy.get(searchDates).click();
+    showDay(checkIn);
+    cy.get(`[data-day="${checkIn}"]:not([data-outside]) button`).click();
+    cy.contains("Select check-out date").should("be.visible");
+    // Only check-in so far: links leave dates out.
     linkUrl("booking")
       .its("searchParams")
       .invoke("has", "checkin")
       .should("eq", false);
-    linkUrl("airbnb")
-      .its("searchParams")
-      .invoke("has", "checkout")
-      .should("eq", false);
 
-    // Moving check-in earlier fixes the range and clears the error.
-    typeDate("checkin", `${year}-03-01`);
-    cy.get("[data-cy=search-checkout-error]").should("not.exist");
+    cy.get(`[data-day="${year}-03-01"]:not([data-outside]) button`).click();
+    cy.get(searchDates).should("have.attr", "data-from", `${year}-03-01`);
+    cy.get(searchDates).should("not.have.attr", "data-to");
+    cy.get(`[data-day="${checkOut}"]:not([data-outside]) button`).click();
+    cy.get(searchDates)
+      .should("have.attr", "data-to", checkOut)
+      .and("contain.text", "13 nights");
     linkUrl("booking")
       .its("searchParams")
-      .invoke("get", "checkout")
-      .should("eq", checkIn);
+      .invoke("get", "checkin")
+      .should("eq", `${year}-03-01`);
+  });
+
+  it("clears both dates at once", () => {
+    visitSearch();
+    pickDates(searchDates, checkIn, checkOut);
+    cy.get(searchDates).click();
+    cy.get("[data-cy=search-dates-input-clear]").click();
+    cy.get(searchDates).should("not.have.attr", "data-from");
+    linkUrl("airbnb")
+      .its("searchParams")
+      .invoke("has", "checkin")
+      .should("eq", false);
   });
 
   it("flags a missing child age and leaves children out of the links", () => {
@@ -279,8 +316,7 @@ describe("Search page", () => {
     cy.get("[data-cy=search-destination-input]").type(
       "São Paulo / Centro & Sé",
     );
-    typeDate("checkin", checkIn);
-    typeDate("checkout", checkOut);
+    pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=provider-link-booking]")
       .invoke("attr", "href")
       .then((href) => {
@@ -325,25 +361,17 @@ describe("Search page", () => {
       .should("eq", "Porto");
   });
 
-  it("picks dates with the calendar on desktop", () => {
+  it("picks both dates on one two-month calendar on desktop", () => {
     visitSearch("desktop");
     cy.get("[data-cy=search-destination-input]").type("Lisbon");
-
-    const pickDate = (field: "checkin" | "checkout", iso: string) => {
-      const [y, m] = iso.split("-").map(Number);
-      cy.get(`button[data-cy=search-${field}-input]`).click();
-      cy.get("select[aria-label='Choose the Year']").select(String(y));
-      cy.get("select[aria-label='Choose the Month']").select(m - 1);
-      cy.get(`[data-day="${iso}"] button`).click();
-      cy.get(`button[data-cy=search-${field}-input]`).should(
-        "have.attr",
-        "data-value",
-        iso,
-      );
-    };
-
-    pickDate("checkin", checkIn);
-    pickDate("checkout", checkOut);
+    cy.get(searchDates).click();
+    cy.get("[data-cy=search-dates-input-calendar] [role=grid]").should(
+      "have.length",
+      2,
+    );
+    cy.get("body").type("{esc}");
+    pickDates(searchDates, checkIn, checkOut);
+    cy.get(searchDates).should("contain.text", "4 nights");
     cy.get("[data-cy=provider-link-airbnb]")
       .should("have.attr", "href")
       .and("contain", `checkin=${checkIn}`)
@@ -578,12 +606,7 @@ describe("Saved stays", () => {
 
   it("shows both the per-night and total price, whichever was entered", () => {
     visit("mobile");
-    cy.get("input[type=date][data-cy=search-checkin-input]").type(
-      `${year}-03-10`,
-    );
-    cy.get("input[type=date][data-cy=search-checkout-input]").type(
-      `${year}-03-14`,
-    );
+    pickDates(searchDates, `${year}-03-10`, `${year}-03-14`);
     paste(bookingUrl);
 
     // A total for the 4-night stay: per night is worked out.
@@ -637,21 +660,14 @@ describe("Saved stays", () => {
     // No dates in the form yet: none on the link.
     cy.get("[data-cy=saved-stay-dates]").should("not.exist");
 
-    cy.get("input[type=date][data-cy=search-checkin-input]").type(
-      `${year}-03-10`,
-    );
-    cy.get("input[type=date][data-cy=search-checkout-input]").type(
-      `${year}-03-14`,
-    );
+    pickDates(searchDates, `${year}-03-10`, `${year}-03-14`);
     paste(bookingUrl);
     group("Booking.com")
       .find("[data-cy=saved-stay-dates]")
       .should("contain.text", "4 nights");
 
     // Changing the form later doesn't move dates already saved.
-    cy.get("input[type=date][data-cy=search-checkout-input]")
-      .clear()
-      .type(`${year}-03-12`);
+    pickDates(searchDates, `${year}-03-10`, `${year}-03-12`);
     group("Booking.com")
       .find("[data-cy=saved-stay-dates]")
       .should("contain.text", "4 nights");
@@ -659,18 +675,20 @@ describe("Saved stays", () => {
     // An older link without dates picks up the form's when edited.
     group("Airbnb").find("[data-cy=saved-stay-edit]").click();
     group("Airbnb")
-      .find("input[type=date][data-cy=saved-stay-edit-checkin]")
-      .should("have.value", `${year}-03-10`);
+      .find("[data-cy=saved-stay-edit-dates]")
+      .should("have.attr", "data-from", `${year}-03-10`)
+      .and("have.attr", "data-to", `${year}-03-12`);
     group("Airbnb").find("[data-cy=saved-stay-save]").click();
     group("Airbnb")
       .find("[data-cy=saved-stay-dates]")
       .should("contain.text", "2 nights");
 
     group("Booking.com").find("[data-cy=saved-stay-edit]").click();
-    group("Booking.com")
-      .find("input[type=date][data-cy=saved-stay-edit-checkout]")
-      .clear()
-      .type(`${year}-03-15`);
+    pickDates(
+      "[data-cy=saved-stay-edit-dates]",
+      `${year}-03-10`,
+      `${year}-03-15`,
+    );
     group("Booking.com").find("[data-cy=saved-stay-save]").click();
     group("Booking.com")
       .find("[data-cy=saved-stay-dates]")

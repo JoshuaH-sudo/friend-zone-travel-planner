@@ -56,6 +56,8 @@
 
 - [x] 7.10 Add a per night / total toggle to the price, and show both per-night and total prices when the stay has dates (`priceBreakdown`). Verify with `tsc`, the search Cypress spec (total → per night, per night → total, reload, converted currency) and a screenshot of the edit form and entry.
 
+- [x] 7.11 Replace the check-in/check-out pickers with one Airbnb-style `DateRangePicker` in the search form and the saved-stay edit form (design §6). Verify with `tsc`, the search Cypress spec (range picking, restart before check-in, clear, two months on desktop, saved-stay dates) and screenshots on desktop and mobile.
+
 - [ ] 8.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up

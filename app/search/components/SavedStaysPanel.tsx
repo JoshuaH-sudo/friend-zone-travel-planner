@@ -2,7 +2,7 @@
 
 import { useState, type ClipboardEvent, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { differenceInCalendarDays, addDays } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
 import { CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError } from "@/components/ui/field";
 import { CurrencySelect } from "@/components/ui/currency-select";
-import {
-  DatePicker,
-  parseLocalDate,
-  toLocalDateString,
-} from "@/components/ui/date-picker";
+import { parseLocalDate } from "@/components/ui/date-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
@@ -310,10 +307,9 @@ function StayRow({
     setEditing(false);
   };
 
-  const id = (key: keyof Draft | "basis") => `stay-${stay.id}-${key}`;
+  const id = (key: keyof Draft | "dates") => `stay-${stay.id}-${key}`;
   const change = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
-  const checkInDate = parseLocalDate(draft.checkIn);
 
   return (
     <li className="p-3" data-cy="saved-stay-card">
@@ -439,40 +435,20 @@ function StayRow({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label htmlFor={id("checkIn")} className="text-xs">
-                {t("fields.checkIn")}
-              </Label>
-              <DatePicker
-                id={id("checkIn")}
-                value={draft.checkIn}
-                onChange={(value) =>
-                  setDraft((d) => ({ ...d, checkIn: value }))
-                }
-                placeholder={t("datePlaceholder")}
-                data-cy="saved-stay-edit-checkin"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={id("checkOut")} className="text-xs">
-                {t("fields.checkOut")}
-              </Label>
-              <DatePicker
-                id={id("checkOut")}
-                value={draft.checkOut}
-                onChange={(value) =>
-                  setDraft((d) => ({ ...d, checkOut: value }))
-                }
-                min={
-                  checkInDate
-                    ? toLocalDateString(addDays(checkInDate, 1))
-                    : undefined
-                }
-                placeholder={t("datePlaceholder")}
-                data-cy="saved-stay-edit-checkout"
-              />
-            </div>
+          <div className="space-y-1">
+            <Label htmlFor={id("dates")} className="text-xs">
+              {t("fields.dates")}
+            </Label>
+            <DateRangePicker
+              id={id("dates")}
+              from={draft.checkIn}
+              to={draft.checkOut}
+              onChange={({ from, to }) =>
+                setDraft((d) => ({ ...d, checkIn: from, checkOut: to }))
+              }
+              placeholder={t("datePlaceholder")}
+              data-cy="saved-stay-edit-dates"
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor={id("notes")} className="text-xs">

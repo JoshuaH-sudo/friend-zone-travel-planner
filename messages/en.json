@@ -460,9 +460,6 @@
     "accommodationTitle": "Accommodation",
     "destination": "Destination",
     "destinationPlaceholder": "e.g. Lisbon, Portugal",
-    "checkIn": "Check-in",
-    "checkOut": "Check-out",
-    "pickDate": "Pick a date",
     "adults": "Adults",
     "children": "Children",
     "rooms": "Rooms",
@@ -499,10 +496,9 @@
       "fields": {
         "name": "Name",
         "price": "Price",
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
         "notes": "Notes",
-        "priceBasis": "Price is"
+        "priceBasis": "Price is",
+        "dates": "Dates"
       },
       "count": "{count, plural, one {# link} other {# links}}",
       "pricePlaceholder": "120",
@@ -526,6 +522,17 @@
       "unfavourite": "Remove {provider} from favourites",
       "remove": "Remove {provider} from the list",
       "restore": "Add back removed providers ({count})"
-    }
+    },
+    "dates": "Dates",
+    "datesPlaceholder": "Check-in – check-out"
+  },
+  "dateRangePicker": {
+    "placeholder": "Add dates",
+    "fromOnly": "{date} – add check-out",
+    "selectCheckIn": "Select check-in date",
+    "selectCheckOut": "Select check-out date",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "clear": "Clear dates",
+    "done": "Done"
   }
 }

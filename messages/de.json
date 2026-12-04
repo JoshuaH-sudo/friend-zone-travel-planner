@@ -460,9 +460,6 @@
     "accommodationTitle": "Unterkunft",
     "destination": "Reiseziel",
     "destinationPlaceholder": "z. B. Lissabon, Portugal",
-    "checkIn": "Anreise",
-    "checkOut": "Abreise",
-    "pickDate": "Datum wählen",
     "adults": "Erwachsene",
     "children": "Kinder",
     "rooms": "Zimmer",
@@ -499,10 +496,9 @@
       "fields": {
         "name": "Name",
         "price": "Preis",
-        "checkIn": "Check-in",
-        "checkOut": "Check-out",
         "notes": "Notizen",
-        "priceBasis": "Preis gilt"
+        "priceBasis": "Preis gilt",
+        "dates": "Reisedaten"
       },
       "count": "{count, plural, one {# Link} other {# Links}}",
       "pricePlaceholder": "120",
@@ -526,6 +522,17 @@
       "unfavourite": "{provider} aus Favoriten entfernen",
       "remove": "{provider} aus der Liste entfernen",
       "restore": "Entfernte Anbieter wiederherstellen ({count})"
-    }
+    },
+    "dates": "Reisedaten",
+    "datesPlaceholder": "Check-in – Check-out"
+  },
+  "dateRangePicker": {
+    "placeholder": "Daten hinzufügen",
+    "fromOnly": "{date} – Check-out wählen",
+    "selectCheckIn": "Check-in-Datum wählen",
+    "selectCheckOut": "Check-out-Datum wählen",
+    "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+    "clear": "Daten löschen",
+    "done": "Fertig"
   }
 }

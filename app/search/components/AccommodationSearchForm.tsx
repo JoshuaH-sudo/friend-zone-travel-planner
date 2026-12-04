@@ -5,23 +5,19 @@ import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { addDays } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/lib/SettingsProvider";
-import {
-  DatePicker,
-  parseLocalDate,
-  toLocalDateString,
-} from "@/components/ui/date-picker";
+import { parseLocalDate, toLocalDateString } from "@/components/ui/date-picker";
 import {
   ACCOMMODATION_LIMITS,
   PRICE_RANGE,
   toAccommodationSearch,
   type AccommodationSearchInput,
 } from "@/lib/booking-links";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useSearchDates } from "./SearchDatesContext";
 import { ProviderLinks } from "./ProviderLinks";
 
@@ -152,10 +148,6 @@ export function AccommodationSearchForm() {
   }, [checkIn, checkOut, setDates]);
 
   const today = toLocalDateString(new Date());
-  const checkInDate = parseLocalDate(checkIn);
-  const minCheckOut = checkInDate
-    ? toLocalDateString(addDays(checkInDate, 1))
-    : toLocalDateString(addDays(new Date(), 1));
 
   const numberField = (
     name: "adults" | "children" | "rooms",
@@ -203,52 +195,28 @@ export function AccommodationSearchForm() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="search-checkIn">{t("checkIn")}</Label>
-            <Controller
-              control={control}
-              name="checkIn"
-              rules={{ deps: ["checkOut"] }}
-              render={({ field }) => (
-                <DatePicker
-                  id="search-checkIn"
-                  value={field.value}
-                  onChange={field.onChange}
-                  min={today}
-                  placeholder={t("pickDate")}
-                  invalid={!!errors.checkIn}
-                  data-cy="search-checkin-input"
-                />
-              )}
-            />
-            <FieldError
-              data-cy="search-checkin-error"
-              errors={[errors.checkIn]}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="search-checkOut">{t("checkOut")}</Label>
-            <Controller
-              control={control}
-              name="checkOut"
-              render={({ field }) => (
-                <DatePicker
-                  id="search-checkOut"
-                  value={field.value}
-                  onChange={field.onChange}
-                  min={minCheckOut}
-                  placeholder={t("pickDate")}
-                  invalid={!!errors.checkOut}
-                  data-cy="search-checkout-input"
-                />
-              )}
-            />
-            <FieldError
-              data-cy="search-checkout-error"
-              errors={[errors.checkOut]}
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="search-dates">{t("dates")}</Label>
+          <DateRangePicker
+            id="search-dates"
+            from={checkIn}
+            to={checkOut}
+            min={today}
+            onChange={({ from, to }) => {
+              setValue("checkIn", from, { shouldDirty: true });
+              setValue("checkOut", to, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+            placeholder={t("datesPlaceholder")}
+            invalid={!!errors.checkOut}
+            data-cy="search-dates-input"
+          />
+          <FieldError
+            data-cy="search-dates-error"
+            errors={[errors.checkIn, errors.checkOut]}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">

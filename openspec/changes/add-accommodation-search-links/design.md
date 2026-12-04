@@ -88,7 +88,7 @@ There is no submit button. Links are worked out on every render from the watched
 *Alternatives:* showing links only after a valid submit (the first version). The user asked for links to be visible straight away.
 
 ### 6. Date input
-Two date-only pickers are built from `Calendar` and `Popover` (or a check-in/check-out range calendar), with past dates disabled. Values are stored as `YYYY-MM-DD` strings, formatted in local time with `date-fns` `format(d, "yyyy-MM-dd")` to avoid shifting a day across UTC. `DateTimePicker` is not used directly because it includes a time, which providers ignore.
+One `DateRangePicker` (`components/ui/date-range-picker.tsx`) sets both dates, like Airbnb: a single field opens a range `Calendar` in a `Popover` (two months on wide screens, one below `sm`), with a hint for which date is next. The first click sets check-in, the second sets check-out and closes it; a day on or before check-in, or any day once both are set, starts a new range, so check-out can never be before check-in. "Clear dates" empties both. Past dates are disabled. It replaces the two single-date pickers in the search form and in the saved-stay edit form; elsewhere the app keeps `DatePicker`. Values are stored as `YYYY-MM-DD` strings, formatted in local time with `date-fns` `format(d, "yyyy-MM-dd")` to avoid shifting a day across UTC. `DateTimePicker` is not used directly because it includes a time, which providers ignore.
 
 ### 7. Link rendering
 Each provider is shown as a `Card` or button-styled `<a href target="_blank" rel="noopener noreferrer">`, with the provider name, an "opens in new tab" hint for screen readers, and `data-cy="provider-link-<id>"` for tests.
