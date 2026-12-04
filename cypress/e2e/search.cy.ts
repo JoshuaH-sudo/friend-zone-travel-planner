@@ -468,6 +468,148 @@ describe("Search page", () => {
     cy.get("[data-cy=providers-restore]").should("not.exist");
     listedIds().its(0).should("equal", "booking");
   });
+
+  describe("date options", () => {
+    const chip = (index: number) =>
+      cy.get(`[data-cy=date-option][data-index=${index}]`);
+    const addDates = () => cy.get("[data-cy=date-option-add]").click();
+
+    it("adds, switches and removes date options, and keeps them after a reload", () => {
+      visitSearch();
+      // No chips and no add button until the first dates are chosen.
+      cy.get("[data-cy=date-option]").should("not.exist");
+      cy.get("[data-cy=date-option-add]").should("not.exist");
+
+      pickDates(searchDates, checkIn, checkOut);
+      cy.get("[data-cy=date-option]").should("not.exist");
+      addDates();
+      // The new option is active and empty; the first shows as a chip.
+      cy.get(searchDates).should("not.have.attr", "data-from");
+      chip(0)
+        .should("have.attr", "data-from", checkIn)
+        .and("contain.text", "4 nights");
+      chip(1)
+        .should("have.attr", "data-active")
+        .then(() => chip(1).should("contain.text", "New dates"));
+      cy.get("[data-cy=date-option-add]").should("not.exist");
+
+      pickDates(searchDates, `${year}-03-17`, `${year}-03-21`);
+      chip(0).should("have.attr", "data-to", checkOut);
+      chip(1).should("have.attr", "data-from", `${year}-03-17`);
+
+      // Selecting a chip makes the dates field show it.
+      chip(0).find("[data-cy=date-option-select]").click();
+      chip(0)
+        .find("[data-cy=date-option-select]")
+        .should("have.attr", "aria-pressed", "true");
+      cy.get(searchDates).should("have.attr", "data-from", checkIn);
+
+      // Reload restores both options and the active one.
+      chip(1).find("[data-cy=date-option-select]").click();
+      cy.reload();
+      chip(1).should("have.attr", "data-active");
+      cy.get(searchDates).should("have.attr", "data-from", `${year}-03-17`);
+
+      // Removing down to one hides the chips.
+      chip(1).find("[data-cy=date-option-remove]").click();
+      cy.get("[data-cy=date-option]").should("not.exist");
+      cy.get(searchDates).should("have.attr", "data-from", checkIn);
+    });
+
+    it("holds at most four options", () => {
+      visitSearch();
+      const day = (d: number) => `${year}-03-${String(d).padStart(2, "0")}`;
+      pickDates(searchDates, day(1), day(3));
+      [5, 9, 13].forEach((d) => {
+        addDates();
+        pickDates(searchDates, day(d), day(d + 2));
+      });
+      cy.get("[data-cy=date-option]").should("have.length", 4);
+      cy.get("[data-cy=date-option-add]").should("not.exist");
+    });
+
+    it("flags dates that are already an option", () => {
+      visitSearch();
+      pickDates(searchDates, checkIn, checkOut);
+      addDates();
+      pickDates(searchDates, checkIn, checkOut);
+      cy.get("[data-cy=search-dates-error]").should(
+        "have.text",
+        "These dates are already an option.",
+      );
+      cy.get("[data-cy=date-option-add]").should("not.exist");
+      // Only one valid option: links stay a single list.
+      cy.get("[data-cy=provider-grid]").should("not.exist");
+      cy.get("[data-cy=provider-link-booking]").should("exist");
+    });
+
+    it("shows a provider-by-dates grid on wide screens", () => {
+      visitSearch("desktop");
+      cy.get("[data-cy=search-destination-input]").type("Lisbon");
+      cy.get("[data-cy=provider-remove-airbnb]").click();
+      pickDates(searchDates, checkIn, checkOut);
+      addDates();
+      pickDates(searchDates, `${year}-03-17`, `${year}-03-21`);
+
+      cy.get("[data-cy=provider-grid-column]").should("have.length", 2);
+      cy.get("[data-cy=provider-grid-column][data-index=1]").should(
+        "have.attr",
+        "data-active",
+      );
+      const optionLink = (provider: string, index: number) =>
+        cy
+          .get(
+            `[data-cy=provider-option-link][data-provider=${provider}][data-index=${index}]`,
+          )
+          .should("have.attr", "target", "_blank")
+          .and("have.attr", "rel", "noopener noreferrer")
+          .invoke("attr", "href")
+          .then((href) => new URL(href as string).searchParams);
+      optionLink("booking", 0).then((params) => {
+        expect(params.get("checkin")).to.eq(checkIn);
+        expect(params.get("checkout")).to.eq(checkOut);
+        expect(params.get("ss")).to.eq("Lisbon");
+      });
+      optionLink("booking", 1).then((params) => {
+        expect(params.get("checkin")).to.eq(`${year}-03-17`);
+        expect(params.get("checkout")).to.eq(`${year}-03-21`);
+        expect(params.get("ss")).to.eq("Lisbon");
+      });
+      // A removed provider is gone from every column.
+      cy.get("[data-cy=provider-option-link][data-provider=airbnb]").should(
+        "not.exist",
+      );
+      cy.get("[data-cy=provider-option-link]").should("have.length", 12);
+
+      // A column heading selects its option.
+      cy.get("[data-cy=provider-grid-column][data-index=0] button").click();
+      cy.get(searchDates).should("have.attr", "data-from", checkIn);
+    });
+
+    it("shows one tab per option on narrow screens", () => {
+      visitSearch();
+      cy.viewport(390, 900);
+      pickDates(searchDates, checkIn, checkOut);
+      addDates();
+      pickDates(searchDates, `${year}-03-17`, `${year}-03-21`);
+
+      cy.get("[data-cy=provider-grid]").should("not.exist");
+      cy.get("[data-cy=provider-tab]").should("have.length", 2);
+      cy.get("[data-cy=provider-link-booking]").should("have.length", 1);
+      linkUrl("booking")
+        .its("searchParams")
+        .invoke("get", "checkin")
+        .should("eq", `${year}-03-17`);
+
+      cy.get("[data-cy=provider-tab][data-index=0]").click();
+      linkUrl("booking")
+        .its("searchParams")
+        .invoke("get", "checkin")
+        .should("eq", checkIn);
+      // The tab also makes that option active.
+      cy.get(searchDates).should("have.attr", "data-from", checkIn);
+    });
+  });
 });
 
 describe("Saved stays", () => {
@@ -742,5 +884,163 @@ describe("Saved stays", () => {
     cy.reload();
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
     cy.get("[data-cy=saved-stay-name]").should("have.attr", "href", bookingUrl);
+  });
+
+  describe("comparing dates", () => {
+    const march = (day: number) => `${year}-03-${String(day).padStart(2, "0")}`;
+    const card = (url: string) =>
+      cy
+        .get(`[data-cy=saved-stay-name][href="${url}"]`)
+        .closest("[data-cy=saved-stay-card]");
+    /** Give a saved link a price, as a per-night or total amount. */
+    const price = (url: string, amount: number, basis: "night" | "total") => {
+      card(url).find("[data-cy=saved-stay-edit]").click();
+      card(url).find("[data-cy=saved-stay-edit-price]").type(String(amount));
+      card(url).find(`[data-cy=saved-stay-edit-basis-${basis}]`).click();
+      card(url).find("[data-cy=saved-stay-save]").click();
+    };
+    const addDates = (from: string, to: string) => {
+      cy.get("[data-cy=date-option-add]").click();
+      pickDates(searchDates, from, to);
+    };
+    const summary = (index: number) =>
+      cy.get(`[data-cy=date-comparison-card][data-index=${index}]`);
+    const dateGroup = (key: string) =>
+      cy.get(`[data-cy=saved-stay-group][data-dates="${key}"]`);
+
+    it("starts new links with the active option's dates", () => {
+      visit("mobile");
+      pickDates(searchDates, march(10), march(14));
+      addDates(march(17), march(21));
+      paste(bookingUrl);
+      group("Booking.com")
+        .find("[data-cy=saved-stay-dates]")
+        .should("contain.text", "4 nights")
+        .and("contain.text", "17");
+    });
+
+    it("groups saved links by each date range, earliest first", () => {
+      visit("mobile");
+      paste(otherUrl);
+      // Saved out of date order, while editing a single range.
+      pickDates(searchDates, `${year}-04-01`, `${year}-04-03`);
+      paste(airbnbUrl2);
+      pickDates(searchDates, march(17), march(21));
+      paste(bookingUrl);
+      pickDates(searchDates, march(10), march(14));
+      paste(airbnbUrl);
+
+      cy.get("[data-cy=saved-stays-group-by-dates]").click();
+      cy.get("[data-cy=saved-stay-group]")
+        .then(($groups) => [...$groups].map((g) => g.dataset.dates))
+        .should("deep.equal", [
+          `${march(10)}|${march(14)}`,
+          `${march(17)}|${march(21)}`,
+          `${year}-04-01|${year}-04-03`,
+          "none",
+        ]);
+      dateGroup(`${year}-04-01|${year}-04-03`)
+        .find("[data-cy=saved-stay-group-name]")
+        .should("contain.text", "2 nights");
+      dateGroup("none")
+        .find("[data-cy=saved-stay-group-name]")
+        .should("have.text", "No dates");
+      dateGroup("none")
+        .find("[data-cy=saved-stay-name]")
+        .should("have.attr", "href", otherUrl);
+
+      // Editing a stay's dates moves it to that range's group.
+      dateGroup(`${march(10)}|${march(14)}`)
+        .find("[data-cy=saved-stay-edit]")
+        .click();
+      pickDates("[data-cy=saved-stay-edit-dates]", march(17), march(21));
+      cy.get("[data-cy=saved-stay-save]").click();
+      dateGroup(`${march(10)}|${march(14)}`).should("not.exist");
+      dateGroup(`${march(17)}|${march(21)}`)
+        .find("[data-cy=saved-stay-card]")
+        .should("have.length", 2);
+
+      // The choice is kept.
+      cy.reload();
+      cy.get("[data-cy=saved-stays-group-by-dates]").should(
+        "have.attr",
+        "aria-checked",
+        "true",
+      );
+    });
+
+    it("summarises each option and marks the cheapest", () => {
+      visit("mobile");
+      pickDates(searchDates, march(10), march(14));
+      paste(airbnbUrl);
+      paste(bookingUrl);
+      addDates(march(17), march(21));
+      paste(otherUrl);
+      price(airbnbUrl, 100, "night");
+      price(bookingUrl, 90, "night");
+      price(otherUrl, 300, "total");
+
+      cy.get("[data-cy=date-comparison-card]").should("have.length", 2);
+      summary(0)
+        .find("[data-cy=date-comparison-count]")
+        .should("have.text", "2 saved");
+      summary(0)
+        .find("[data-cy=date-comparison-night]")
+        .should("have.text", "from $90 / night");
+      summary(0)
+        .find("[data-cy=date-comparison-total]")
+        .should("have.text", "from $360 total");
+      summary(1)
+        .find("[data-cy=date-comparison-count]")
+        .should("have.text", "1 saved");
+      summary(1)
+        .find("[data-cy=date-comparison-night]")
+        .should("have.text", "from $75 / night");
+      summary(1)
+        .find("[data-cy=date-comparison-total]")
+        .should("have.text", "from $300 total");
+      summary(1)
+        .find("[data-cy=date-comparison-cheapest-night]")
+        .should("exist");
+      summary(1)
+        .find("[data-cy=date-comparison-cheapest-total]")
+        .should("exist");
+      summary(0)
+        .find("[data-cy^=date-comparison-cheapest]")
+        .should("not.exist");
+
+      // Selecting a card makes its option active.
+      summary(0).click();
+      cy.get(searchDates).should("have.attr", "data-from", march(10));
+    });
+
+    it("can mark different options cheapest per night and in total", () => {
+      visit("mobile");
+      pickDates(searchDates, march(10), march(14));
+      paste(airbnbUrl);
+      addDates(march(17), march(22));
+      paste(bookingUrl);
+      addDates(march(24), march(26));
+      price(airbnbUrl, 90, "night");
+      price(bookingUrl, 80, "night");
+
+      // 4 × $90 = $360 total beats 5 × $80 = $400; $80 / night beats $90.
+      summary(0)
+        .find("[data-cy=date-comparison-cheapest-total]")
+        .should("exist");
+      summary(0)
+        .find("[data-cy=date-comparison-cheapest-night]")
+        .should("not.exist");
+      summary(1)
+        .find("[data-cy=date-comparison-cheapest-night]")
+        .should("exist");
+      summary(1)
+        .find("[data-cy=date-comparison-cheapest-total]")
+        .should("not.exist");
+      // An option with nothing saved says so.
+      summary(2)
+        .find("[data-cy=date-comparison-no-prices]")
+        .should("have.text", "Nothing saved yet");
+    });
   });
 });

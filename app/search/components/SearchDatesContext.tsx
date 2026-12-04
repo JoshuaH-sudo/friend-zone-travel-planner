@@ -2,33 +2,217 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { nanoid } from "nanoid";
+import { parseLocalDate } from "@/components/ui/date-picker";
+
+const STORAGE_KEY = "fzt-search-dates";
+
+/** Most date options the search can hold at once. */
+export const MAX_DATE_OPTIONS = 4;
 
 /** Check-in/check-out as "YYYY-MM-DD"; each only set when valid. */
 export type StayDates = { checkIn?: string; checkOut?: string };
 
+/** One candidate date range; "" while a date is not chosen. */
+export type DateOption = { id: string; checkIn: string; checkOut: string };
+
+/** A date option with a valid range that no earlier option already has. */
+export type ValidDateOption = DateOption & { nights: number };
+
+type State = { options: DateOption[]; activeId: string };
+
 type SearchDatesValue = {
-  /** The dates currently chosen in the accommodation search form. */
+  /** Every option, in the order added; never empty. */
+  options: DateOption[];
+  /** The option the dates field shows and edits. */
+  active: DateOption;
+  /** The active option's dates, only when valid (for new saved links). */
   dates: StayDates;
-  setDates: (dates: StayDates) => void;
+  /** Options with valid, distinct dates, in order. */
+  validOptions: ValidDateOption[];
+  /** Why the active option is left out, if it has full dates but is. */
+  activeError?: "checkOutAfterCheckIn" | "duplicate";
+  setActive: (id: string) => void;
+  updateActive: (dates: { from: string; to: string }) => void;
+  /** Add an empty option and make it active (up to MAX_DATE_OPTIONS). */
+  addOption: () => void;
+  removeOption: (id: string) => void;
 };
 
+const newOption = (): DateOption => ({
+  id: nanoid(8),
+  checkIn: "",
+  checkOut: "",
+});
+
+function initialState(): State {
+  const option = newOption();
+  return { options: [option], activeId: option.id };
+}
+
+const DAY_MS = 86_400_000;
+
+/** Nights in a range, or 0 when it is not a valid range. */
+export function rangeNights(checkIn: string, checkOut: string): number {
+  const start = parseLocalDate(checkIn);
+  const end = parseLocalDate(checkOut);
+  if (!start || !end) return 0;
+  const nights = Math.round(
+    (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+      DAY_MS,
+  );
+  return nights > 0 ? nights : 0;
+}
+
+const dateText = (value: unknown) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+
+function load(): State {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (!Array.isArray(parsed?.options)) return initialState();
+    const options: DateOption[] = parsed.options
+      .filter((o: unknown) => typeof (o as DateOption)?.id === "string")
+      .slice(0, MAX_DATE_OPTIONS)
+      .map((o: DateOption) => ({
+        id: o.id,
+        checkIn: dateText(o.checkIn),
+        checkOut: dateText(o.checkOut),
+      }));
+    if (options.length === 0) return initialState();
+    const activeId = options.some((o) => o.id === parsed.activeId)
+      ? parsed.activeId
+      : options[0].id;
+    return { options, activeId };
+  } catch {
+    return initialState();
+  }
+}
+
+/** Options with valid dates, leaving out any that repeat an earlier one. */
+export function validDateOptions(options: DateOption[]): ValidDateOption[] {
+  const seen = new Set<string>();
+  const valid: ValidDateOption[] = [];
+  for (const option of options) {
+    const nights = rangeNights(option.checkIn, option.checkOut);
+    if (!nights) continue;
+    const key = `${option.checkIn}|${option.checkOut}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push({ ...option, nights });
+  }
+  return valid;
+}
+
+const fallback = initialState();
+
 const SearchDatesContext = createContext<SearchDatesValue>({
+  options: fallback.options,
+  active: fallback.options[0],
   dates: {},
-  setDates: () => {},
+  validOptions: [],
+  setActive: () => {},
+  updateActive: () => {},
+  addOption: () => {},
+  removeOption: () => {},
 });
 
 /**
- * Shares the search form's dates with the saved stays panel, so a new
- * saved link starts with the dates being searched for.
+ * The candidate date ranges being searched. The search form edits the
+ * active one; provider links and the saved stays panel read them all.
+ * Kept in localStorage.
  */
 export function SearchDatesProvider({ children }: { children: ReactNode }) {
-  const [dates, setDates] = useState<StayDates>({});
-  const value = useMemo(() => ({ dates, setDates }), [dates]);
+  const [state, setState] = useState<State>(fallback);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setState(load());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage full or unavailable: options still work for this visit.
+    }
+  }, [state, loaded]);
+
+  const setActive = useCallback((id: string) => {
+    setState((s) =>
+      s.options.some((o) => o.id === id) ? { ...s, activeId: id } : s,
+    );
+  }, []);
+
+  const updateActive = useCallback(
+    ({ from, to }: { from: string; to: string }) => {
+      setState((s) => ({
+        ...s,
+        options: s.options.map((o) =>
+          o.id === s.activeId ? { ...o, checkIn: from, checkOut: to } : o,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const addOption = useCallback(() => {
+    setState((s) => {
+      if (s.options.length >= MAX_DATE_OPTIONS) return s;
+      const option = newOption();
+      return { options: [...s.options, option], activeId: option.id };
+    });
+  }, []);
+
+  const removeOption = useCallback((id: string) => {
+    setState((s) => {
+      const index = s.options.findIndex((o) => o.id === id);
+      if (index === -1 || s.options.length === 1) return s;
+      const options = s.options.filter((o) => o.id !== id);
+      const activeId =
+        s.activeId === id ? options[Math.max(index - 1, 0)].id : s.activeId;
+      return { options, activeId };
+    });
+  }, []);
+
+  const value = useMemo<SearchDatesValue>(() => {
+    const active =
+      state.options.find((o) => o.id === state.activeId) ?? state.options[0];
+    const validOptions = validDateOptions(state.options);
+    const activeValid = validOptions.some((o) => o.id === active.id);
+    const start = parseLocalDate(active.checkIn);
+    const end = parseLocalDate(active.checkOut);
+    let activeError: SearchDatesValue["activeError"];
+    if (start && end && !activeValid) {
+      activeError = end > start ? "duplicate" : "checkOutAfterCheckIn";
+    }
+    return {
+      options: state.options,
+      active,
+      dates: {
+        checkIn: start ? active.checkIn : undefined,
+        checkOut: end && (!start || end > start) ? active.checkOut : undefined,
+      },
+      validOptions,
+      activeError,
+      setActive,
+      updateActive,
+      addOption,
+      removeOption,
+    };
+  }, [state, setActive, updateActive, addOption, removeOption]);
+
   return (
     <SearchDatesContext.Provider value={value}>
       {children}

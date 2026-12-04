@@ -474,7 +474,8 @@
       "adultsRange": "Enter between 1 and 30 adults.",
       "childrenRange": "Enter between 0 and 10 children.",
       "roomsRange": "Enter between 1 and 30 rooms.",
-      "childAgeRequired": "Enter an age from 0 to 17."
+      "childAgeRequired": "Enter an age from 0 to 17.",
+      "duplicateDates": "These dates are already an option."
     },
     "priceRange": "Price per night",
     "priceRangeValue": "{min} – {max}",
@@ -514,7 +515,19 @@
       "priceTotal": "{amount} total",
       "enteredAs": "Entered as {price}",
       "basisNight": "Per night",
-      "basisTotal": "Total stay"
+      "basisTotal": "Total stay",
+      "groupBy": "Group by",
+      "groupByPlatform": "Platform",
+      "groupByDates": "Dates",
+      "noDates": "No dates",
+      "compareTitle": "Compare dates",
+      "savedCount": "{count, plural, one {# saved} other {# saved}}",
+      "fromPerNight": "from {amount} / night",
+      "fromTotal": "from {amount} total",
+      "noPrices": "No prices added yet",
+      "noStays": "Nothing saved yet",
+      "cheapestNight": "Cheapest per night",
+      "cheapestTotal": "Cheapest total"
     },
     "providers": {
       "empty": "No providers in your list. Add the removed ones back below.",
@@ -524,7 +537,18 @@
       "restore": "Add back removed providers ({count})"
     },
     "dates": "Dates",
-    "datesPlaceholder": "Check-in – check-out"
+    "datesPlaceholder": "Check-in – check-out",
+    "resultsDescriptionCompare": "Each link opens the provider's results for those dates with your details filled in.",
+    "providerColumn": "Provider",
+    "openShort": "Open",
+    "openProviderFor": "Search on {provider} for {dates}",
+    "dateOptions": {
+      "add": "Add dates",
+      "newDates": "New dates",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "remove": "Remove {dates}",
+      "tabsLabel": "Dates"
+    }
   },
   "dateRangePicker": {
     "placeholder": "Add dates",

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/lib/SettingsProvider";
-import { parseLocalDate, toLocalDateString } from "@/components/ui/date-picker";
+import { toLocalDateString } from "@/components/ui/date-picker";
 import {
   ACCOMMODATION_LIMITS,
   PRICE_RANGE,
@@ -19,17 +19,20 @@ import {
 } from "@/lib/booking-links";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useSearchDates } from "./SearchDatesContext";
+import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
-// Currency comes from Settings, not from the form.
-type AccommodationSearchValues = Omit<AccommodationSearchInput, "currency">;
+// Currency comes from Settings and dates from the date options, not from
+// the form.
+type AccommodationSearchValues = Omit<
+  AccommodationSearchInput,
+  "currency" | "checkIn" | "checkOut"
+>;
 
 const defaultValues: AccommodationSearchValues = {
   destination: "",
-  checkIn: "",
-  checkOut: "",
   adults: 2,
   children: 0,
   rooms: 1,
@@ -55,31 +58,14 @@ export function AccommodationSearchForm() {
         .int(message)
         .min(min, message)
         .max(max, message);
-    return z
-      .object({
-        destination: z.string().trim().min(1, t("errors.destinationRequired")),
-        // Dates are optional; links omit them until both are chosen.
-        checkIn: z.string(),
-        checkOut: z.string(),
-        adults: count(1, 30, t("errors.adultsRange")),
-        children: count(0, MAX_CHILDREN, t("errors.childrenRange")),
-        rooms: count(1, 30, t("errors.roomsRange")),
-        childAges: z.array(count(0, 17, t("errors.childAgeRequired"))),
-        priceRange: z.tuple([z.number(), z.number()]),
-      })
-      .refine(
-        (data) => {
-          const checkIn = parseLocalDate(data.checkIn);
-          const checkOut = parseLocalDate(data.checkOut);
-          return !checkIn || !checkOut || checkOut > checkIn;
-        },
-        {
-          message: t("errors.checkOutAfterCheckIn"),
-          path: ["checkOut"],
-          // Run even when other fields (e.g. an empty destination) fail.
-          when: () => true,
-        },
-      );
+    return z.object({
+      destination: z.string().trim().min(1, t("errors.destinationRequired")),
+      adults: count(1, 30, t("errors.adultsRange")),
+      children: count(0, MAX_CHILDREN, t("errors.childrenRange")),
+      rooms: count(1, 30, t("errors.roomsRange")),
+      childAges: z.array(count(0, 17, t("errors.childAgeRequired"))),
+      priceRange: z.tuple([z.number(), z.number()]),
+    });
   }, [t]);
 
   const {
@@ -112,12 +98,22 @@ export function AccommodationSearchForm() {
     if (children > 0) void trigger("childAges");
   }, [children, getValues, setValue, trigger]);
 
+  const { active, validOptions, activeError, updateActive } = useSearchDates();
+
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
-  const search = toAccommodationSearch({
-    ...values,
-    currency: defaultCurrency,
-  });
+  const searchFor = (dates: { checkIn: string; checkOut: string }) =>
+    toAccommodationSearch({
+      ...values,
+      checkIn: dates.checkIn,
+      checkOut: dates.checkOut,
+      currency: defaultCurrency,
+    });
+  const search = searchFor(active);
+  const optionSearches = validOptions.map((option) => ({
+    option,
+    search: searchFor(option),
+  }));
 
   const formatPrice = (amount: number) =>
     new Intl.NumberFormat(locale, {
@@ -133,19 +129,6 @@ export function AccommodationSearchForm() {
         ? `${formatPrice(PRICE_RANGE.max)}+`
         : formatPrice(priceMax),
   });
-
-  const checkIn = values.checkIn;
-  const checkOut = values.checkOut;
-  const { setDates } = useSearchDates();
-  // Share valid dates with the saved stays panel (new links start with them).
-  useEffect(() => {
-    const inDate = parseLocalDate(checkIn);
-    const outDate = parseLocalDate(checkOut);
-    setDates({
-      checkIn: inDate ? checkIn : undefined,
-      checkOut: outDate && (!inDate || outDate > inDate) ? checkOut : undefined,
-    });
-  }, [checkIn, checkOut, setDates]);
 
   const today = toLocalDateString(new Date());
 
@@ -199,24 +182,22 @@ export function AccommodationSearchForm() {
           <Label htmlFor="search-dates">{t("dates")}</Label>
           <DateRangePicker
             id="search-dates"
-            from={checkIn}
-            to={checkOut}
+            from={active.checkIn}
+            to={active.checkOut}
             min={today}
-            onChange={({ from, to }) => {
-              setValue("checkIn", from, { shouldDirty: true });
-              setValue("checkOut", to, {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-            }}
+            onChange={updateActive}
             placeholder={t("datesPlaceholder")}
-            invalid={!!errors.checkOut}
+            invalid={!!activeError}
             data-cy="search-dates-input"
           />
-          <FieldError
-            data-cy="search-dates-error"
-            errors={[errors.checkIn, errors.checkOut]}
-          />
+          <FieldError data-cy="search-dates-error">
+            {activeError === "duplicate"
+              ? t("errors.duplicateDates")
+              : activeError === "checkOutAfterCheckIn"
+                ? t("errors.checkOutAfterCheckIn")
+                : null}
+          </FieldError>
+          <DateOptionChips />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
@@ -293,7 +274,7 @@ export function AccommodationSearchForm() {
         </div>
       </form>
 
-      <ProviderLinks search={search} />
+      <ProviderLinks search={search} optionSearches={optionSearches} />
     </div>
   );
 }

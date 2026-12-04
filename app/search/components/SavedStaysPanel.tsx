@@ -1,9 +1,20 @@
 "use client";
 
-import { useState, type ClipboardEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+} from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { differenceInCalendarDays } from "date-fns";
-import { CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  ExternalLink,
+  Pencil,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -17,15 +28,48 @@ import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useSearchDates } from "./SearchDatesContext";
+import { useRangeLabel } from "./dateOptionLabel";
 import {
+  compareOptions,
+  groupByDates,
   groupByPlatform,
   parseStayUrl,
   priceBreakdown,
   useSavedStays,
   type PriceBasis,
+  type CheapestPrice,
+  type DateGroup,
   type SavedStay,
   type StayDetails,
+  type StayGroup,
 } from "./useSavedStays";
+
+const GROUP_KEY = "fzt-saved-stays-group";
+
+type GroupBy = "platform" | "dates";
+
+/** Platform or dates grouping for the saved list, kept in localStorage. */
+function useGroupBy() {
+  const [groupBy, setGroupBy] = useState<GroupBy>("platform");
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(GROUP_KEY) === "dates") {
+        setGroupBy("dates");
+      }
+    } catch {
+      // Unavailable storage: keep the default.
+    }
+  }, []);
+  const choose = (value: GroupBy) => {
+    setGroupBy(value);
+    try {
+      window.localStorage.setItem(GROUP_KEY, value);
+    } catch {
+      // Unavailable storage: the choice lasts for this visit.
+    }
+  };
+  return [groupBy, choose] as const;
+}
 
 /** "https://www.airbnb.com/rooms/123?x=1" -> "airbnb.com/rooms/123". */
 function shortUrl(url: string): string {
@@ -149,7 +193,28 @@ function StayDatesText({
 export function SavedStaysPanel() {
   const t = useTranslations("search.savedStays");
   const { stays, add, edit, remove } = useSavedStays();
-  const { dates } = useSearchDates();
+  const { dates, validOptions } = useSearchDates();
+  const [groupBy, setGroupBy] = useGroupBy();
+  const locale = useLocale();
+
+  /** "10 – 14 Mar · 4 nights", "From 1 Apr 2027", or "No dates". */
+  const datesGroupName = (group: DateGroup) => {
+    const start = parseLocalDate(group.checkIn);
+    const end = parseLocalDate(group.checkOut);
+    const format = new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    if (start && end && end > start) {
+      return `${format.formatRange(start, end)} · ${t("nights", {
+        count: differenceInCalendarDays(end, start),
+      })}`;
+    }
+    if (start) return t("from", { date: format.format(start) });
+    if (end) return t("until", { date: format.format(end) });
+    return t("noDates");
+  };
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -214,37 +279,219 @@ export function SavedStaysPanel() {
         </p>
       ) : (
         <div className="flex flex-col gap-4" data-cy="saved-stays-list">
-          {groupByPlatform(stays).map((group) => (
-            <section
-              key={group.platform}
-              aria-labelledby={`stay-group-${group.platform}`}
-              data-cy="saved-stay-group"
-              data-platform={group.platform}
-            >
-              <h3
-                id={`stay-group-${group.platform}`}
-                className="text-muted-foreground mb-2 flex items-baseline justify-between text-xs font-semibold tracking-wide uppercase"
-              >
-                <span data-cy="saved-stay-group-name">{group.platform}</span>
-                <span className="font-normal normal-case">
-                  {t("count", { count: group.stays.length })}
-                </span>
-              </h3>
-              <ul className="bg-card divide-y rounded-lg border">
-                {group.stays.map((stay) => (
-                  <StayRow
-                    key={stay.id}
-                    stay={stay}
-                    onEdit={(details) => edit(stay.id, details)}
-                    onRemove={() => remove(stay.id)}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+          {validOptions.length >= 2 && <DateComparison stays={stays} />}
+          <div
+            role="radiogroup"
+            aria-label={t("groupBy")}
+            className="flex items-center gap-2 text-sm"
+            data-cy="saved-stays-group-by"
+          >
+            <span className="text-muted-foreground">{t("groupBy")}</span>
+            <div className="bg-muted inline-flex rounded-full p-0.5">
+              {(["platform", "dates"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={groupBy === value}
+                  onClick={() => setGroupBy(value)}
+                  className={cn(
+                    "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
+                    groupBy === value
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  data-cy={`saved-stays-group-by-${value}`}
+                >
+                  {t(value === "dates" ? "groupByDates" : "groupByPlatform")}
+                </button>
+              ))}
+            </div>
+          </div>
+          {groupBy === "platform"
+            ? groupByPlatform(stays).map((group) => (
+                <StayGroupSection
+                  key={group.platform}
+                  id={`stay-group-${group.platform}`}
+                  name={group.platform}
+                  stays={group.stays}
+                  data={{ "data-platform": group.platform }}
+                  onEdit={edit}
+                  onRemove={remove}
+                />
+              ))
+            : groupByDates(stays).map((group) => (
+                <StayGroupSection
+                  key={group.key}
+                  id={`stay-group-dates-${group.key}`}
+                  name={datesGroupName(group)}
+                  stays={group.stays}
+                  data={{ "data-dates": group.key }}
+                  onEdit={edit}
+                  onRemove={remove}
+                />
+              ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** A heading and the stays under it. */
+function StayGroupSection({
+  id,
+  name,
+  stays,
+  data,
+  onEdit,
+  onRemove,
+}: {
+  id: string;
+  name: string;
+  stays: StayGroup["stays"];
+  data: Record<`data-${string}`, string>;
+  onEdit: (id: string, details: StayDetails) => void;
+  onRemove: (id: string) => void;
+}) {
+  const t = useTranslations("search.savedStays");
+  return (
+    <section aria-labelledby={id} data-cy="saved-stay-group" {...data}>
+      <h3
+        id={id}
+        className="text-muted-foreground mb-2 flex items-baseline justify-between text-xs font-semibold tracking-wide uppercase"
+      >
+        <span data-cy="saved-stay-group-name">{name}</span>
+        <span className="font-normal normal-case">
+          {t("count", { count: stays.length })}
+        </span>
+      </h3>
+      <ul className="bg-card divide-y rounded-lg border">
+        {stays.map((stay) => (
+          <StayRow
+            key={stay.id}
+            stay={stay}
+            onEdit={(details) => onEdit(stay.id, details)}
+            onRemove={() => onRemove(stay.id)}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * One card per date option: how many stays are saved for it and the
+ * cheapest per night and in total. Selecting a card makes it active.
+ */
+function DateComparison({ stays }: { stays: SavedStay[] }) {
+  const t = useTranslations("search.savedStays");
+  const locale = useLocale();
+  const { defaultCurrency } = useSettings();
+  const { rates } = useExchangeRates();
+  const { validOptions, active, setActive } = useSearchDates();
+  const rangeLabel = useRangeLabel();
+  const rows = compareOptions(stays, validOptions, defaultCurrency, (a, c) =>
+    convert(a, c, defaultCurrency, rates),
+  );
+
+  const shown = (price: CheapestPrice) => {
+    const text = money(price.amount, defaultCurrency, locale, !price.approx);
+    return price.approx ? t("approx", { amount: text }) : text;
+  };
+
+  return (
+    <section aria-labelledby="date-comparison-title" data-cy="date-comparison">
+      <h3
+        id="date-comparison-title"
+        className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+      >
+        {t("compareTitle")}
+      </h3>
+      <ul className="grid grid-cols-2 gap-2">
+        {rows.map((row, index) => {
+          const isActive = row.option.id === active.id;
+          const nights =
+            validOptions.find((o) => o.id === row.option.id)?.nights ?? 0;
+          return (
+            <li key={row.option.id}>
+              <button
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActive(row.option.id)}
+                className={cn(
+                  "focus-visible:ring-ring/50 flex h-full w-full flex-col gap-1 rounded-lg border p-3 text-left text-sm transition-colors outline-none focus-visible:ring-[3px]",
+                  isActive
+                    ? "border-primary bg-primary/5"
+                    : "bg-card hover:bg-input/30",
+                )}
+                data-cy="date-comparison-card"
+                data-index={index}
+                data-active={isActive || undefined}
+              >
+                <span className="font-medium">{rangeLabel(row.option)}</span>
+                <span className="text-muted-foreground text-xs">
+                  {t("nights", { count: nights })} ·{" "}
+                  <span data-cy="date-comparison-count">
+                    {t("savedCount", { count: row.count })}
+                  </span>
+                </span>
+                {row.minPerNight || row.minTotal ? (
+                  <>
+                    {row.minPerNight && (
+                      <span data-cy="date-comparison-night">
+                        {t("fromPerNight", {
+                          amount: shown(row.minPerNight),
+                        })}
+                      </span>
+                    )}
+                    {row.minTotal && (
+                      <span data-cy="date-comparison-total">
+                        {t("fromTotal", { amount: shown(row.minTotal) })}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span
+                    className="text-muted-foreground"
+                    data-cy="date-comparison-no-prices"
+                  >
+                    {t(row.count ? "noPrices" : "noStays")}
+                  </span>
+                )}
+                {(row.cheapestNight || row.cheapestTotal) && (
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {row.cheapestNight && (
+                      <CheapestBadge
+                        label={t("cheapestNight")}
+                        cy="date-comparison-cheapest-night"
+                      />
+                    )}
+                    {row.cheapestTotal && (
+                      <CheapestBadge
+                        label={t("cheapestTotal")}
+                        cy="date-comparison-cheapest-total"
+                      />
+                    )}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function CheapestBadge({ label, cy }: { label: string; cy: string }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+      data-cy={cy}
+    >
+      <Trophy className="size-3" aria-hidden />
+      {label}
+    </span>
   );
 }
 

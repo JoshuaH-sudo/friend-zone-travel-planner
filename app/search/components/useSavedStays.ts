@@ -236,3 +236,119 @@ export function priceBreakdown(
     ? { total: stay.price, perNight: nights && stay.price / nights }
     : { perNight: stay.price, total: nights && stay.price * nights };
 }
+
+/** A candidate date range to compare stays by. */
+export type DateRange = { id: string; checkIn: string; checkOut: string };
+
+export type DateGroup = {
+  /** "checkIn|checkOut", either part "" when not set; "none" for no dates. */
+  key: string;
+  checkIn?: string;
+  checkOut?: string;
+  stays: SavedStay[];
+};
+
+/**
+ * One group per distinct date range among the stays, earliest first, then
+ * the stays without dates. Groups keep list order (newest first).
+ */
+export function groupByDates(stays: SavedStay[]): DateGroup[] {
+  const groups = new Map<string, DateGroup>();
+  for (const stay of stays) {
+    const key =
+      stay.checkIn || stay.checkOut
+        ? `${stay.checkIn ?? ""}|${stay.checkOut ?? ""}`
+        : "none";
+    const group = groups.get(key) ?? {
+      key,
+      checkIn: stay.checkIn,
+      checkOut: stay.checkOut,
+      stays: [],
+    };
+    group.stays.push(stay);
+    groups.set(key, group);
+  }
+  // YYYY-MM-DD compares correctly as text; a range without check-in sorts
+  // by its check-out.
+  const start = (g: DateGroup) => g.checkIn ?? g.checkOut ?? "";
+  return [...groups.values()].sort((a, b) => {
+    if (a.key === "none" || b.key === "none") {
+      return a.key === "none" ? (b.key === "none" ? 0 : 1) : -1;
+    }
+    return (
+      start(a).localeCompare(start(b)) ||
+      (a.checkOut ?? "").localeCompare(b.checkOut ?? "")
+    );
+  });
+}
+
+/** The cheapest of some prices, and whether it was converted. */
+export type CheapestPrice = { amount: number; approx: boolean };
+
+export type OptionComparison = {
+  option: DateRange;
+  count: number;
+  minPerNight?: CheapestPrice;
+  minTotal?: CheapestPrice;
+  cheapestNight: boolean;
+  cheapestTotal: boolean;
+};
+
+/**
+ * One summary per date option: how many saved stays match it and their
+ * cheapest per-night and total prices in the user's currency. The cheapest
+ * option for each measure (ties included) is flagged once two or more
+ * options have prices.
+ */
+export function compareOptions(
+  stays: SavedStay[],
+  options: DateRange[],
+  defaultCurrency: string,
+  toDefault: (amount: number, currency: string) => number,
+): OptionComparison[] {
+  const cheapest = (
+    current: CheapestPrice | undefined,
+    amount: number | undefined,
+    currency: string,
+  ): CheapestPrice | undefined => {
+    if (amount === undefined || !Number.isFinite(amount)) return current;
+    const converted = toDefault(amount, currency);
+    return !current || converted < current.amount
+      ? { amount: converted, approx: currency !== defaultCurrency }
+      : current;
+  };
+
+  const rows = options.map((option) => {
+    const matching = stays.filter(
+      (s) => s.checkIn === option.checkIn && s.checkOut === option.checkOut,
+    );
+    let minPerNight: CheapestPrice | undefined;
+    let minTotal: CheapestPrice | undefined;
+    for (const stay of matching) {
+      if (stay.price === undefined || !stay.currency) continue;
+      const { perNight, total } = priceBreakdown(stay);
+      minPerNight = cheapest(minPerNight, perNight, stay.currency);
+      minTotal = cheapest(minTotal, total, stay.currency);
+    }
+    return { option, count: matching.length, minPerNight, minTotal };
+  });
+
+  // Compare whole cents so rounding noise doesn't break ties.
+  const cents = (p?: CheapestPrice) =>
+    p === undefined ? undefined : Math.round(p.amount * 100);
+  const best = (key: "minPerNight" | "minTotal") => {
+    const values = rows
+      .map((r) => cents(r[key]))
+      .filter((v): v is number => v !== undefined);
+    return values.length >= 2 ? Math.min(...values) : undefined;
+  };
+  const bestNight = best("minPerNight");
+  const bestTotal = best("minTotal");
+
+  return rows.map((r) => ({
+    ...r,
+    cheapestNight:
+      bestNight !== undefined && cents(r.minPerNight) === bestNight,
+    cheapestTotal: bestTotal !== undefined && cents(r.minTotal) === bestTotal,
+  }));
+}

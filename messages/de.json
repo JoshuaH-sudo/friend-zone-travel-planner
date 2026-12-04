@@ -474,7 +474,8 @@
       "adultsRange": "Gib zwischen 1 und 30 Erwachsene ein.",
       "childrenRange": "Gib zwischen 0 und 10 Kinder ein.",
       "roomsRange": "Gib zwischen 1 und 30 Zimmer ein.",
-      "childAgeRequired": "Gib ein Alter von 0 bis 17 ein."
+      "childAgeRequired": "Gib ein Alter von 0 bis 17 ein.",
+      "duplicateDates": "Diese Reisedaten gibt es schon als Option."
     },
     "priceRange": "Preis pro Nacht",
     "priceRangeValue": "{min} – {max}",
@@ -514,7 +515,19 @@
       "priceTotal": "{amount} gesamt",
       "enteredAs": "Eingegeben als {price}",
       "basisNight": "Pro Nacht",
-      "basisTotal": "Gesamter Aufenthalt"
+      "basisTotal": "Gesamter Aufenthalt",
+      "groupBy": "Gruppieren nach",
+      "groupByPlatform": "Plattform",
+      "groupByDates": "Reisedaten",
+      "noDates": "Ohne Reisedaten",
+      "compareTitle": "Reisedaten vergleichen",
+      "savedCount": "{count} gespeichert",
+      "fromPerNight": "ab {amount} / Nacht",
+      "fromTotal": "ab {amount} gesamt",
+      "noPrices": "Noch keine Preise eingetragen",
+      "noStays": "Noch nichts gespeichert",
+      "cheapestNight": "Günstigster Preis pro Nacht",
+      "cheapestTotal": "Günstigster Gesamtpreis"
     },
     "providers": {
       "empty": "Keine Anbieter in deiner Liste. Füge die entfernten unten wieder hinzu.",
@@ -524,7 +537,18 @@
       "restore": "Entfernte Anbieter wiederherstellen ({count})"
     },
     "dates": "Reisedaten",
-    "datesPlaceholder": "Check-in – Check-out"
+    "datesPlaceholder": "Check-in – Check-out",
+    "resultsDescriptionCompare": "Jeder Link öffnet die Ergebnisse des Anbieters für diese Reisedaten mit deinen Angaben.",
+    "providerColumn": "Anbieter",
+    "openShort": "Öffnen",
+    "openProviderFor": "Auf {provider} für {dates} suchen",
+    "dateOptions": {
+      "add": "Reisedaten hinzufügen",
+      "newDates": "Neue Reisedaten",
+      "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+      "remove": "{dates} entfernen",
+      "tabsLabel": "Reisedaten"
+    }
   },
   "dateRangePicker": {
     "placeholder": "Daten hinzufügen",

@@ -63,19 +63,25 @@ export function useProviderList(search: AccommodationSearch) {
     }
   }, [prefs, loaded]);
 
-  const providers = useMemo<ListedProvider[]>(() => {
-    const all: ListedProvider[] = buildAccommodationLinks(search)
-      .filter((link) => !prefs.hidden.includes(link.id))
-      .map((link) => ({
-        ...link,
-        favourite: prefs.favourites.includes(link.id),
-      }));
-    // Stable: favourites first, each part in its usual order.
-    return [
-      ...all.filter((p) => p.favourite),
-      ...all.filter((p) => !p.favourite),
-    ];
-  }, [prefs, search]);
+  /** Links for any search, in the user's order and without removed ones. */
+  const buildFor = useCallback(
+    (forSearch: AccommodationSearch): ListedProvider[] => {
+      const all: ListedProvider[] = buildAccommodationLinks(forSearch)
+        .filter((link) => !prefs.hidden.includes(link.id))
+        .map((link) => ({
+          ...link,
+          favourite: prefs.favourites.includes(link.id),
+        }));
+      // Stable: favourites first, each part in its usual order.
+      return [
+        ...all.filter((p) => p.favourite),
+        ...all.filter((p) => !p.favourite),
+      ];
+    },
+    [prefs],
+  );
+
+  const providers = useMemo(() => buildFor(search), [buildFor, search]);
 
   const toggleFavourite = useCallback((id: string) => {
     setPrefs((p) => ({
@@ -105,6 +111,7 @@ export function useProviderList(search: AccommodationSearch) {
 
   return {
     providers,
+    buildFor,
     hiddenCount,
     toggleFavourite,
     remove,
