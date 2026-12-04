@@ -530,8 +530,12 @@ describe("Saved stays", () => {
     cy.get("[data-cy=saved-stay-name]")
       .should("contain.text", "Hotel Somewhere")
       .and("have.attr", "href", bookingUrl);
-    // Settings default to USD, so the price is entered and shown in dollars.
-    cy.get("[data-cy=saved-stay-price]").should("have.text", "$95");
+    // Settings default to USD and prices to per night. No dates: no total.
+    cy.get("[data-cy=saved-stay-price-night]").should(
+      "have.text",
+      "$95 / night",
+    );
+    cy.get("[data-cy=saved-stay-price-total]").should("not.exist");
     cy.get("[data-cy=saved-stay-notes]").should("have.text", "Near the beach");
 
     cy.reload();
@@ -539,7 +543,10 @@ describe("Saved stays", () => {
       "contain.text",
       "Hotel Somewhere",
     );
-    cy.get("[data-cy=saved-stay-price]").should("have.text", "$95");
+    cy.get("[data-cy=saved-stay-price-night]").should(
+      "have.text",
+      "$95 / night",
+    );
     cy.get("[data-cy=saved-stay-notes]").should("have.text", "Near the beach");
     group("Booking.com").should("exist");
   });
@@ -554,10 +561,74 @@ describe("Saved stays", () => {
     });
     cy.get("[data-cy=saved-stay-save]").click();
     // 100 EUR at 0.93 EUR per USD.
-    cy.get("[data-cy=saved-stay-price]").should("contain.text", "≈ $108");
-    cy.get("[data-cy=saved-stay-price-original]").should("have.text", "(€100)");
+    cy.get("[data-cy=saved-stay-price-night]").should(
+      "have.text",
+      "≈ $108 / night",
+    );
+    cy.get("[data-cy=saved-stay-price-original]").should(
+      "have.text",
+      "Entered as €100 / night",
+    );
     cy.reload();
-    cy.get("[data-cy=saved-stay-price-original]").should("have.text", "(€100)");
+    cy.get("[data-cy=saved-stay-price-original]").should(
+      "have.text",
+      "Entered as €100 / night",
+    );
+  });
+
+  it("shows both the per-night and total price, whichever was entered", () => {
+    visit("mobile");
+    cy.get("input[type=date][data-cy=search-checkin-input]").type(
+      `${year}-03-10`,
+    );
+    cy.get("input[type=date][data-cy=search-checkout-input]").type(
+      `${year}-03-14`,
+    );
+    paste(bookingUrl);
+
+    // A total for the 4-night stay: per night is worked out.
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-basis-night]").should(
+      "have.attr",
+      "aria-checked",
+      "true",
+    );
+    cy.get("[data-cy=saved-stay-edit-price]").type("400");
+    cy.get("[data-cy=saved-stay-edit-basis-total]").click();
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-price-total]").should(
+      "have.text",
+      "$400 total",
+    );
+    cy.get("[data-cy=saved-stay-price-night]").should(
+      "have.text",
+      "$100 / night",
+    );
+
+    // Switch to per night: the total is worked out instead.
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-basis-total]").should(
+      "have.attr",
+      "aria-checked",
+      "true",
+    );
+    cy.get("[data-cy=saved-stay-edit-price]").clear().type("120");
+    cy.get("[data-cy=saved-stay-edit-basis-night]").click();
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-price-night]").should(
+      "have.text",
+      "$120 / night",
+    );
+    cy.get("[data-cy=saved-stay-price-total]").should(
+      "have.text",
+      "$480 total",
+    );
+
+    cy.reload();
+    cy.get("[data-cy=saved-stay-price-total]").should(
+      "have.text",
+      "$480 total",
+    );
   });
 
   it("starts with the search form's dates, which can be changed", () => {

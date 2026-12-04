@@ -501,7 +501,8 @@
         "price": "Price",
         "checkIn": "Check-in",
         "checkOut": "Check-out",
-        "notes": "Notes"
+        "notes": "Notes",
+        "priceBasis": "Price is"
       },
       "count": "{count, plural, one {# link} other {# links}}",
       "pricePlaceholder": "120",
@@ -512,7 +513,12 @@
       "approx": "≈ {amount}",
       "nights": "{count, plural, one {# night} other {# nights}}",
       "from": "From {date}",
-      "until": "Until {date}"
+      "until": "Until {date}",
+      "pricePerNight": "{amount} / night",
+      "priceTotal": "{amount} total",
+      "enteredAs": "Entered as {price}",
+      "basisNight": "Per night",
+      "basisTotal": "Total stay"
     },
     "providers": {
       "empty": "No providers in your list. Add the removed ones back below.",

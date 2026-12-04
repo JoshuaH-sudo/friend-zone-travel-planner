@@ -20,15 +20,25 @@ export type SavedStay = {
   price?: number;
   /** ISO 4217 code the price was entered in, e.g. "EUR". */
   currency?: string;
+  /** Whether `price` is per night or for the whole stay. */
+  priceBasis?: PriceBasis;
   /** "YYYY-MM-DD"; start as the search form's dates when added. */
   checkIn?: string;
   checkOut?: string;
   notes?: string;
 };
 
+export type PriceBasis = "night" | "total";
+
 export type StayDetails = Pick<
   SavedStay,
-  "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes"
+  | "name"
+  | "price"
+  | "currency"
+  | "priceBasis"
+  | "checkIn"
+  | "checkOut"
+  | "notes"
 >;
 
 export type StayGroup = { platform: string; stays: SavedStay[] };
@@ -52,7 +62,10 @@ const SYMBOLS: Record<string, string> = { "€": "EUR", $: "USD", "£": "GBP" };
  * Older saves kept the price as free text, e.g. "€95 / night". Read the
  * amount and currency out of it where possible; otherwise keep the text.
  */
-function legacyPrice(value: unknown): Pick<SavedStay, "price" | "currency"> & {
+function legacyPrice(value: unknown): Pick<
+  SavedStay,
+  "price" | "currency" | "priceBasis"
+> & {
   leftover?: string;
 } {
   const raw = text(value);
@@ -63,7 +76,11 @@ function legacyPrice(value: unknown): Pick<SavedStay, "price" | "currency"> & {
     Object.entries(SYMBOLS).find(([symbol]) => raw.includes(symbol))?.[1];
   const price = number ? Number(number.replace(",", ".")) : NaN;
   return Number.isFinite(price) && code
-    ? { price, currency: code }
+    ? {
+        price,
+        currency: code,
+        priceBasis: /total|gesamt/i.test(raw) ? "total" : "night",
+      }
     : { leftover: raw };
 }
 
@@ -92,6 +109,12 @@ function load(): SavedStay[] {
           name: text(s.name),
           price: price !== undefined && currency ? price : undefined,
           currency: price !== undefined && currency ? currency : undefined,
+          priceBasis:
+            price !== undefined && currency
+              ? s.priceBasis === "total" || s.priceBasis === "night"
+                ? s.priceBasis
+                : (legacy?.priceBasis ?? "night")
+              : undefined,
           checkIn: date(s.checkIn),
           checkOut: date(s.checkOut),
           notes: notes || undefined,
@@ -167,6 +190,12 @@ export function useSavedStays() {
       name: text(details.name),
       price,
       currency: price !== undefined ? text(details.currency) : undefined,
+      priceBasis:
+        price !== undefined
+          ? details.priceBasis === "total"
+            ? "total"
+            : "night"
+          : undefined,
       checkIn: date(details.checkIn),
       checkOut: date(details.checkOut),
       notes: text(details.notes),
@@ -181,4 +210,29 @@ export function useSavedStays() {
   }, []);
 
   return { stays, add, edit, remove };
+}
+
+/** Nights between check-in and check-out, or undefined without both. */
+export function nightsOf(stay: Pick<SavedStay, "checkIn" | "checkOut">) {
+  if (!stay.checkIn || !stay.checkOut) return undefined;
+  const [a, b] = [stay.checkIn, stay.checkOut].map((d) => {
+    const [y, m, day] = d.split("-").map(Number);
+    return Date.UTC(y, m - 1, day);
+  });
+  const nights = Math.round((b - a) / 86_400_000);
+  return nights > 0 ? nights : undefined;
+}
+
+/**
+ * The price per night and in total, in the price's own currency. The one
+ * not entered is worked out from the number of nights, when known.
+ */
+export function priceBreakdown(
+  stay: Pick<SavedStay, "price" | "priceBasis" | "checkIn" | "checkOut">,
+): { perNight?: number; total?: number } {
+  if (stay.price === undefined) return {};
+  const nights = nightsOf(stay);
+  return stay.priceBasis === "total"
+    ? { total: stay.price, perNight: nights && stay.price / nights }
+    : { perNight: stay.price, total: nights && stay.price * nights };
 }

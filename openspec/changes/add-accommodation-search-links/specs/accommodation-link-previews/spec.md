@@ -40,18 +40,29 @@ Each entry SHALL show its name as a link to the saved URL that opens in a new ta
 - **THEN** the entry reads "airbnb.com/rooms/12345" and links to the full URL in a new tab
 
 ### Requirement: Name, price, dates and notes by hand
-Each entry SHALL let the visitor set or change a name, a price (an amount and a currency, the currency defaulting to the one in Settings), check-in and check-out dates, and notes, and save them. Every field SHALL show a placeholder example. A check-out that isn't after check-in SHALL be dropped.
+Each entry SHALL let the visitor set or change a name, a price (an amount, a currency defaulting to the one in Settings, and a toggle for whether it is per night or for the whole stay, defaulting to per night), check-in and check-out dates, and notes, and save them. Every field SHALL show a placeholder example. A check-out that isn't after check-in SHALL be dropped.
 
 #### Scenario: Filling in details
 - **WHEN** the visitor edits an entry and enters "Hotel Somewhere", 95 and "Near the beach", with USD set in Settings
-- **THEN** the entry shows "Hotel Somewhere", "$95" and the note, and its name links to the saved URL
+- **THEN** the entry shows "Hotel Somewhere", "$95 / night" and the note, and its name links to the saved URL
+
+### Requirement: Price per night and in total
+When an entry has both dates, it SHALL show both the price per night and the total for the stay, working out the one not entered from the number of nights. Without both dates it SHALL show only the price as entered, labelled per night or total.
+
+#### Scenario: Total entered
+- **WHEN** an entry for 4 nights has a total of $400
+- **THEN** it shows "$100 / night" and "$400 total"
+
+#### Scenario: Per night entered
+- **WHEN** an entry for 4 nights has $120 per night
+- **THEN** it shows "$120 / night" and "$480 total"
 
 ### Requirement: Price in the user's currency
-An entry's price SHALL be shown in the currency set in Settings. A price entered in another currency SHALL be converted with the app's exchange rates and shown as approximate, followed by the amount as entered.
+An entry's prices SHALL be shown in the currency set in Settings. A price entered in another currency SHALL be converted with the app's exchange rates and shown as approximate, with the price as entered on the line below.
 
 #### Scenario: Price in euros, Settings in dollars
-- **WHEN** the visitor enters 100 EUR and the rate is 0.93 EUR per USD
-- **THEN** the entry shows "≈ $108 (€100)"
+- **WHEN** the visitor enters 100 EUR per night and the rate is 0.93 EUR per USD
+- **THEN** the entry shows "≈ $108 / night" and "Entered as €100 / night"
 
 ### Requirement: Dates from the search form
 A new link SHALL start with the check-in and check-out dates chosen in the accommodation search form at the moment it is added (only those that are valid). Changing the form afterwards SHALL not change dates already saved. When an entry without dates is edited, its date fields SHALL start with the form's current dates. The entry SHALL show its dates as a range with the number of nights.

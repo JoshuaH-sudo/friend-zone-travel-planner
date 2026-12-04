@@ -18,11 +18,14 @@ import {
 import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useSearchDates } from "./SearchDatesContext";
 import {
   groupByPlatform,
   parseStayUrl,
+  priceBreakdown,
   useSavedStays,
+  type PriceBasis,
   type SavedStay,
   type StayDetails,
 } from "./useSavedStays";
@@ -42,32 +45,66 @@ function money(amount: number, currency: string, locale: string, exact = true) {
   }).format(amount);
 }
 
-/** Price in the user's currency, plus the entered amount when it differs. */
-function StayPrice({ price, currency }: { price: number; currency: string }) {
+/**
+ * Per-night and total price in the user's currency (the one not entered is
+ * worked out from the nights), plus the price as entered when the currency
+ * differs.
+ */
+function StayPrice({ stay }: { stay: SavedStay }) {
   const locale = useLocale();
   const { defaultCurrency } = useSettings();
   const { rates } = useExchangeRates();
   const t = useTranslations("search.savedStays");
-  if (currency === defaultCurrency) {
-    return (
-      <p className="font-medium" data-cy="saved-stay-price">
-        {money(price, currency, locale)}
-      </p>
-    );
-  }
-  const converted = convert(price, currency, defaultCurrency, rates);
+  if (stay.price === undefined || !stay.currency) return null;
+  const currency = stay.currency;
+  const same = currency === defaultCurrency;
+  const { perNight, total } = priceBreakdown(stay);
+  const shown = (amount: number) =>
+    same
+      ? money(amount, currency, locale)
+      : t("approx", {
+          amount: money(
+            convert(amount, currency, defaultCurrency, rates),
+            defaultCurrency,
+            locale,
+            false,
+          ),
+        });
+  const basisText = (basis: PriceBasis, amount: string) =>
+    t(basis === "total" ? "priceTotal" : "pricePerNight", { amount });
   return (
-    <p className="font-medium" data-cy="saved-stay-price">
-      {t("approx", {
-        amount: money(converted, defaultCurrency, locale, false),
-      })}{" "}
-      <span
-        className="text-muted-foreground font-normal"
-        data-cy="saved-stay-price-original"
-      >
-        ({money(price, currency, locale)})
-      </span>
-    </p>
+    <div data-cy="saved-stay-price">
+      <p className="flex flex-wrap gap-x-2 font-medium">
+        {perNight !== undefined && (
+          <span data-cy="saved-stay-price-night">
+            {basisText("night", shown(perNight))}
+          </span>
+        )}
+        {perNight !== undefined && total !== undefined && (
+          <span className="text-muted-foreground" aria-hidden>
+            ·
+          </span>
+        )}
+        {total !== undefined && (
+          <span data-cy="saved-stay-price-total">
+            {basisText("total", shown(total))}
+          </span>
+        )}
+      </p>
+      {!same && (
+        <p
+          className="text-muted-foreground text-xs"
+          data-cy="saved-stay-price-original"
+        >
+          {t("enteredAs", {
+            price: basisText(
+              stay.priceBasis ?? "night",
+              money(stay.price, currency, locale),
+            ),
+          })}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -218,12 +255,13 @@ export function SavedStaysPanel() {
 type Draft = Record<
   "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes",
   string
->;
+> & { priceBasis: PriceBasis };
 
 const emptyDraft: Draft = {
   name: "",
   price: "",
   currency: "",
+  priceBasis: "night",
   checkIn: "",
   checkOut: "",
   notes: "",
@@ -249,6 +287,7 @@ function StayRow({
       name: stay.name ?? "",
       price: stay.price?.toString() ?? "",
       currency: stay.currency ?? defaultCurrency,
+      priceBasis: stay.priceBasis ?? "night",
       // A link saved before dates were chosen picks up the search's dates.
       checkIn: stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? "")),
       checkOut: stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? "")),
@@ -271,7 +310,7 @@ function StayRow({
     setEditing(false);
   };
 
-  const id = (key: keyof Draft) => `stay-${stay.id}-${key}`;
+  const id = (key: keyof Draft | "basis") => `stay-${stay.id}-${key}`;
   const change = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
   const checkInDate = parseLocalDate(draft.checkIn);
@@ -294,9 +333,7 @@ function StayRow({
           </a>
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
-              {stay.price !== undefined && stay.currency && (
-                <StayPrice price={stay.price} currency={stay.currency} />
-              )}
+              <StayPrice stay={stay} />
               <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
               {stay.notes && (
                 <p
@@ -375,6 +412,31 @@ function StayRow({
                   placeholder={t("currencyPlaceholder")}
                 />
               </div>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={t("fields.priceBasis")}
+              className="bg-muted inline-flex rounded-full p-0.5"
+              data-cy="saved-stay-edit-basis"
+            >
+              {(["night", "total"] as const).map((basis) => (
+                <button
+                  key={basis}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.priceBasis === basis}
+                  onClick={() => setDraft((d) => ({ ...d, priceBasis: basis }))}
+                  className={cn(
+                    "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
+                    draft.priceBasis === basis
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  data-cy={`saved-stay-edit-basis-${basis}`}
+                >
+                  {t(basis === "total" ? "basisTotal" : "basisNight")}
+                </button>
+              ))}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

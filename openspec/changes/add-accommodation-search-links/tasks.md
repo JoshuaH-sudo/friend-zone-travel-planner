@@ -54,6 +54,8 @@
 
 - [x] 7.9 Let users star providers (listed first) and remove them, with a button to add removed ones back, the actions inside each provider's pill (`useProviderList`, `ProviderLinks`; design §3d). Verify with `tsc` and the search Cypress spec (favourites first after reload, remove and add back).
 
+- [x] 7.10 Add a per night / total toggle to the price, and show both per-night and total prices when the stay has dates (`priceBreakdown`). Verify with `tsc`, the search Cypress spec (total → per night, per night → total, reload, converted currency) and a screenshot of the edit form and entry.
+
 - [ ] 8.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up
