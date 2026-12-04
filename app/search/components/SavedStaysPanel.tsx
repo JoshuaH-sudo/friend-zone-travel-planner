@@ -1,28 +1,126 @@
 "use client";
 
 import { useState, type ClipboardEvent, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
-import { ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { differenceInCalendarDays, addDays } from "date-fns";
+import { CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { FieldError } from "@/components/ui/field";
+import { CurrencySelect } from "@/components/ui/currency-select";
 import {
+  DatePicker,
+  parseLocalDate,
+  toLocalDateString,
+} from "@/components/ui/date-picker";
+import { useSettings } from "@/lib/SettingsProvider";
+import { useExchangeRates } from "@/lib/useExchangeRates";
+import { convert } from "@/lib/format";
+import { useSearchDates } from "./SearchDatesContext";
+import {
+  groupByPlatform,
   parseStayUrl,
   useSavedStays,
   type SavedStay,
   type StayDetails,
 } from "./useSavedStays";
 
-/** Paste accommodation links and keep them as preview cards. */
+/** "https://www.airbnb.com/rooms/123?x=1" -> "airbnb.com/rooms/123". */
+function shortUrl(url: string): string {
+  const { hostname, pathname } = new URL(url);
+  return `${hostname.replace(/^www\./, "")}${pathname === "/" ? "" : pathname}`;
+}
+
+function money(amount: number, currency: string, locale: string, exact = true) {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: exact && !Number.isInteger(amount) ? 2 : 0,
+    maximumFractionDigits: exact ? 2 : 0,
+  }).format(amount);
+}
+
+/** Price in the user's currency, plus the entered amount when it differs. */
+function StayPrice({ price, currency }: { price: number; currency: string }) {
+  const locale = useLocale();
+  const { defaultCurrency } = useSettings();
+  const { rates } = useExchangeRates();
+  const t = useTranslations("search.savedStays");
+  if (currency === defaultCurrency) {
+    return (
+      <p className="font-medium" data-cy="saved-stay-price">
+        {money(price, currency, locale)}
+      </p>
+    );
+  }
+  const converted = convert(price, currency, defaultCurrency, rates);
+  return (
+    <p className="font-medium" data-cy="saved-stay-price">
+      {t("approx", {
+        amount: money(converted, defaultCurrency, locale, false),
+      })}{" "}
+      <span
+        className="text-muted-foreground font-normal"
+        data-cy="saved-stay-price-original"
+      >
+        ({money(price, currency, locale)})
+      </span>
+    </p>
+  );
+}
+
+/** "10 – 14 Mar 2027 · 4 nights", or a single date when only one is set. */
+function StayDatesText({
+  checkIn,
+  checkOut,
+}: {
+  checkIn?: string;
+  checkOut?: string;
+}) {
+  const locale = useLocale();
+  const t = useTranslations("search.savedStays");
+  const start = parseLocalDate(checkIn);
+  const end = parseLocalDate(checkOut);
+  const format = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  let text: string;
+  if (start && end) {
+    text = `${format.formatRange(start, end)} · ${t("nights", {
+      count: differenceInCalendarDays(end, start),
+    })}`;
+  } else if (start) {
+    text = t("from", { date: format.format(start) });
+  } else if (end) {
+    text = t("until", { date: format.format(end) });
+  } else {
+    return null;
+  }
+  return (
+    <p
+      className="text-muted-foreground flex items-center gap-1.5"
+      data-cy="saved-stay-dates"
+    >
+      <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      {text}
+    </p>
+  );
+}
+
+/** Paste accommodation links and keep them, grouped by platform. */
 export function SavedStaysPanel() {
   const t = useTranslations("search.savedStays");
   const { stays, add, edit, remove } = useSavedStays();
+  const { dates } = useSearchDates();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const submit = (text: string) => {
-    const result = add(text);
+    const result = add(text, dates);
     if (result === "added") {
       setValue("");
       setError(null);
@@ -81,22 +179,57 @@ export function SavedStaysPanel() {
           {t("empty")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3" data-cy="saved-stays-list">
-          {stays.map((stay) => (
-            <StayCard
-              key={stay.id}
-              stay={stay}
-              onEdit={(details) => edit(stay.id, details)}
-              onRemove={() => remove(stay.id)}
-            />
+        <div className="flex flex-col gap-4" data-cy="saved-stays-list">
+          {groupByPlatform(stays).map((group) => (
+            <section
+              key={group.platform}
+              aria-labelledby={`stay-group-${group.platform}`}
+              data-cy="saved-stay-group"
+              data-platform={group.platform}
+            >
+              <h3
+                id={`stay-group-${group.platform}`}
+                className="text-muted-foreground mb-2 flex items-baseline justify-between text-xs font-semibold tracking-wide uppercase"
+              >
+                <span data-cy="saved-stay-group-name">{group.platform}</span>
+                <span className="font-normal normal-case">
+                  {t("count", { count: group.stays.length })}
+                </span>
+              </h3>
+              <ul className="bg-card divide-y rounded-lg border">
+                {group.stays.map((stay) => (
+                  <StayRow
+                    key={stay.id}
+                    stay={stay}
+                    onEdit={(details) => edit(stay.id, details)}
+                    onRemove={() => remove(stay.id)}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
 }
 
-function StayCard({
+/** Edit form values, all as typed. */
+type Draft = Record<
+  "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes",
+  string
+>;
+
+const emptyDraft: Draft = {
+  name: "",
+  price: "",
+  currency: "",
+  checkIn: "",
+  checkOut: "",
+  notes: "",
+};
+
+function StayRow({
   stay,
   onEdit,
   onRemove,
@@ -106,162 +239,207 @@ function StayCard({
   onRemove: () => void;
 }) {
   const t = useTranslations("search.savedStays");
+  const { defaultCurrency } = useSettings();
+  const { dates } = useSearchDates();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<StayDetails>({});
-  const [imageFailed, setImageFailed] = useState(false);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
 
   const startEditing = () => {
-    setDraft({ name: stay.name, price: stay.price, address: stay.address });
+    setDraft({
+      name: stay.name ?? "",
+      price: stay.price?.toString() ?? "",
+      currency: stay.currency ?? defaultCurrency,
+      // A link saved before dates were chosen picks up the search's dates.
+      checkIn: stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? "")),
+      checkOut: stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? "")),
+      notes: stay.notes ?? "",
+    });
     setEditing(true);
   };
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    onEdit(draft);
+    const price = draft.price.trim() ? Number(draft.price) : undefined;
+    const start = parseLocalDate(draft.checkIn);
+    const end = parseLocalDate(draft.checkOut);
+    onEdit({
+      ...draft,
+      price: price !== undefined && Number.isFinite(price) ? price : undefined,
+      // Drop a check-out that isn't after check-in.
+      checkOut: end && (!start || end > start) ? draft.checkOut : undefined,
+    });
     setEditing(false);
   };
 
-  const field = (key: keyof StayDetails) => (
-    <div className="space-y-1">
-      <Label htmlFor={`stay-${stay.id}-${key}`} className="text-xs">
-        {t(`fields.${key}`)}
-      </Label>
-      <Input
-        id={`stay-${stay.id}-${key}`}
-        value={draft[key] ?? ""}
-        onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-        data-cy={`saved-stay-edit-${key}`}
-      />
-    </div>
-  );
+  const id = (key: keyof Draft) => `stay-${stay.id}-${key}`;
+  const change = (key: keyof Draft) => (e: { target: { value: string } }) =>
+    setDraft((d) => ({ ...d, [key]: e.target.value }));
+  const checkInDate = parseLocalDate(draft.checkIn);
 
   return (
-    <li
-      className="bg-card overflow-hidden rounded-xl border shadow-xs"
-      data-cy="saved-stay-card"
-      data-status={stay.status}
-    >
-      {stay.image && !imageFailed && (
-        // External og:image from the listing; next/image would need every
-        // booking site's domain configured.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={stay.image}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setImageFailed(true)}
-          className="bg-muted aspect-[1.91/1] w-full object-cover"
-          data-cy="saved-stay-image"
-        />
-      )}
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <a
-              href={stay.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              referrerPolicy="no-referrer"
-              className="text-primary inline-flex max-w-full items-center gap-1 font-semibold underline-offset-2 hover:underline"
-              data-cy="saved-stay-name"
-            >
-              <span className="truncate">{stay.name ?? stay.siteName}</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span className="sr-only">{t("opensInNewTab")}</span>
-            </a>
-            <p
-              className="text-muted-foreground text-xs"
-              data-cy="saved-stay-site"
-            >
-              {stay.siteName}
-            </p>
-            {stay.description && !editing && (
-              <p
-                className="text-muted-foreground line-clamp-2 text-sm"
-                data-cy="saved-stay-description"
-              >
-                {stay.description}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("edit")}
-              onClick={startEditing}
-              disabled={editing}
-              data-cy="saved-stay-edit"
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("remove")}
-              onClick={onRemove}
-              data-cy="saved-stay-remove"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {editing ? (
-          <form onSubmit={save} className="mt-3 space-y-2">
-            {field("name")}
-            {field("price")}
-            {field("address")}
-            <div className="flex gap-2 pt-1">
-              <Button type="submit" size="sm" data-cy="saved-stay-save">
-                {t("save")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setEditing(false)}
-              >
-                {t("cancel")}
-              </Button>
-            </div>
-          </form>
-        ) : stay.status === "loading" ? (
-          <p
-            className="text-muted-foreground mt-2 flex items-center gap-2 text-sm"
-            data-cy="saved-stay-loading"
+    <li className="p-3" data-cy="saved-stay-card">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <a
+            href={stay.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+            className="text-primary inline-flex max-w-full items-center gap-1 font-medium underline-offset-2 hover:underline"
+            data-cy="saved-stay-name"
           >
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            {t("loading")}
-          </p>
-        ) : (
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            {stay.status === "error" && (
-              <p
-                className="text-muted-foreground col-span-2 text-sm"
-                data-cy="saved-stay-unreadable"
-              >
-                {t("unreadable")}
-              </p>
-            )}
-            {stay.price && (
-              <>
-                <dt className="text-muted-foreground">{t("fields.price")}</dt>
-                <dd data-cy="saved-stay-price">{stay.price}</dd>
-              </>
-            )}
-            {stay.address && (
-              <>
-                <dt className="text-muted-foreground">{t("fields.address")}</dt>
-                <dd data-cy="saved-stay-address">{stay.address}</dd>
-              </>
-            )}
-          </dl>
-        )}
+            <span className="truncate">{stay.name ?? shortUrl(stay.url)}</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="sr-only">{t("opensInNewTab")}</span>
+          </a>
+          {!editing && (
+            <div className="mt-0.5 space-y-0.5 text-sm">
+              {stay.price !== undefined && stay.currency && (
+                <StayPrice price={stay.price} currency={stay.currency} />
+              )}
+              <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+              {stay.notes && (
+                <p
+                  className="text-muted-foreground whitespace-pre-line"
+                  data-cy="saved-stay-notes"
+                >
+                  {stay.notes}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("edit")}
+            onClick={startEditing}
+            disabled={editing}
+            data-cy="saved-stay-edit"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("remove")}
+            onClick={onRemove}
+            data-cy="saved-stay-remove"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
+
+      {editing && (
+        <form onSubmit={save} className="mt-3 space-y-2">
+          <div className="space-y-1">
+            <Label htmlFor={id("name")} className="text-xs">
+              {t("fields.name")}
+            </Label>
+            <Input
+              id={id("name")}
+              value={draft.name}
+              onChange={change("name")}
+              placeholder={t("namePlaceholder")}
+              autoFocus
+              data-cy="saved-stay-edit-name"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={id("price")} className="text-xs">
+              {t("fields.price")}
+            </Label>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <Input
+                id={id("price")}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={draft.price}
+                onChange={change("price")}
+                placeholder={t("pricePlaceholder")}
+                data-cy="saved-stay-edit-price"
+              />
+              <div className="w-28" data-cy="saved-stay-edit-currency">
+                <CurrencySelect
+                  name={id("currency")}
+                  value={draft.currency}
+                  onValueChange={(value) =>
+                    value && setDraft((d) => ({ ...d, currency: value }))
+                  }
+                  placeholder={t("currencyPlaceholder")}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor={id("checkIn")} className="text-xs">
+                {t("fields.checkIn")}
+              </Label>
+              <DatePicker
+                id={id("checkIn")}
+                value={draft.checkIn}
+                onChange={(value) =>
+                  setDraft((d) => ({ ...d, checkIn: value }))
+                }
+                placeholder={t("datePlaceholder")}
+                data-cy="saved-stay-edit-checkin"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={id("checkOut")} className="text-xs">
+                {t("fields.checkOut")}
+              </Label>
+              <DatePicker
+                id={id("checkOut")}
+                value={draft.checkOut}
+                onChange={(value) =>
+                  setDraft((d) => ({ ...d, checkOut: value }))
+                }
+                min={
+                  checkInDate
+                    ? toLocalDateString(addDays(checkInDate, 1))
+                    : undefined
+                }
+                placeholder={t("datePlaceholder")}
+                data-cy="saved-stay-edit-checkout"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={id("notes")} className="text-xs">
+              {t("fields.notes")}
+            </Label>
+            <Textarea
+              id={id("notes")}
+              value={draft.notes}
+              onChange={change("notes")}
+              rows={2}
+              placeholder={t("notesPlaceholder")}
+              data-cy="saved-stay-edit-notes"
+            />
+          </div>
+          <div className="flex gap-2 pt-1">
+            <Button type="submit" size="sm" data-cy="saved-stay-save">
+              {t("save")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setEditing(false)}
+            >
+              {t("cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
     </li>
   );
 }

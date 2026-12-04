@@ -6,10 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { addDays } from "date-fns";
-import { ExternalLink } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/lib/SettingsProvider";
@@ -21,11 +19,11 @@ import {
 import {
   ACCOMMODATION_LIMITS,
   PRICE_RANGE,
-  buildAccommodationLinks,
   toAccommodationSearch,
   type AccommodationSearchInput,
 } from "@/lib/booking-links";
-import { cn } from "@/lib/utils";
+import { useSearchDates } from "./SearchDatesContext";
+import { ProviderLinks } from "./ProviderLinks";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
@@ -120,9 +118,10 @@ export function AccommodationSearchForm() {
 
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
-  const links = buildAccommodationLinks(
-    toAccommodationSearch({ ...values, currency: defaultCurrency }),
-  );
+  const search = toAccommodationSearch({
+    ...values,
+    currency: defaultCurrency,
+  });
 
   const formatPrice = (amount: number) =>
     new Intl.NumberFormat(locale, {
@@ -140,6 +139,18 @@ export function AccommodationSearchForm() {
   });
 
   const checkIn = values.checkIn;
+  const checkOut = values.checkOut;
+  const { setDates } = useSearchDates();
+  // Share valid dates with the saved stays panel (new links start with them).
+  useEffect(() => {
+    const inDate = parseLocalDate(checkIn);
+    const outDate = parseLocalDate(checkOut);
+    setDates({
+      checkIn: inDate ? checkIn : undefined,
+      checkOut: outDate && (!inDate || outDate > inDate) ? checkOut : undefined,
+    });
+  }, [checkIn, checkOut, setDates]);
+
   const today = toLocalDateString(new Date());
   const checkInDate = parseLocalDate(checkIn);
   const minCheckOut = checkInDate
@@ -314,41 +325,7 @@ export function AccommodationSearchForm() {
         </div>
       </form>
 
-      <section
-        aria-labelledby="search-results-title"
-        className="space-y-3"
-        data-cy="provider-links"
-      >
-        <div>
-          <h3 id="search-results-title" className="text-lg font-semibold">
-            {t("resultsTitle")}
-          </h3>
-          <p className="text-muted-foreground text-sm">
-            {t("resultsDescription")}
-          </p>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {links.map((link) => (
-            <li key={link.id} className="flex flex-col gap-1">
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-                data-cy={`provider-link-${link.id}`}
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "w-full justify-between",
-                )}
-              >
-                <span>{t("openProvider", { provider: link.label })}</span>
-                <ExternalLink className="h-4 w-4" aria-hidden />
-                <span className="sr-only">{t("opensInNewTab")}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ProviderLinks search={search} />
     </div>
   );
 }

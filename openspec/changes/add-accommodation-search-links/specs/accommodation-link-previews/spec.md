@@ -2,86 +2,71 @@
 
 ## Purpose
 
-Lets a visitor collect accommodations they are considering by pasting their links, and see each one as a preview card with its name, price and address, kept on the device between visits.
+Lets a visitor collect accommodations they are considering by pasting their links, grouped by the booking platform each comes from, with a name, price and notes they type themselves, kept on the device between visits.
 
 ## ADDED Requirements
 
 ### Requirement: Paste accommodation links
-The search page SHALL show a text input to the left of the accommodation search form (stacked above it on narrow screens). Pasting or submitting text SHALL add the first `http`/`https` link found in it to the saved list, so share messages with extra text around the link work. Trailing sentence punctuation SHALL not be part of the link. Text with no such link SHALL be rejected, and a link already in the list SHALL not be added twice.
+The search page SHALL show a text input to the left of the accommodation search form (stacked above it on narrow screens). Pasting or submitting text SHALL add the first `http`/`https` link found in it to the saved list, exactly as written, so share messages with extra text around the link work. Trailing sentence punctuation SHALL not be part of the link. Text with no such link SHALL be rejected, and a link already in the list SHALL not be added twice. The app SHALL not fetch the link.
 
 #### Scenario: Pasting a link
 - **WHEN** the visitor pastes `https://www.airbnb.com/rooms/12345` into the input
-- **THEN** a preview card for that link appears below the input, and the input is cleared
+- **THEN** the link appears in the list under "Airbnb", and the input is cleared
 
 #### Scenario: Pasting a share message
 - **WHEN** the visitor pastes "Check out this place in Berlin I found on Expedia. https://expe.onelink.me/hnLd/odwgebmk"
-- **THEN** a card is added for `https://expe.onelink.me/hnLd/odwgebmk`, and the input is cleared
+- **THEN** `https://expe.onelink.me/hnLd/odwgebmk` is added under "Expedia", and the input is cleared
 
 #### Scenario: Invalid link
 - **WHEN** the visitor submits text that contains no http or https link
-- **THEN** no card is added, and an error appears under the input
+- **THEN** nothing is added, and an error appears under the input
 
 #### Scenario: Duplicate link
 - **WHEN** the visitor adds a link that is already in the list
-- **THEN** no second card is added, and the input shows that it is already saved
+- **THEN** it is not added twice, and the input shows that it is already saved
 
-### Requirement: Preview card content
-Each card SHALL show the accommodation's name, price and address, plus the site's host name. The name SHALL be a link to the pasted URL that opens in a new tab with no opener and no referrer. When the name is unknown, the card SHALL use the host name as the link text.
+### Requirement: Grouped by platform
+Saved links SHALL be shown in groups, one per platform, headed by the platform's name and the number of links in it. Known platforms SHALL be recognised on any country domain and on their share-link hosts (e.g. `airbnb.co.uk` and `abnb.me` are "Airbnb"); other sites SHALL be grouped by host name without `www.`. The group added to most recently SHALL come first, and a group SHALL disappear when its last link is removed.
 
-#### Scenario: Details found
-- **WHEN** the page publishes a name, price and address
-- **THEN** the card shows all three, and the name links to the pasted URL in a new tab
+#### Scenario: Links from several sites
+- **WHEN** the visitor saves an `airbnb.com` link, a `booking.com` link and an `airbnb.co.uk` link
+- **THEN** the list shows an "Airbnb" group with 2 links above a "Booking.com" group with 1
 
-#### Scenario: Details missing
-- **WHEN** the page cannot be read or publishes none of the details
-- **THEN** the card links the host name to the pasted URL and says the details could not be read
+### Requirement: Link entries
+Each entry SHALL show its name as a link to the saved URL that opens in a new tab with no opener and no referrer. Without a name, the link text SHALL be the URL's host and path. The entry SHALL also show its price and notes when set.
 
-### Requirement: Open Graph preview on the card
-When the page publishes a share image (`og:image`, or a schema.org `image`) or a description (`og:description`), the card SHALL show the image across its top and the description under the name, cut to two lines. Only http(s) images SHALL be shown, loaded without sending a referrer, and an image that fails to load SHALL be hidden.
+#### Scenario: Entry without a name
+- **WHEN** the visitor saves `https://www.airbnb.com/rooms/12345?check_in=2027-05-01`
+- **THEN** the entry reads "airbnb.com/rooms/12345" and links to the full URL in a new tab
 
-#### Scenario: Page with an Open Graph image and description
-- **WHEN** the page publishes `og:image` and `og:description`
-- **THEN** the card shows that image above the name and the description below it
+### Requirement: Name, price, dates and notes by hand
+Each entry SHALL let the visitor set or change a name, a price (an amount and a currency, the currency defaulting to the one in Settings), check-in and check-out dates, and notes, and save them. Every field SHALL show a placeholder example. A check-out that isn't after check-in SHALL be dropped.
 
-#### Scenario: Broken image
-- **WHEN** the published image fails to load
-- **THEN** the card is shown without an image
+#### Scenario: Filling in details
+- **WHEN** the visitor edits an entry and enters "Hotel Somewhere", 95 and "Near the beach", with USD set in Settings
+- **THEN** the entry shows "Hotel Somewhere", "$95" and the note, and its name links to the saved URL
 
-### Requirement: Read details from the page
-The app's server SHALL fetch a pasted link once when it is added and read its published metadata (structured data such as schema.org Hotel, LodgingBusiness or Product, and Open Graph tags) for the name, address and price. While it loads, the card SHALL show a loading state.
+### Requirement: Price in the user's currency
+An entry's price SHALL be shown in the currency set in Settings. A price entered in another currency SHALL be converted with the app's exchange rates and shown as approximate, followed by the amount as entered.
 
-#### Scenario: Page with structured data
-- **WHEN** the page includes schema.org data with a name, a postal address and a price or price range
-- **THEN** the card shows that name, the address as one line, and the price
+#### Scenario: Price in euros, Settings in dollars
+- **WHEN** the visitor enters 100 EUR and the rate is 0.93 EUR per USD
+- **THEN** the entry shows "≈ $108 (€100)"
 
-### Requirement: Details from the link itself
-When the page can't be read, or leaves fields out, the server SHALL fill them from the final URL after redirects, where the site puts them there: the hotel name, nightly price and destination on Expedia Group hotel pages, and the hotel name on Booking.com hotel pages. The card SHALL show the site's brand name (e.g. "Expedia") rather than a bare host name.
+### Requirement: Dates from the search form
+A new link SHALL start with the check-in and check-out dates chosen in the accommodation search form at the moment it is added (only those that are valid). Changing the form afterwards SHALL not change dates already saved. When an entry without dates is edited, its date fields SHALL start with the form's current dates. The entry SHALL show its dates as a range with the number of nights.
 
-#### Scenario: Expedia share link
-- **WHEN** the visitor pastes an Expedia share link that redirects to `/Berlin-Hotels-The-Dean-Berlin.h123992490.Hotel-Information?…&top_dp=123&top_cur=USD&destination=Berlin%2C+Germany`, and Expedia refuses to serve the page
-- **THEN** the card shows "The Dean Berlin", "$123" and "Berlin, Germany", with site name "Expedia"
-
-### Requirement: Server fetch is restricted
-The server SHALL only fetch public `http`/`https` addresses. It SHALL refuse hosts that resolve to private, loopback or link-local addresses, follow at most 3 redirects (checking each), stop after 10 seconds, and read at most 2 MB of the response.
-
-#### Scenario: Private address
-- **WHEN** the pasted link points to `http://localhost:3000/` or a private network address
-- **THEN** the server refuses to fetch it, and the card says the details could not be read
-
-### Requirement: Edit details by hand
-Each card SHALL let the visitor edit the name, price and address. Edited values SHALL replace the fetched ones and be saved.
-
-#### Scenario: Filling in a missing price
-- **WHEN** the visitor edits a card and enters "€120 / night" as the price
-- **THEN** the card shows "€120 / night" as its price, including after the page is reloaded
+#### Scenario: Adding a link while searching for dates
+- **WHEN** the form has 10 March to 14 March and the visitor pastes a link
+- **THEN** the entry shows "10–14 Mar" with "4 nights", and still does after the form's dates change
 
 ### Requirement: Saved on the device
-The saved list SHALL be kept on the device and restored on the next visit to the search page. Each card SHALL have a remove button. Restored cards SHALL not be fetched again.
+The saved list SHALL be kept on the device and restored on the next visit to the search page. Each entry SHALL have a remove button.
 
 #### Scenario: Reloading the page
-- **WHEN** the visitor has saved two links and reloads `/search`
-- **THEN** both cards are shown again with their details, and no new fetch is made
+- **WHEN** the visitor has saved two links with names and prices and reloads `/search`
+- **THEN** both are shown again in their groups with their details
 
-#### Scenario: Removing a card
-- **WHEN** the visitor removes a card
+#### Scenario: Removing an entry
+- **WHEN** the visitor removes an entry
 - **THEN** it disappears from the list and does not come back after a reload

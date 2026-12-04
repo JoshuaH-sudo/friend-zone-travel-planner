@@ -361,41 +361,71 @@ describe("Search page", () => {
     cy.location("pathname").should("eq", "/search");
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
   });
+
+  /** Provider ids in the order they are listed. */
+  const listedIds = () =>
+    cy
+      .get("[data-cy=provider-item]")
+      .then(($items) => [...$items].map((item) => item.dataset.provider));
+
+  it("moves favourite providers to the top, and keeps them after a reload", () => {
+    visitSearch();
+    cy.get("[data-cy=provider-favourite-google]").click();
+    cy.get("[data-cy=provider-favourite-vrbo]").click();
+    listedIds().should("deep.equal", [
+      "vrbo",
+      "google",
+      "booking",
+      "airbnb",
+      "expedia",
+      "hotels",
+      "tripcom",
+    ]);
+    cy.get("[data-cy=provider-favourite-google]").should(
+      "have.attr",
+      "aria-pressed",
+      "true",
+    );
+    cy.reload();
+    listedIds().its(0).should("equal", "vrbo");
+    cy.get("[data-cy=provider-favourite-vrbo]").click();
+    listedIds().its(0).should("equal", "google");
+    listedIds().its(5).should("equal", "vrbo");
+  });
+
+  it("removes default providers and adds them back", () => {
+    visitSearch();
+    cy.get("[data-cy=providers-restore]").should("not.exist");
+    cy.get("[data-cy=provider-remove-booking]").click();
+    cy.get("[data-cy=provider-remove-airbnb]").click();
+    cy.get("[data-cy^=provider-link-]").should("have.length", 5);
+    cy.get("[data-cy=provider-link-booking]").should("not.exist");
+    cy.reload();
+    cy.get("[data-cy^=provider-link-]").should("have.length", 5);
+    cy.get("[data-cy=providers-restore]").should("contain.text", "(2)").click();
+    cy.get("[data-cy^=provider-link-]").should("have.length", 7);
+    cy.get("[data-cy=providers-restore]").should("not.exist");
+    listedIds().its(0).should("equal", "booking");
+  });
 });
 
 describe("Saved stays", () => {
-  const hotelUrl = "https://stays.example.com/hotel/casa-azul?ref=1";
-  const blockedUrl = "https://www.booking.com/hotel/pt/somewhere.html";
-  const brokenImageUrl = "https://stays.example.com/hotel/no-picture";
+  const airbnbUrl = "https://www.airbnb.com/rooms/12345?check_in=2027-05-01";
+  const airbnbUrl2 = "https://www.airbnb.co.uk/rooms/67890";
+  const bookingUrl = "https://www.booking.com/hotel/pt/somewhere.html";
+  const otherUrl = "https://stays.example.com/hotel/casa-azul";
 
-  const visit = () => {
-    // Stub the server route: no real sites are fetched in tests.
-    cy.intercept("GET", "/api/link-preview*", (req) => {
-      const url = new URL(req.url).searchParams.get("url");
-      if (url === hotelUrl) {
-        req.reply({
-          url,
-          siteName: "Stays Example",
-          name: "Casa Azul",
-          price: "€120",
-          address: "Rua Augusta 1, 1100-048 Lisbon, Portugal",
-          image: `${new URL(req.url).origin}/og.png`,
-          description: "A bright guesthouse in the heart of Baixa.",
-        });
-      } else if (url === brokenImageUrl) {
-        req.reply({
-          url,
-          siteName: "Stays Example",
-          name: "No Picture Inn",
-          image: `${new URL(req.url).origin}/does-not-exist.png`,
-        });
-      } else if (url === blockedUrl) {
-        req.reply({ url, siteName: "booking.com" });
-      } else {
-        req.reply({ statusCode: 502, body: { error: "fetch_failed" } });
-      }
-    }).as("preview");
-    cy.viewport(1280, 900);
+  const year = new Date().getFullYear() + 1;
+
+  const visit = (viewport: "mobile" | "desktop" = "desktop") => {
+    // Nothing is fetched for a saved link: fail the test if anything tries.
+    cy.intercept("/api/**", { forceNetworkError: true }).as("api");
+    cy.intercept("GET", "https://api.frankfurter.dev/**", {
+      body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
+    });
+    // Mobile renders native date and currency inputs Cypress can fill in.
+    if (viewport === "mobile") cy.viewport(375, 900);
+    else cy.viewport(1280, 900);
     cy.visit("/search", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
@@ -409,6 +439,9 @@ describe("Saved stays", () => {
       clipboardData: { getData: () => text },
     });
 
+  const group = (platform: string) =>
+    cy.get(`[data-cy=saved-stay-group][data-platform="${platform}"]`);
+
   it("sits to the left of the search form on wide screens", () => {
     visit();
     cy.get("[data-cy=saved-stays-section]").then(($left) => {
@@ -420,64 +453,48 @@ describe("Saved stays", () => {
     });
   });
 
-  it("adds a pasted link as a card with name link, price and address", () => {
+  it("adds a pasted link as it is, opening safely in a new tab", () => {
     visit();
-    paste(hotelUrl);
+    paste(airbnbUrl);
     cy.get("[data-cy=saved-stay-input]").should("have.value", "");
-    cy.wait("@preview");
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
     cy.get("[data-cy=saved-stay-name]")
-      .should("contain.text", "Casa Azul")
-      .and("have.attr", "href", hotelUrl)
+      .should("contain.text", "airbnb.com/rooms/12345")
+      .and("have.attr", "href", airbnbUrl)
       .and("have.attr", "target", "_blank")
       .and("have.attr", "rel")
       .and("match", /noopener/)
       .and("match", /noreferrer/);
-    cy.get("[data-cy=saved-stay-price]").should("have.text", "€120");
-    cy.get("[data-cy=saved-stay-address]").should(
-      "have.text",
-      "Rua Augusta 1, 1100-048 Lisbon, Portugal",
-    );
-    cy.get("[data-cy=saved-stay-site]").should("have.text", "Stays Example");
+    cy.get("@api.all").should("have.length", 0);
   });
 
-  it("shows the Open Graph image and description", () => {
+  it("groups links by platform, including country domains", () => {
     visit();
-    paste(hotelUrl);
-    cy.wait("@preview");
-    cy.get("[data-cy=saved-stay-image]")
-      .should("be.visible")
-      .and("have.attr", "referrerpolicy", "no-referrer")
-      .and(($img) => {
-        expect(($img[0] as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
-      });
-    cy.get("[data-cy=saved-stay-description]").should(
-      "have.text",
-      "A bright guesthouse in the heart of Baixa.",
-    );
-  });
-
-  it("hides an Open Graph image that fails to load", () => {
-    visit();
-    paste(brokenImageUrl);
-    cy.wait("@preview");
-    cy.get("[data-cy=saved-stay-name]").should(
-      "contain.text",
-      "No Picture Inn",
-    );
-    cy.get("[data-cy=saved-stay-image]").should("not.exist");
+    paste(airbnbUrl);
+    paste(bookingUrl);
+    paste(airbnbUrl2);
+    paste(otherUrl);
+    cy.get("[data-cy=saved-stay-group]").should("have.length", 3);
+    // The platform added to most recently comes first.
+    cy.get("[data-cy=saved-stay-group-name]").then(($names) => {
+      expect([...$names].map((n) => n.textContent)).to.deep.equal([
+        "stays.example.com",
+        "Airbnb",
+        "Booking.com",
+      ]);
+    });
+    group("Airbnb").find("[data-cy=saved-stay-card]").should("have.length", 2);
+    group("Airbnb").should("contain.text", "2 links");
+    group("Booking.com")
+      .find("[data-cy=saved-stay-name]")
+      .should("have.attr", "href", bookingUrl);
   });
 
   it("takes the link out of a pasted share message", () => {
     visit();
-    paste(`Check out this place in Lisbon I found online. ${hotelUrl}.`);
-    cy.wait("@preview")
-      .its("request.url")
-      .should("contain", encodeURIComponent(hotelUrl));
+    paste(`Check out this place in Lisbon I found online. ${otherUrl}.`);
     cy.get("[data-cy=saved-stay-input]").should("have.value", "");
-    cy.get("[data-cy=saved-stay-name]")
-      .should("contain.text", "Casa Azul")
-      .and("have.attr", "href", hotelUrl);
+    cy.get("[data-cy=saved-stay-name]").should("have.attr", "href", otherUrl);
   });
 
   it("rejects invalid and duplicate links", () => {
@@ -490,73 +507,118 @@ describe("Saved stays", () => {
     cy.get("[data-cy=saved-stay-error]").should("be.visible");
     cy.get("[data-cy=saved-stay-card]").should("not.exist");
 
-    cy.get("[data-cy=saved-stay-input]").clear().type(`${hotelUrl}{enter}`);
+    cy.get("[data-cy=saved-stay-input]").clear().type(`${otherUrl}{enter}`);
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
-    cy.get("[data-cy=saved-stay-input]").type(`${hotelUrl}{enter}`);
+    cy.get("[data-cy=saved-stay-input]").type(`${otherUrl}{enter}`);
     cy.get("[data-cy=saved-stay-error]").should("be.visible");
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
   });
 
-  it("falls back to the host name when details can't be read", () => {
+  it("keeps a name, price and notes after a reload", () => {
     visit();
-    paste(blockedUrl);
-    cy.wait("@preview");
-    cy.get("[data-cy=saved-stay-card]").should(
-      "have.attr",
-      "data-status",
-      "error",
-    );
-    cy.get("[data-cy=saved-stay-name]")
-      .should("contain.text", "booking.com")
-      .and("have.attr", "href", blockedUrl);
-    cy.get("[data-cy=saved-stay-unreadable]").should("be.visible");
-
-    paste("https://unreachable.example.org/stay");
-    cy.wait("@preview");
-    cy.get("[data-cy=saved-stay-card]")
-      .first()
-      .should("have.attr", "data-status", "error")
-      .find("[data-cy=saved-stay-name]")
-      .should("contain.text", "unreachable.example.org");
-  });
-
-  it("keeps a hand-entered price after a reload, without fetching again", () => {
-    visit();
-    paste(blockedUrl);
-    cy.wait("@preview");
+    paste(bookingUrl);
     cy.get("[data-cy=saved-stay-edit]").click();
     cy.get("[data-cy=saved-stay-edit-name]").type("Hotel Somewhere");
-    cy.get("[data-cy=saved-stay-edit-price]").type("€95 / night");
-    cy.get("[data-cy=saved-stay-save]").click();
-    cy.get("[data-cy=saved-stay-name]").should(
-      "contain.text",
-      "Hotel Somewhere",
+    cy.get("[data-cy=saved-stay-edit-price]").should(
+      "have.attr",
+      "placeholder",
+      "120",
     );
-    cy.get("[data-cy=saved-stay-price]").should("have.text", "€95 / night");
-    cy.get("[data-cy=saved-stay-unreadable]").should("not.exist");
+    cy.get("[data-cy=saved-stay-edit-price]").type("95");
+    cy.get("[data-cy=saved-stay-edit-notes]").type("Near the beach");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-name]")
+      .should("contain.text", "Hotel Somewhere")
+      .and("have.attr", "href", bookingUrl);
+    // Settings default to USD, so the price is entered and shown in dollars.
+    cy.get("[data-cy=saved-stay-price]").should("have.text", "$95");
+    cy.get("[data-cy=saved-stay-notes]").should("have.text", "Near the beach");
 
     cy.reload();
-    cy.get("[data-cy=saved-stay-price]").should("have.text", "€95 / night");
     cy.get("[data-cy=saved-stay-name]").should(
       "contain.text",
       "Hotel Somewhere",
     );
-    cy.get("@preview.all").should("have.length", 1);
+    cy.get("[data-cy=saved-stay-price]").should("have.text", "$95");
+    cy.get("[data-cy=saved-stay-notes]").should("have.text", "Near the beach");
+    group("Booking.com").should("exist");
   });
 
-  it("removes a card, and it stays removed after a reload", () => {
+  it("shows a price in another currency converted to the user's", () => {
+    visit("mobile");
+    paste(bookingUrl);
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-price]").type("100");
+    cy.get("[data-cy=saved-stay-edit-currency] select").select("EUR", {
+      force: true,
+    });
+    cy.get("[data-cy=saved-stay-save]").click();
+    // 100 EUR at 0.93 EUR per USD.
+    cy.get("[data-cy=saved-stay-price]").should("contain.text", "≈ $108");
+    cy.get("[data-cy=saved-stay-price-original]").should("have.text", "(€100)");
+    cy.reload();
+    cy.get("[data-cy=saved-stay-price-original]").should("have.text", "(€100)");
+  });
+
+  it("starts with the search form's dates, which can be changed", () => {
+    visit("mobile");
+    paste(airbnbUrl);
+    // No dates in the form yet: none on the link.
+    cy.get("[data-cy=saved-stay-dates]").should("not.exist");
+
+    cy.get("input[type=date][data-cy=search-checkin-input]").type(
+      `${year}-03-10`,
+    );
+    cy.get("input[type=date][data-cy=search-checkout-input]").type(
+      `${year}-03-14`,
+    );
+    paste(bookingUrl);
+    group("Booking.com")
+      .find("[data-cy=saved-stay-dates]")
+      .should("contain.text", "4 nights");
+
+    // Changing the form later doesn't move dates already saved.
+    cy.get("input[type=date][data-cy=search-checkout-input]")
+      .clear()
+      .type(`${year}-03-12`);
+    group("Booking.com")
+      .find("[data-cy=saved-stay-dates]")
+      .should("contain.text", "4 nights");
+
+    // An older link without dates picks up the form's when edited.
+    group("Airbnb").find("[data-cy=saved-stay-edit]").click();
+    group("Airbnb")
+      .find("input[type=date][data-cy=saved-stay-edit-checkin]")
+      .should("have.value", `${year}-03-10`);
+    group("Airbnb").find("[data-cy=saved-stay-save]").click();
+    group("Airbnb")
+      .find("[data-cy=saved-stay-dates]")
+      .should("contain.text", "2 nights");
+
+    group("Booking.com").find("[data-cy=saved-stay-edit]").click();
+    group("Booking.com")
+      .find("input[type=date][data-cy=saved-stay-edit-checkout]")
+      .clear()
+      .type(`${year}-03-15`);
+    group("Booking.com").find("[data-cy=saved-stay-save]").click();
+    group("Booking.com")
+      .find("[data-cy=saved-stay-dates]")
+      .should("contain.text", "5 nights");
+    cy.reload();
+    group("Booking.com")
+      .find("[data-cy=saved-stay-dates]")
+      .should("contain.text", "5 nights");
+  });
+
+  it("removes a link, and its empty group, after a reload too", () => {
     visit();
-    paste(hotelUrl);
-    paste(blockedUrl);
-    cy.get("[data-cy=saved-stay-card]").should("have.length", 2);
-    // Newest first: remove the hotel (second card).
-    cy.get("[data-cy=saved-stay-card]")
-      .eq(1)
-      .find("[data-cy=saved-stay-remove]")
-      .click();
+    paste(airbnbUrl);
+    paste(bookingUrl);
+    group("Airbnb").find("[data-cy=saved-stay-remove]").click();
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
+    group("Airbnb").should("not.exist");
     cy.reload();
     cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
-    cy.get("[data-cy=saved-stay-name]").should("have.attr", "href", blockedUrl);
+    cy.get("[data-cy=saved-stay-name]").should("have.attr", "href", bookingUrl);
   });
 });

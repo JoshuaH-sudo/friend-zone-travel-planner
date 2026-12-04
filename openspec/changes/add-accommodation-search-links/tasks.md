@@ -48,6 +48,12 @@
 ## 8. Tests and integration
 
 - [x] 8.1 Add `cypress/e2e/search.cy.ts` covering: the page loads with no trips and shows defaults; links are visible on load with no destination or dates; blank destination, check-out ≤ check-in and missing child age each show an error and are left out of the links; the Lisbon example produces the exact expected `href` for both providers with `target="_blank"` and `rel` containing `noopener` and `noreferrer`; editing a field updates the links live; the nav link reaches `/search`. Verify that `npm run cy:run:e2e -- --spec cypress/e2e/search.cy.ts` passes.
+- [x] 7.7 Simplify saved stays: drop the server fetch (`app/api/link-preview`, `lib/link-preview/parse.ts`, `safe-fetch.ts`, `url-hints.ts`), store links as pasted with user-entered name, price and notes, and group them by platform (`lib/saved-stays/platform.ts`, design §3c). Verify with `tsc` and the search Cypress spec (grouping incl. country domains, edits surviving a reload, no request to `/api`).
+
+- [x] 7.8 Give saved links a price (amount + currency, shown converted to the Settings currency) and dates (copied from the search form when added, editable), with placeholders on every field (design §3c). Verify with `tsc` and the search Cypress spec (USD price, EUR price converted, form dates copied and edited, reload).
+
+- [x] 7.9 Let users star providers (listed first) and remove them, with a button to add removed ones back, the actions inside each provider's pill (`useProviderList`, `ProviderLinks`; design §3d). Verify with `tsc` and the search Cypress spec (favourites first after reload, remove and add back).
+
 - [ ] 8.2 Run `npm run lint` and `npm run build`, and run the full Cypress suite. Verify that all pass and that existing home and trip-details specs are unaffected.
 
 ## Workflow follow-up

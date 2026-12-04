@@ -96,6 +96,17 @@ The page SHALL show one link each for Booking.com, Airbnb, Expedia, Hotels.com, 
 - **WHEN** the visitor enters a destination with spaces, accents, slashes or `&` (for example "São Paulo / Centro & Sé")
 - **THEN** each link encodes the destination so the provider receives the exact text typed, and no stray query parameters are created
 
+### Requirement: Customisable provider list
+The visitor SHALL be able to star providers as favourites, which are then listed first (each part keeping its usual order), and remove any provider from the list. The star and remove buttons SHALL sit inside each provider's outlined link container. While any provider is removed, a button SHALL add all of them back. These choices SHALL be kept on the device.
+
+#### Scenario: Starring a provider
+- **WHEN** the visitor stars Vrbo
+- **THEN** Vrbo's link moves to the top of the list, and stays there after a reload
+
+#### Scenario: Adding back removed providers
+- **WHEN** the visitor has removed Booking.com and Airbnb and presses "Add back removed providers (2)"
+- **THEN** all 7 providers are listed again
+
 ### Requirement: Links open safely in a new tab
 Each provider link SHALL open in a new browser tab. It SHALL not give the provider page access to the app's window (no opener) and SHALL not send referrer details.
 
@@ -111,7 +122,7 @@ Provider links SHALL update as the visitor edits the form, so they always match 
 - **THEN** both links carry "Porto" without any further action, and never keep pointing to "Lisbon"
 
 ### Requirement: No personal data leaves the device except through provider links
-The search page SHALL not send the search form values to any server run by the app, and SHALL not need an account. The values SHALL only leave the device when the visitor follows a provider link. The one exception is a pasted accommodation link, which is sent to the app's server so it can read the page's details (see `accommodation-link-previews`).
+The search page SHALL not send the search form values to any server run by the app, and SHALL not need an account. The values SHALL only leave the device when the visitor follows a provider link.
 
 #### Scenario: Filling in the form
 - **WHEN** the visitor fills in an accommodation search

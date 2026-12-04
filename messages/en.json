@@ -491,8 +491,6 @@
       "empty": "No saved stays yet. Paste a link from any booking site.",
       "invalid": "Enter a link starting with http:// or https://.",
       "duplicate": "That link is already saved.",
-      "loading": "Reading details…",
-      "unreadable": "Couldn't read the details from this site. Use edit to add them.",
       "opensInNewTab": "(opens in a new tab)",
       "edit": "Edit details",
       "remove": "Remove",
@@ -501,8 +499,27 @@
       "fields": {
         "name": "Name",
         "price": "Price",
-        "address": "Address"
-      }
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "notes": "Notes"
+      },
+      "count": "{count, plural, one {# link} other {# links}}",
+      "pricePlaceholder": "120",
+      "namePlaceholder": "e.g. Casa Azul",
+      "currencyPlaceholder": "Currency",
+      "datePlaceholder": "Pick a date",
+      "notesPlaceholder": "e.g. Near the beach, free cancellation",
+      "approx": "≈ {amount}",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "from": "From {date}",
+      "until": "Until {date}"
+    },
+    "providers": {
+      "empty": "No providers in your list. Add the removed ones back below.",
+      "favourite": "Add {provider} to favourites",
+      "unfavourite": "Remove {provider} from favourites",
+      "remove": "Remove {provider} from the list",
+      "restore": "Add back removed providers ({count})"
     }
   }
 }

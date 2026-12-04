@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { nanoid } from "nanoid";
-import type { LinkPreview } from "@/lib/link-preview/parse";
-import { parseStayUrl } from "@/lib/link-preview/extract-url";
+import { parseStayUrl } from "@/lib/saved-stays/extract-url";
+import { platformOf } from "@/lib/saved-stays/platform";
 
 export { parseStayUrl };
 
@@ -11,105 +11,119 @@ const STORAGE_KEY = "fzt-saved-stays";
 
 export type SavedStay = {
   id: string;
-  /** The link as pasted; the card's name links here. */
+  /** The link as pasted. */
   url: string;
-  siteName: string;
+  /** Platform it is grouped under, e.g. "Airbnb", or the host name. */
+  platform: string;
   name?: string;
-  price?: string;
-  address?: string;
-  /** Open Graph preview from the page; not editable. */
-  image?: string;
-  description?: string;
-  /** loading: being read; ready: has details; error: none could be read. */
-  status: "loading" | "ready" | "error";
+  /** Price as entered, in `currency`. */
+  price?: number;
+  /** ISO 4217 code the price was entered in, e.g. "EUR". */
+  currency?: string;
+  /** "YYYY-MM-DD"; start as the search form's dates when added. */
+  checkIn?: string;
+  checkOut?: string;
+  notes?: string;
 };
 
-export type StayDetails = Pick<SavedStay, "name" | "price" | "address">;
+export type StayDetails = Pick<
+  SavedStay,
+  "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes"
+>;
 
-const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+export type StayGroup = { platform: string; stays: SavedStay[] };
 
-const hasDetails = (d: StayDetails) => Boolean(d.name || d.price || d.address);
+const text = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+const amount = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
+
+const date = (value: unknown) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value
+    : undefined;
+
+const SYMBOLS: Record<string, string> = { "€": "EUR", $: "USD", "£": "GBP" };
+
+/**
+ * Older saves kept the price as free text, e.g. "€95 / night". Read the
+ * amount and currency out of it where possible; otherwise keep the text.
+ */
+function legacyPrice(value: unknown): Pick<SavedStay, "price" | "currency"> & {
+  leftover?: string;
+} {
+  const raw = text(value);
+  if (!raw) return {};
+  const number = raw.match(/\d[\d.,]*/)?.[0].replace(/,(?=\d{3}\b)/g, "");
+  const code =
+    raw.match(/\b[A-Z]{3}\b/)?.[0] ??
+    Object.entries(SYMBOLS).find(([symbol]) => raw.includes(symbol))?.[1];
+  const price = number ? Number(number.replace(",", ".")) : NaN;
+  return Number.isFinite(price) && code
+    ? { price, currency: code }
+    : { leftover: raw };
+}
 
 function load(): SavedStay[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (s): s is SavedStay =>
-            typeof s?.id === "string" &&
-            typeof s?.url === "string" &&
-            parseStayUrl(s.url) !== null,
-        )
-      : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((s): SavedStay[] => {
+      const url = typeof s?.url === "string" ? parseStayUrl(s.url) : null;
+      if (typeof s?.id !== "string" || !url) return [];
+      const legacy =
+        typeof s.price === "string" ? legacyPrice(s.price) : undefined;
+      const currency = text(s.currency) ?? legacy?.currency;
+      const price = amount(s.price) ?? legacy?.price;
+      // Older saves kept an address and free-text price; unreadable ones
+      // become notes.
+      const notes = [text(s.notes) ?? text(s.address), legacy?.leftover]
+        .filter(Boolean)
+        .join("\n");
+      return [
+        {
+          id: s.id,
+          url,
+          platform: platformOf(url),
+          name: text(s.name),
+          price: price !== undefined && currency ? price : undefined,
+          currency: price !== undefined && currency ? currency : undefined,
+          checkIn: date(s.checkIn),
+          checkOut: date(s.checkOut),
+          notes: notes || undefined,
+        },
+      ];
+    });
   } catch {
     return [];
   }
 }
 
-async function fetchPreview(url: string): Promise<LinkPreview | null> {
-  try {
-    const response = await fetch(
-      `/api/link-preview?url=${encodeURIComponent(url)}`,
-    );
-    return response.ok ? ((await response.json()) as LinkPreview) : null;
-  } catch {
-    return null;
+/**
+ * Group stays by platform. Groups and the stays in them keep list order
+ * (newest first), so the platform added to most recently comes first.
+ */
+export function groupByPlatform(stays: SavedStay[]): StayGroup[] {
+  const groups = new Map<string, SavedStay[]>();
+  for (const stay of stays) {
+    groups.set(stay.platform, [...(groups.get(stay.platform) ?? []), stay]);
   }
+  return [...groups].map(([platform, items]) => ({ platform, stays: items }));
 }
 
-/**
- * Saved accommodation links, kept in localStorage. New links are read once
- * through /api/link-preview; restored cards are not fetched again, except
- * ones still loading when the page was closed.
- */
+/** Saved accommodation links, kept in localStorage. Nothing is fetched. */
 export function useSavedStays() {
   const [stays, setStays] = useState<SavedStay[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const fetching = useRef(new Set<string>());
 
-  const update = useCallback((id: string, patch: Partial<SavedStay>) => {
-    setStays((current) =>
-      current.map((stay) => (stay.id === id ? { ...stay, ...patch } : stay)),
-    );
-  }, []);
-
-  const readDetails = useCallback(async (stay: SavedStay) => {
-    if (fetching.current.has(stay.id)) return;
-    fetching.current.add(stay.id);
-    const preview = await fetchPreview(stay.url);
-    fetching.current.delete(stay.id);
-    const details: StayDetails = {
-      name: preview?.name,
-      price: preview?.price,
-      address: preview?.address,
-    };
-    // Only fill a card still loading: a manual edit made meanwhile wins.
-    setStays((current) =>
-      current.map((s) =>
-        s.id === stay.id && s.status === "loading"
-          ? {
-              ...s,
-              ...details,
-              image: preview?.image,
-              description: preview?.description,
-              siteName: preview?.siteName ?? s.siteName,
-              status: hasDetails(details) ? "ready" : "error",
-            }
-          : s,
-      ),
-    );
-  }, []);
-
-  // Restore once on mount; finish any reads interrupted by a reload.
   useEffect(() => {
-    const restored = load();
-    setStays(restored);
+    setStays(load());
     setLoaded(true);
-    restored
-      .filter((stay) => stay.status === "loading")
-      .forEach((stay) => void readDetails(stay));
-  }, [readDetails]);
+  }, []);
 
   useEffect(() => {
     if (!loaded) return;
@@ -120,39 +134,47 @@ export function useSavedStays() {
     }
   }, [stays, loaded]);
 
-  /** Add a link; returns "added", "invalid" or "duplicate". */
+  /**
+   * Add a link, starting with the given dates (the search form's);
+   * returns "added", "invalid" or "duplicate".
+   */
   const add = useCallback(
-    (text: string): "added" | "invalid" | "duplicate" => {
-      const url = parseStayUrl(text);
+    (
+      input: string,
+      dates: Pick<SavedStay, "checkIn" | "checkOut"> = {},
+    ): "added" | "invalid" | "duplicate" => {
+      const url = parseStayUrl(input);
       if (!url) return "invalid";
       if (stays.some((stay) => stay.url === url)) return "duplicate";
-      const stay: SavedStay = {
-        id: nanoid(),
-        url,
-        siteName: hostOf(url),
-        status: "loading",
-      };
-      setStays((current) => [stay, ...current]);
-      void readDetails(stay);
+      setStays((current) => [
+        {
+          id: nanoid(),
+          url,
+          platform: platformOf(url),
+          checkIn: date(dates.checkIn),
+          checkOut: date(dates.checkOut),
+        },
+        ...current,
+      ]);
       return "added";
     },
-    [stays, readDetails],
+    [stays],
   );
 
-  const edit = useCallback(
-    (id: string, details: StayDetails) => {
-      const cleaned: StayDetails = {
-        name: details.name?.trim() || undefined,
-        price: details.price?.trim() || undefined,
-        address: details.address?.trim() || undefined,
-      };
-      update(id, {
-        ...cleaned,
-        status: hasDetails(cleaned) ? "ready" : "error",
-      });
-    },
-    [update],
-  );
+  const edit = useCallback((id: string, details: StayDetails) => {
+    const price = amount(details.price);
+    const cleaned: StayDetails = {
+      name: text(details.name),
+      price,
+      currency: price !== undefined ? text(details.currency) : undefined,
+      checkIn: date(details.checkIn),
+      checkOut: date(details.checkOut),
+      notes: text(details.notes),
+    };
+    setStays((current) =>
+      current.map((stay) => (stay.id === id ? { ...stay, ...cleaned } : stay)),
+    );
+  }, []);
 
   const remove = useCallback((id: string) => {
     setStays((current) => current.filter((stay) => stay.id !== id));
