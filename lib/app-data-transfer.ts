@@ -3,6 +3,7 @@ import { downloadOrShareFile } from "@/lib/file-download";
 import {
   AccommodationDocument,
   ExpenseDocument,
+  SavedItemDocument,
   StopDocument,
   TransportDocument,
   TripDocument,
@@ -14,6 +15,7 @@ import {
   accommodationSchema,
   transportSchema,
   expenseSchema,
+  savedItemSchema,
   userSettingsSchema,
 } from "@/lib/rxdb-schema";
 
@@ -74,6 +76,7 @@ export type AppDataExport = {
     accommodations: AccommodationDocument[];
     transports: TransportDocument[];
     expenses: ExpenseDocument[];
+    savedItems: SavedItemDocument[];
     settings: UserSettingsDocument[];
   };
 };
@@ -82,15 +85,23 @@ export async function exportAppData(
   db: MyDatabase,
   preferences: AppDataExport["preferences"],
 ) {
-  const [trips, stops, accommodations, transports, expenses, settings] =
-    await Promise.all([
-      db.trips.find().exec(),
-      db.stops.find().exec(),
-      db.accommodations.find().exec(),
-      db.transports.find().exec(),
-      db.expenses.find().exec(),
-      db.settings.find().exec(),
-    ]);
+  const [
+    trips,
+    stops,
+    accommodations,
+    transports,
+    expenses,
+    savedItems,
+    settings,
+  ] = await Promise.all([
+    db.trips.find().exec(),
+    db.stops.find().exec(),
+    db.accommodations.find().exec(),
+    db.transports.find().exec(),
+    db.expenses.find().exec(),
+    db.savedItems.find().exec(),
+    db.settings.find().exec(),
+  ]);
 
   const payload: AppDataExport = {
     version: APP_DATA_EXPORT_VERSION,
@@ -102,6 +113,7 @@ export async function exportAppData(
       accommodations: accommodations.map((doc) => doc.toJSON()),
       transports: transports.map((doc) => doc.toJSON()),
       expenses: expenses.map((doc) => doc.toJSON()),
+      savedItems: savedItems.map((doc) => doc.toJSON()),
       settings: settings.map((doc) => doc.toJSON()),
     },
   };
@@ -130,6 +142,7 @@ export async function exportRawDatabaseBackup(): Promise<void> {
     { name: "accommodations", schema: accommodationSchema },
     { name: "transports", schema: transportSchema },
     { name: "expenses", schema: expenseSchema },
+    { name: "savedItems", schema: savedItemSchema },
     { name: "settings", schema: userSettingsSchema },
   ] as const;
 
@@ -278,6 +291,13 @@ export async function importAppData(db: MyDatabase, content: string) {
       dataValue.expenses === undefined
         ? []
         : readArray<ExpenseDocument>(dataValue.expenses, "data.expenses"),
+    savedItems:
+      dataValue.savedItems === undefined
+        ? []
+        : readArray<SavedItemDocument>(
+            dataValue.savedItems,
+            "data.savedItems",
+          ),
     settings: readArray<UserSettingsDocument>(dataValue.settings, "data.settings"),
   };
 
@@ -291,6 +311,7 @@ export async function importAppData(db: MyDatabase, content: string) {
     previousAccommodations,
     previousTransports,
     previousExpenses,
+    previousSavedItems,
     previousSettings,
   ] = await Promise.all([
     db.trips.find().exec(),
@@ -298,6 +319,7 @@ export async function importAppData(db: MyDatabase, content: string) {
     db.accommodations.find().exec(),
     db.transports.find().exec(),
     db.expenses.find().exec(),
+    db.savedItems.find().exec(),
     db.settings.find().exec(),
   ]);
 
@@ -307,6 +329,7 @@ export async function importAppData(db: MyDatabase, content: string) {
     accommodations: previousAccommodations.map((doc) => doc.toJSON()),
     transports: previousTransports.map((doc) => doc.toJSON()),
     expenses: previousExpenses.map((doc) => doc.toJSON()),
+    savedItems: previousSavedItems.map((doc) => doc.toJSON()),
     settings: previousSettings.map((doc) => doc.toJSON()),
   };
 
@@ -343,6 +366,7 @@ export async function resetAppData(db: MyDatabase) {
 async function clearAllCollections(db: MyDatabase) {
   await db.transports.find().remove();
   await db.expenses.find().remove();
+  await db.savedItems.find().remove();
   await db.accommodations.find().remove();
   await db.stops.find().remove();
   await db.trips.find().remove();
@@ -367,6 +391,9 @@ async function upsertAllCollections(
   }
   if (data.expenses.length > 0) {
     await db.expenses.bulkUpsert(data.expenses);
+  }
+  if (data.savedItems.length > 0) {
+    await db.savedItems.bulkUpsert(data.savedItems);
   }
   if (data.settings.length > 0) {
     await db.settings.bulkUpsert(data.settings);

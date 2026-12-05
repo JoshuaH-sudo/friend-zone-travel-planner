@@ -4,7 +4,7 @@
  */
 
 /** Brand names by the first label of the host (so country domains match). */
-const BRANDS: Record<string, string> = {
+export const BRANDS: Record<string, string> = {
   airbnb: "Airbnb",
   booking: "Booking.com",
   expedia: "Expedia",

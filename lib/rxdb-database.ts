@@ -9,6 +9,7 @@ import {
   accommodationSchema,
   transportSchema,
   expenseSchema,
+  savedItemSchema,
   userSettingsSchema,
   TripCollection,
   StopCollection,
@@ -16,6 +17,7 @@ import {
   AccommodationCollection,
   TransportCollection,
   ExpenseCollection,
+  SavedItemCollection,
   UserSettingsCollection,
 } from "./rxdb-schema";
 import { RxDBDevModePlugin } from "rxdb/plugins/dev-mode";
@@ -33,6 +35,7 @@ export type DatabaseCollections = {
   accommodations: AccommodationCollection;
   transports: TransportCollection;
   expenses: ExpenseCollection;
+  savedItems: SavedItemCollection;
   settings: UserSettingsCollection;
 };
 
@@ -163,6 +166,9 @@ async function createDatabase(): Promise<MyDatabase> {
     expenses: {
       schema: expenseSchema,
     },
+    savedItems: {
+      schema: savedItemSchema,
+    },
     settings: {
       schema: userSettingsSchema,
       migrationStrategies: {
@@ -233,6 +239,7 @@ export async function deleteDatabaseData(): Promise<void> {
     `${RXDB_DEXIE_DB_PREFIX}${accommodationSchema.version}--accommodations`,
     `${RXDB_DEXIE_DB_PREFIX}${transportSchema.version}--transports`,
     `${RXDB_DEXIE_DB_PREFIX}${expenseSchema.version}--expenses`,
+    `${RXDB_DEXIE_DB_PREFIX}${savedItemSchema.version}--savedItems`,
     `${RXDB_DEXIE_DB_PREFIX}${userSettingsSchema.version}--settings`,
   ]);
 

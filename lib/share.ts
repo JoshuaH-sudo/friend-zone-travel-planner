@@ -4,6 +4,7 @@ import { MyDatabase } from "@/lib/rxdb-database";
 import {
   AccommodationDocument,
   ExpenseDocument,
+  SavedItemDocument,
   StopDocument,
   TransportDocument,
   TripDocument,
@@ -17,6 +18,8 @@ type ShareBundle = {
   accommodations: AccommodationDocument[];
   transports: TransportDocument[];
   expenses: ExpenseDocument[];
+  /** Added later; links made before it have none. */
+  savedItems?: SavedItemDocument[];
 };
 
 async function getShareBundle(db: MyDatabase, tripId: string): Promise<ShareBundle> {
@@ -28,7 +31,7 @@ async function getShareBundle(db: MyDatabase, tripId: string): Promise<ShareBund
   const stops = await db.stops.find({ selector: { tripId } }).exec();
   const stopIds = new Set(stops.map((stop) => stop.id));
   const stopIdList = [...stopIds];
-  const [accommodations, transports, expenses] = await Promise.all([
+  const [accommodations, transports, expenses, savedItems] = await Promise.all([
     stopIdList.length
       ? db.accommodations
           .find({ selector: { stopId: { $in: stopIdList } } })
@@ -38,6 +41,7 @@ async function getShareBundle(db: MyDatabase, tripId: string): Promise<ShareBund
       ? db.transports.find({ selector: { stopId: { $in: stopIdList } } }).exec()
       : Promise.resolve([]),
     db.expenses.find({ selector: { tripId } }).exec(),
+    db.savedItems.find({ selector: { tripId } }).exec(),
   ]);
 
   return {
@@ -47,6 +51,7 @@ async function getShareBundle(db: MyDatabase, tripId: string): Promise<ShareBund
     accommodations: accommodations.map((doc) => doc.toJSON()),
     transports: transports.map((doc) => doc.toJSON()),
     expenses: expenses.map((doc) => doc.toJSON()),
+    savedItems: savedItems.map((doc) => doc.toJSON()),
   };
 }
 
@@ -102,12 +107,17 @@ export async function importSharedTrip(db: MyDatabase, encoded: string) {
     });
   }
 
+  // Old ids to new ones, so booked saved items keep pointing at their record.
+  const recordIdMap = new Map<string, string>();
+
   for (const accommodation of payload.accommodations) {
     const mappedStopId = stopIdMap.get(String(accommodation.stopId));
     if (!mappedStopId) continue;
+    const newId = nanoid();
+    recordIdMap.set(`accommodations:${accommodation.id}`, newId);
     await db.accommodations.insert({
       ...accommodation,
-      id: nanoid(),
+      id: newId,
       stopId: mappedStopId,
       createdAt: now,
       updatedAt: now,
@@ -117,9 +127,11 @@ export async function importSharedTrip(db: MyDatabase, encoded: string) {
   for (const transport of payload.transports) {
     const mappedStopId = stopIdMap.get(String(transport.stopId));
     if (!mappedStopId) continue;
+    const newId = nanoid();
+    recordIdMap.set(`transports:${transport.id}`, newId);
     await db.transports.insert({
       ...transport,
-      id: nanoid(),
+      id: newId,
       stopId: mappedStopId,
       createdAt: now,
       updatedAt: now,
@@ -132,6 +144,28 @@ export async function importSharedTrip(db: MyDatabase, encoded: string) {
       id: nanoid(),
       tripId,
       createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  for (const item of payload.savedItems ?? []) {
+    const { bookedRef, ...rest } = item;
+    const mappedRef = bookedRef
+      ? recordIdMap.get(`${bookedRef.collection}:${bookedRef.id}`)
+      : undefined;
+    await db.savedItems.insert({
+      ...rest,
+      // A booking that didn't come along goes back to the shortlist.
+      status:
+        rest.status === "booked" && bookedRef && !mappedRef
+          ? "shortlisted"
+          : rest.status,
+      ...(bookedRef && mappedRef
+        ? { bookedRef: { collection: bookedRef.collection, id: mappedRef } }
+        : {}),
+      id: nanoid(),
+      tripId,
+      createdAt: item.createdAt ?? now,
       updatedAt: now,
     });
   }

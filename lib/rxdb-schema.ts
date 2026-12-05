@@ -72,6 +72,46 @@ export type ExpenseDocument = {
   date?: string;
 };
 
+export const SAVED_ITEM_KINDS = [
+  "stay",
+  "flight",
+  "train",
+  "activity",
+  "link",
+  "note",
+] as const;
+export type SavedItemKind = (typeof SAVED_ITEM_KINDS)[number];
+
+export const SAVED_ITEM_STATUSES = ["idea", "shortlisted", "booked"] as const;
+export type SavedItemStatus = (typeof SAVED_ITEM_STATUSES)[number];
+
+export const SAVED_ITEM_PRICE_BASES = ["night", "total", "person"] as const;
+export type SavedItemPriceBasis = (typeof SAVED_ITEM_PRICE_BASES)[number];
+
+/** A link or note the user is still deciding on, kept with a trip. */
+export type SavedItemDocument = {
+  id: string;
+  tripId: string;
+  kind: SavedItemKind;
+  /** Notes are stored as "idea"; the UI hides their status. */
+  status: SavedItemStatus;
+  /** Absent for notes. */
+  url?: string;
+  platform?: string;
+  name?: string;
+  notes?: string;
+  price?: number;
+  currency?: Currency;
+  priceBasis?: SavedItemPriceBasis;
+  /** "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". */
+  startDate?: string;
+  endDate?: string;
+  /** The accommodation or transport created when the item was booked. */
+  bookedRef?: { collection: "accommodations" | "transports"; id: string };
+  createdAt: number;
+  updatedAt: number;
+};
+
 export type DateFormat = "MM/dd/yyyy" | "dd/MM/yyyy" | "yyyy-MM-dd";
 
 export const TRIP_START_LOCATION_MAX_LENGTH = 200;
@@ -382,6 +422,57 @@ export const expenseSchema: RxJsonSchema<ExpenseDocument> = {
   indexes: ["tripId"],
 };
 
+export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
+  version: 0,
+  primaryKey: "id",
+  type: "object",
+  properties: {
+    id: { type: "string", maxLength: 100 },
+    tripId: { type: "string", maxLength: 100, ref: "trips" },
+    kind: { type: "string", enum: [...SAVED_ITEM_KINDS] },
+    status: { type: "string", enum: [...SAVED_ITEM_STATUSES] },
+    url: { type: "string", maxLength: 2000 },
+    platform: { type: "string", maxLength: 200 },
+    name: { type: "string", maxLength: 200 },
+    notes: { type: "string", maxLength: 2000 },
+    price: {
+      type: "number",
+      multipleOf: 0.01,
+      minimum: 0,
+      maximum: 1000000,
+    },
+    currency: { type: "string", enum: allCurrencyCodes },
+    priceBasis: { type: "string", enum: [...SAVED_ITEM_PRICE_BASES] },
+    startDate: { type: "string", maxLength: 20 },
+    endDate: { type: "string", maxLength: 20 },
+    bookedRef: {
+      type: "object",
+      properties: {
+        collection: {
+          type: "string",
+          enum: ["accommodations", "transports"],
+        },
+        id: { type: "string", maxLength: 100 },
+      },
+      required: ["collection", "id"],
+    },
+    createdAt: {
+      type: "number",
+      multipleOf: 1,
+      minimum: 0,
+      maximum: 8640000000000000,
+    },
+    updatedAt: {
+      type: "number",
+      multipleOf: 1,
+      minimum: 0,
+      maximum: 8640000000000000,
+    },
+  },
+  required: ["id", "tripId", "kind", "status", "createdAt", "updatedAt"],
+  indexes: ["tripId"],
+};
+
 // RxDocument types
 export type TripDocMethods = Record<string, never>;
 export type TripDocumentType = RxDocument<TripDocument, TripDocMethods>;
@@ -403,6 +494,12 @@ export type TransportDocumentType = RxDocument<
 
 export type ExpenseDocMethods = Record<string, never>;
 export type ExpenseDocumentType = RxDocument<ExpenseDocument, ExpenseDocMethods>;
+
+export type SavedItemDocMethods = Record<string, never>;
+export type SavedItemDocumentType = RxDocument<
+  SavedItemDocument,
+  SavedItemDocMethods
+>;
 
 // RxCollection types
 export type TripCollectionMethods = Record<string, never>;
@@ -438,6 +535,13 @@ export type ExpenseCollection = RxCollection<
   ExpenseDocument,
   ExpenseDocMethods,
   ExpenseCollectionMethods
+>;
+
+export type SavedItemCollectionMethods = Record<string, never>;
+export type SavedItemCollection = RxCollection<
+  SavedItemDocument,
+  SavedItemDocMethods,
+  SavedItemCollectionMethods
 >;
 
 export const USER_SETTINGS_ID = "user-settings";

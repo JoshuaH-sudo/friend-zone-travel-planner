@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { nanoid } from "nanoid";
 import { parseStayUrl } from "@/lib/saved-stays/extract-url";
 import { platformOf } from "@/lib/saved-stays/platform";
+import { nightsOf, priceBreakdown } from "@/lib/saved-items/price";
 
-export { parseStayUrl };
+export { parseStayUrl, nightsOf, priceBreakdown };
 
 const STORAGE_KEY = "fzt-saved-stays";
 
@@ -210,31 +211,6 @@ export function useSavedStays() {
   }, []);
 
   return { stays, add, edit, remove };
-}
-
-/** Nights between check-in and check-out, or undefined without both. */
-export function nightsOf(stay: Pick<SavedStay, "checkIn" | "checkOut">) {
-  if (!stay.checkIn || !stay.checkOut) return undefined;
-  const [a, b] = [stay.checkIn, stay.checkOut].map((d) => {
-    const [y, m, day] = d.split("-").map(Number);
-    return Date.UTC(y, m - 1, day);
-  });
-  const nights = Math.round((b - a) / 86_400_000);
-  return nights > 0 ? nights : undefined;
-}
-
-/**
- * The price per night and in total, in the price's own currency. The one
- * not entered is worked out from the number of nights, when known.
- */
-export function priceBreakdown(
-  stay: Pick<SavedStay, "price" | "priceBasis" | "checkIn" | "checkOut">,
-): { perNight?: number; total?: number } {
-  if (stay.price === undefined) return {};
-  const nights = nightsOf(stay);
-  return stay.priceBasis === "total"
-    ? { total: stay.price, perNight: nights && stay.price / nights }
-    : { perNight: stay.price, total: nights && stay.price * nights };
 }
 
 /** A candidate date range to compare stays by. */
