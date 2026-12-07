@@ -14,8 +14,10 @@ import { parseStayUrl } from "@/lib/saved-stays/extract-url";
  */
 export function PasteBar({
   onSave,
+  placeholder,
 }: {
   onSave: (text: string) => Promise<void>;
+  placeholder?: string;
 }) {
   const t = useTranslations("research");
   const [value, setValue] = useState("");
@@ -55,7 +57,7 @@ export function PasteBar({
           id="research-paste-input"
           type="text"
           autoComplete="off"
-          placeholder={t("pastePlaceholder")}
+          placeholder={placeholder ?? t("pastePlaceholder")}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onPaste={onPaste}

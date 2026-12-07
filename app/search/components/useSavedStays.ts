@@ -85,7 +85,8 @@ function legacyPrice(value: unknown): Pick<
     : { leftover: raw };
 }
 
-function load(): SavedStay[] {
+/** The saved stays as last stored. */
+export function loadSavedStays(): SavedStay[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
@@ -145,7 +146,7 @@ export function useSavedStays() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setStays(load());
+    setStays(loadSavedStays());
     setLoaded(true);
   }, []);
 

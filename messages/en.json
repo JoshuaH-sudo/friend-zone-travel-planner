@@ -19,6 +19,10 @@
     "search": {
       "title": "Find Stays",
       "description": "Enter your destination, dates and guests once, then jump straight to prefilled accommodation searches on Booking.com and Airbnb."
+    },
+    "board": {
+      "title": "Board",
+      "description": "Compare places and options for your next trip."
     }
   },
   "layout": {
@@ -32,7 +36,13 @@
     "settings": "Settings",
     "trips": "Trips",
     "support": "Support",
-    "search": "Search"
+    "search": "Search",
+    "library": "Library",
+    "inbox": "Inbox",
+    "boards": "Boards",
+    "newBoard": "New board",
+    "noBoards": "No boards yet",
+    "mainNav": "Main"
   },
   "home": {
     "newTripName": "New Trip",
@@ -452,7 +462,10 @@
     "importing": "Importing...",
     "import": "Import",
     "success": "Trip imported.",
-    "error": "Import failed."
+    "error": "Import failed.",
+    "boardSuccess": "Board added to your Library.",
+    "boardTitle": "Import shared board?",
+    "boardDescription": "This adds a copy of the board and its saved items to your Library."
   },
   "search": {
     "eyebrow": "Search",
@@ -549,6 +562,12 @@
       "nights": "{count, plural, one {# night} other {# nights}}",
       "remove": "Remove {dates}",
       "tabsLabel": "Dates"
+    },
+    "toBoard": {
+      "hint": "Comparing options with friends? Start a board from this search.",
+      "button": "New board from this search",
+      "copyStays": "Add my {count, plural, one {# saved stay} other {# saved stays}}",
+      "copyStaysHint": "They are copied to the board; your saved stays here stay as they are."
     }
   },
   "dateRangePicker": {
@@ -630,7 +649,11 @@
       "notesPlaceholder": "e.g. Free cancellation until 1 May",
       "noteText": "Note",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "board": "Board",
+      "inbox": "Inbox — sort later",
+      "place": "Place",
+      "noPlace": "No place"
     },
     "book": {
       "title": "Mark as booked",
@@ -644,6 +667,176 @@
       "saveTransport": "Add journey and mark booked",
       "cancel": "Cancel",
       "booked": "Added to the itinerary and marked as booked."
+    },
+    "sectionCount": "{kind, select, stay {{count, plural, one {# stay} other {# stays}}} flight {{count, plural, one {# flight} other {# flights}}} train {{count, plural, one {# train} other {# trains}}} activity {{count, plural, one {# activity} other {# activities}}} link {{count, plural, one {# link} other {# links}}} other {{count, plural, one {# note} other {# notes}}}}"
+  },
+  "library": {
+    "title": "Library",
+    "emptyTitle": "Start your first board",
+    "empty": "A board holds an open question, like “Where to in May?”. Add the places you're weighing up, then save flights, stays and ideas to compare them.",
+    "firstBoard": "Create a board",
+    "boards": "Your boards",
+    "newBoard": "New board",
+    "noBoards": "No boards yet. Everything you save waits in the Inbox.",
+    "recent": "Recently saved",
+    "nothingSaved": "Nothing of this kind saved yet.",
+    "inboxNotSorted": "Inbox · not sorted",
+    "save": {
+      "title": "Save something for later",
+      "placeholder": "Paste a link to a flight, stay, restaurant, article — or just type a thought",
+      "board": "Board",
+      "inbox": "Inbox — sort later",
+      "submit": "Save",
+      "hint": "We read the site and type from the link. Nothing is downloaded from it.",
+      "savedToPlace": "Saved to {board} · {place}",
+      "savedToBoard": "Saved to {board}",
+      "savedToInbox": "Saved to the Inbox",
+      "error": "Couldn't save that. Try again."
+    },
+    "card": {
+      "planned": "Planned",
+      "comparing": "Comparing {count} places",
+      "collecting": "Collecting",
+      "people": "{count, plural, one {just you} other {# people}}",
+      "morePlaces": "+{count}",
+      "noItems": "Nothing saved yet",
+      "linkedTrip": "Linked to trip <b>{name}</b>",
+      "leadsFrom": "<b>Leading:</b> {place} · from <b>{amount} pp</b>",
+      "leads": "Leading: {place}"
     }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "description": "Things you saved without a board. Pick a board to sort each one.",
+    "emptyTitle": "Inbox zero",
+    "empty": "Everything you've saved is on a board.",
+    "moveLabel": "Board for {name}",
+    "moveTo": "Move to board…"
+  },
+  "boards": {
+    "perNight": "{amount} / night",
+    "total": "{amount} total",
+    "perPerson": "{amount} pp",
+    "noPrice": "no price yet",
+    "itemMenu": "More for {name}",
+    "moveTo": "Move to",
+    "noPlace": "No place",
+    "leading": "Leading",
+    "renamePlace": "Rename",
+    "placeMenu": "Options for {name}",
+    "markLeading": "Mark as leading",
+    "unmarkLeading": "Unmark as leading",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "planPlace": "Plan {place} as a trip",
+    "plan": {
+      "title": "Plan as a trip",
+      "description": "Make a trip from this board. Shortlisted and booked items go to the trip's Research tab, ready to book.",
+      "place": "Place",
+      "wholeBoard": "Whole board",
+      "name": "Trip name",
+      "startDate": "Start date",
+      "items": "{count, plural, =0 {No shortlisted or booked items to bring along} one {# shortlisted item comes along} other {# shortlisted items come along}}",
+      "submit": "Create trip",
+      "cancel": "Cancel",
+      "error": "Couldn't create the trip. Nothing was changed."
+    },
+    "removePlace": "Remove place",
+    "emptyPlace": "Nothing here yet.",
+    "cheapest": "Cheapest",
+    "compareEmpty": "Add places to compare them side by side.",
+    "compareLabel": "Places compared",
+    "estimateNote": "Estimates per person: cheapest journey there and back, the cheapest stay for the board's nights shared between its travellers, and shortlisted activities. Shortlisted and booked options are used when a place has any.",
+    "summary": {
+      "estimate": "Estimate pp",
+      "flights": "Cheapest flights",
+      "oneWayTwice": "{amount} one way × 2",
+      "stay": "Cheapest stay",
+      "perNight": "{amount} / night",
+      "activities": "Activities",
+      "items": "Items",
+      "setNights": "Set nights to include stays",
+      "setTravellers": "Set travellers to include stays"
+    },
+    "panel": {
+      "title": "Saved item",
+      "close": "Close",
+      "price": "Price",
+      "noPrice": "No price yet",
+      "dates": "Dates",
+      "noDates": "No dates",
+      "status": "Status",
+      "board": "Board",
+      "place": "Place",
+      "notes": "Notes",
+      "noNotes": "No notes",
+      "openOn": "Open on {site}"
+    },
+    "form": {
+      "createTitle": "New board",
+      "editTitle": "Edit board",
+      "createDescription": "An open question you're researching, like “Where to in May?”.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Where to in May?",
+      "places": "Places to compare (optional)",
+      "placesPlaceholder": "e.g. Lisbon, Porto, Seville",
+      "placesHint": "Separate them with commas. You can add more later.",
+      "travellers": "Travellers",
+      "nights": "Nights",
+      "budget": "Budget per person",
+      "currency": "Currency",
+      "origin": "Starting point",
+      "originPlaceholder": "e.g. Berlin",
+      "description": "Details",
+      "descriptionPlaceholder": "e.g. Any week in May",
+      "save": "Save",
+      "create": "Create board",
+      "cancel": "Cancel",
+      "delete": "Delete board",
+      "deleteTitle": "Delete this board?",
+      "deleteDescription": "Its items move to the Inbox. Trips are not deleted.",
+      "deleteConfirm": "Delete",
+      "saveError": "Couldn't save the board."
+    },
+    "details": {
+      "travellers": "{count, plural, one {just you} other {# friends}}",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "budget": "up to {amount} each",
+      "origin": "from {place}"
+    },
+    "placeName": "Place name",
+    "placeNamePlaceholder": "e.g. Porto",
+    "addPlace": "Add a place",
+    "addPlaceSave": "Add",
+    "cancel": "Cancel",
+    "missingTitle": "Board not found",
+    "missing": "It may have been deleted.",
+    "backToLibrary": "Library",
+    "shareCopied": "Share link copied.",
+    "shareError": "Couldn't copy the share link.",
+    "placesLabel": "Places",
+    "emptyBoard": "Nothing saved to this board yet. Paste a link or note above.",
+    "editBoard": "Edit",
+    "share": "Share board",
+    "linkedTrip": "Trip: {name}",
+    "viewLabel": "View",
+    "views": {
+      "columns": "Columns",
+      "compare": "Compare",
+      "search": "Search"
+    },
+    "columnsHint": "Grouped by place",
+    "noPlacesHint": "Add places to compare them",
+    "pastePlaceholder": "Paste a link or note into this board",
+    "search": {
+      "place": "Search in",
+      "saveTitle": "Found one? Save it to {place}",
+      "saveTitleNoPlace": "Found one? Save it to this board",
+      "savePlaceholder": "Paste the link you found",
+      "savedTo": "Saved to {place}",
+      "saved": "Saved to the board",
+      "hint": "Links you save here get the dates you searched. Each board keeps its own dates."
+    },
+    "planBoard": "Plan as a trip"
   }
 }

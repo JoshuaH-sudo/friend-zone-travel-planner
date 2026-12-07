@@ -21,12 +21,13 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useSearchDates } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
+import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
 // Currency comes from Settings and dates from the date options, not from
 // the form.
-type AccommodationSearchValues = Omit<
+export type AccommodationSearchValues = Omit<
   AccommodationSearchInput,
   "currency" | "checkIn" | "checkOut"
 >;
@@ -46,7 +47,15 @@ function childCount(value: number): number {
   return Math.min(Math.max(value, 0), MAX_CHILDREN);
 }
 
-export function AccommodationSearchForm() {
+export function AccommodationSearchForm({
+  initialValues,
+  createBoard = false,
+}: {
+  /** Starting values, e.g. a board's place and travellers. */
+  initialValues?: Partial<AccommodationSearchValues>;
+  /** Offer to start a board from this search. */
+  createBoard?: boolean;
+} = {}) {
   const t = useTranslations("search");
   const locale = useLocale();
   const { defaultCurrency } = useSettings();
@@ -78,7 +87,7 @@ export function AccommodationSearchForm() {
     formState: { errors },
   } = useForm<AccommodationSearchValues>({
     resolver: zodResolver(schema),
-    defaultValues,
+    defaultValues: { ...defaultValues, ...initialValues },
     // No submit step: check fields as they change.
     mode: "onChange",
   });
@@ -275,6 +284,18 @@ export function AccommodationSearchForm() {
       </form>
 
       <ProviderLinks search={search} optionSearches={optionSearches} />
+
+      {createBoard && (
+        <CreateBoardFromSearch
+          destination={values.destination ?? ""}
+          travellers={
+            Number.isInteger(values.adults) && values.adults >= 1
+              ? values.adults + (Number.isInteger(values.children) ? values.children : 0)
+              : undefined
+          }
+          nights={validOptions.find((o) => o.id === active.id)?.nights}
+        />
+      )}
     </div>
   );
 }

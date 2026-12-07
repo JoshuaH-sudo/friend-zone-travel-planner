@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import { MyDatabase } from "@/lib/rxdb-database";
 import {
   AccommodationDocument,
+  BoardDocument,
   ExpenseDocument,
   SavedItemDocument,
   StopDocument,
@@ -13,6 +14,8 @@ import { downloadOrShareFile } from "@/lib/file-download";
 
 type ShareBundle = {
   v: 1;
+  /** Trip bundles have none: links made before boards stay trips. */
+  kind?: undefined;
   trip: TripDocument;
   stops: StopDocument[];
   accommodations: AccommodationDocument[];
@@ -70,20 +73,107 @@ export async function copyShareLink(db: MyDatabase, tripId: string) {
   await navigator.clipboard.writeText(link);
 }
 
-export function decodeShareLink(encoded: string): ShareBundle {
+export type BoardShareBundle = {
+  v: 1;
+  kind: "board";
+  board: BoardDocument;
+  items: SavedItemDocument[];
+};
+
+export function decodeShareLink(encoded: string): ShareBundle | BoardShareBundle {
   const decoded = decompressFromEncodedURIComponent(encoded);
   if (!decoded) {
     throw new Error("Invalid share payload.");
   }
-  const parsed = JSON.parse(decoded) as ShareBundle;
+  const parsed = JSON.parse(decoded) as ShareBundle | BoardShareBundle;
   if (parsed.v !== 1) {
     throw new Error("Unsupported share payload.");
   }
   return parsed;
 }
 
+async function getBoardShareBundle(
+  db: MyDatabase,
+  boardId: string,
+): Promise<BoardShareBundle> {
+  const board = await db.boards.findOne(boardId).exec();
+  if (!board) {
+    throw new Error("Board not found.");
+  }
+  const items = await db.savedItems.find({ selector: { boardId } }).exec();
+  return {
+    v: 1,
+    kind: "board",
+    board: board.toJSON() as BoardDocument,
+    items: items.map((doc) => doc.toJSON() as SavedItemDocument),
+  };
+}
+
+export async function copyBoardShareLink(db: MyDatabase, boardId: string) {
+  const payload = await getBoardShareBundle(db, boardId);
+  const compressed = compressToEncodedURIComponent(JSON.stringify(payload));
+  const link = `${window.location.origin}/?import=${compressed}`;
+  await navigator.clipboard.writeText(link);
+}
+
+/**
+ * Import a shared link: a board (as a copy with new ids and no trip link)
+ * or, for links without a kind, a trip.
+ */
+export async function importShared(
+  db: MyDatabase,
+  encoded: string,
+): Promise<{ kind: "board" | "trip"; id: string }> {
+  const payload = decodeShareLink(encoded);
+  if (payload.kind === "board") {
+    return { kind: "board", id: await importBoardBundle(db, payload) };
+  }
+  return { kind: "trip", id: await importSharedTrip(db, encoded) };
+}
+
+async function importBoardBundle(db: MyDatabase, payload: BoardShareBundle) {
+  const now = Date.now();
+  const boardId = nanoid();
+  const source = payload.board;
+  // Place ids are local to the board, so they are kept.
+  const places = Array.isArray(source.places)
+    ? source.places
+        .filter((p) => typeof p?.id === "string" && typeof p?.name === "string")
+        .slice(0, 12)
+        .map((p) => ({ id: p.id, name: p.name }))
+    : [];
+  const placeIds = new Set(places.map((p) => p.id));
+  const { tripId: _tripId, leadingPlaceId, ...board } = source;
+  await db.boards.insert({
+    ...board,
+    name: typeof source.name === "string" && source.name ? source.name : "Board",
+    places,
+    ...(leadingPlaceId && placeIds.has(leadingPlaceId) ? { leadingPlaceId } : {}),
+    id: boardId,
+    createdAt: now,
+    updatedAt: now,
+  });
+  for (const item of payload.items ?? []) {
+    const { tripId: _t, bookedRef: _b, placeId, ...rest } = item;
+    await db.savedItems.insert({
+      ...rest,
+      // Without its booking record, a booked item is back on the shortlist.
+      status: rest.status === "booked" ? "shortlisted" : rest.status,
+      ...(placeId && placeIds.has(placeId) ? { placeId } : {}),
+      id: nanoid(),
+      boardId,
+      createdAt: item.createdAt ?? now,
+      updatedAt: now,
+    });
+  }
+  return boardId;
+}
+
 export async function importSharedTrip(db: MyDatabase, encoded: string) {
   const payload = decodeShareLink(encoded);
+  if (payload.kind === "board") {
+    throw new Error("Not a trip share payload.");
+  }
   const now = Date.now();
   const tripId = nanoid();
   const stopIdMap = new Map<string, string>();

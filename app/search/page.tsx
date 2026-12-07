@@ -82,7 +82,7 @@ export default async function SearchPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <AccommodationSearchForm />
+              <AccommodationSearchForm createBoard />
             </CardContent>
           </Card>
         </div>

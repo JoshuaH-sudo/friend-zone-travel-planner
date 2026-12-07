@@ -19,6 +19,10 @@
     "search": {
       "title": "Unterkunft finden",
       "description": "Gib Reiseziel, Daten und Gäste einmal ein und springe direkt zu vorausgefüllten Unterkunftssuchen auf Booking.com und Airbnb."
+    },
+    "board": {
+      "title": "Board",
+      "description": "Vergleiche Orte und Optionen für deine nächste Reise."
     }
   },
   "layout": {
@@ -32,7 +36,13 @@
     "settings": "Einstellungen",
     "trips": "Reisen",
     "support": "Support",
-    "search": "Suche"
+    "search": "Suche",
+    "library": "Bibliothek",
+    "inbox": "Eingang",
+    "boards": "Boards",
+    "newBoard": "Neues Board",
+    "noBoards": "Noch keine Boards",
+    "mainNav": "Hauptnavigation"
   },
   "home": {
     "newTripName": "Neue Reise",
@@ -452,7 +462,10 @@
     "importing": "Importiere...",
     "import": "Importieren",
     "success": "Reise importiert.",
-    "error": "Import fehlgeschlagen."
+    "error": "Import fehlgeschlagen.",
+    "boardSuccess": "Board zu deiner Bibliothek hinzugefügt.",
+    "boardTitle": "Geteiltes Board importieren?",
+    "boardDescription": "Damit wird eine Kopie des Boards mit seinen Einträgen zu deiner Bibliothek hinzugefügt."
   },
   "search": {
     "eyebrow": "Suche",
@@ -549,6 +562,12 @@
       "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
       "remove": "{dates} entfernen",
       "tabsLabel": "Reisedaten"
+    },
+    "toBoard": {
+      "hint": "Optionen mit Freunden vergleichen? Starte ein Board aus dieser Suche.",
+      "button": "Neues Board aus dieser Suche",
+      "copyStays": "{count, plural, one {Meine # gespeicherte Unterkunft} other {Meine # gespeicherten Unterkünfte}} hinzufügen",
+      "copyStaysHint": "Sie werden auf das Board kopiert; deine gespeicherten Unterkünfte hier bleiben unverändert."
     }
   },
   "dateRangePicker": {
@@ -630,7 +649,11 @@
       "notesPlaceholder": "z. B. Kostenlos stornierbar bis 1. Mai",
       "noteText": "Notiz",
       "save": "Speichern",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "board": "Board",
+      "inbox": "Eingang – später sortieren",
+      "place": "Ort",
+      "noPlace": "Kein Ort"
     },
     "book": {
       "title": "Als gebucht markieren",
@@ -644,6 +667,176 @@
       "saveTransport": "Reise hinzufügen und als gebucht markieren",
       "cancel": "Abbrechen",
       "booked": "Zum Reiseplan hinzugefügt und als gebucht markiert."
+    },
+    "sectionCount": "{kind, select, stay {{count, plural, one {# Unterkunft} other {# Unterkünfte}}} flight {{count, plural, one {# Flug} other {# Flüge}}} train {{count, plural, one {# Zug} other {# Züge}}} activity {{count, plural, one {# Aktivität} other {# Aktivitäten}}} link {{count, plural, one {# Link} other {# Links}}} other {{count, plural, one {# Notiz} other {# Notizen}}}}"
+  },
+  "library": {
+    "title": "Bibliothek",
+    "emptyTitle": "Starte dein erstes Board",
+    "empty": "Ein Board hält eine offene Frage fest, etwa „Wohin im Mai?“. Füge die Orte hinzu, die du abwägst, und speichere Flüge, Unterkünfte und Ideen, um sie zu vergleichen.",
+    "firstBoard": "Board erstellen",
+    "boards": "Deine Boards",
+    "newBoard": "Neues Board",
+    "noBoards": "Noch keine Boards. Alles, was du speicherst, wartet im Eingang.",
+    "recent": "Zuletzt gespeichert",
+    "nothingSaved": "Davon ist noch nichts gespeichert.",
+    "inboxNotSorted": "Eingang · nicht sortiert",
+    "save": {
+      "title": "Für später speichern",
+      "placeholder": "Link zu Flug, Unterkunft, Restaurant oder Artikel einfügen – oder einfach einen Gedanken tippen",
+      "board": "Board",
+      "inbox": "Eingang – später sortieren",
+      "submit": "Speichern",
+      "hint": "Seite und Art lesen wir aus dem Link. Es wird nichts davon heruntergeladen.",
+      "savedToPlace": "Gespeichert in {board} · {place}",
+      "savedToBoard": "Gespeichert in {board}",
+      "savedToInbox": "Im Eingang gespeichert",
+      "error": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "card": {
+      "planned": "Geplant",
+      "comparing": "Vergleicht {count} Orte",
+      "collecting": "Sammelt",
+      "people": "{count, plural, one {nur du} other {# Personen}}",
+      "morePlaces": "+{count}",
+      "noItems": "Noch nichts gespeichert",
+      "linkedTrip": "Verknüpft mit Reise <b>{name}</b>",
+      "leadsFrom": "<b>Favorit:</b> {place} · ab <b>{amount} p. P.</b>",
+      "leads": "Favorit: {place}"
     }
+  },
+  "inbox": {
+    "title": "Eingang",
+    "description": "Gespeichertes ohne Board. Wähle für jedes ein Board.",
+    "emptyTitle": "Alles sortiert",
+    "empty": "Alles Gespeicherte liegt auf einem Board.",
+    "moveLabel": "Board für {name}",
+    "moveTo": "In Board verschieben…"
+  },
+  "boards": {
+    "perNight": "{amount} / Nacht",
+    "total": "{amount} gesamt",
+    "perPerson": "{amount} p. P.",
+    "noPrice": "noch kein Preis",
+    "itemMenu": "Mehr zu {name}",
+    "moveTo": "Verschieben nach",
+    "noPlace": "Kein Ort",
+    "leading": "Favorit",
+    "renamePlace": "Umbenennen",
+    "placeMenu": "Optionen für {name}",
+    "markLeading": "Als Favorit markieren",
+    "unmarkLeading": "Favorit entfernen",
+    "moveLeft": "Nach links",
+    "moveRight": "Nach rechts",
+    "planPlace": "{place} als Reise planen",
+    "plan": {
+      "title": "Als Reise planen",
+      "description": "Erstelle aus diesem Board eine Reise. Vorgemerkte und gebuchte Einträge landen im Recherche-Tab der Reise, bereit zum Buchen.",
+      "place": "Ort",
+      "wholeBoard": "Ganzes Board",
+      "name": "Name der Reise",
+      "startDate": "Startdatum",
+      "items": "{count, plural, =0 {Keine vorgemerkten oder gebuchten Einträge} one {# vorgemerkter Eintrag kommt mit} other {# vorgemerkte Einträge kommen mit}}",
+      "submit": "Reise erstellen",
+      "cancel": "Abbrechen",
+      "error": "Die Reise konnte nicht erstellt werden. Es wurde nichts geändert."
+    },
+    "removePlace": "Ort entfernen",
+    "emptyPlace": "Hier ist noch nichts.",
+    "cheapest": "Günstigste",
+    "compareEmpty": "Füge Orte hinzu, um sie nebeneinander zu vergleichen.",
+    "compareLabel": "Orte im Vergleich",
+    "estimateNote": "Schätzungen pro Person: günstigste Hin- und Rückreise, die günstigste Unterkunft für die Nächte des Boards geteilt durch die Reisenden, und vorgemerkte Aktivitäten. Vorgemerkte und gebuchte Optionen zählen, wenn ein Ort welche hat.",
+    "summary": {
+      "estimate": "Schätzung p. P.",
+      "flights": "Günstigste Flüge",
+      "oneWayTwice": "{amount} einfach × 2",
+      "stay": "Günstigste Unterkunft",
+      "perNight": "{amount} / Nacht",
+      "activities": "Aktivitäten",
+      "items": "Einträge",
+      "setNights": "Nächte angeben, um Unterkünfte einzurechnen",
+      "setTravellers": "Reisende angeben, um Unterkünfte einzurechnen"
+    },
+    "panel": {
+      "title": "Gespeicherter Eintrag",
+      "close": "Schließen",
+      "price": "Preis",
+      "noPrice": "Noch kein Preis",
+      "dates": "Daten",
+      "noDates": "Keine Daten",
+      "status": "Status",
+      "board": "Board",
+      "place": "Ort",
+      "notes": "Notizen",
+      "noNotes": "Keine Notizen",
+      "openOn": "Auf {site} öffnen"
+    },
+    "form": {
+      "createTitle": "Neues Board",
+      "editTitle": "Board bearbeiten",
+      "createDescription": "Eine offene Frage, die du recherchierst, etwa „Wohin im Mai?“.",
+      "name": "Name",
+      "namePlaceholder": "z. B. Wohin im Mai?",
+      "places": "Orte zum Vergleichen (optional)",
+      "placesPlaceholder": "z. B. Lissabon, Porto, Sevilla",
+      "placesHint": "Mit Kommas trennen. Weitere kannst du später hinzufügen.",
+      "travellers": "Reisende",
+      "nights": "Nächte",
+      "budget": "Budget pro Person",
+      "currency": "Währung",
+      "origin": "Startort",
+      "originPlaceholder": "z. B. Berlin",
+      "description": "Details",
+      "descriptionPlaceholder": "z. B. Irgendeine Woche im Mai",
+      "save": "Speichern",
+      "create": "Board erstellen",
+      "cancel": "Abbrechen",
+      "delete": "Board löschen",
+      "deleteTitle": "Dieses Board löschen?",
+      "deleteDescription": "Seine Einträge kommen in den Eingang. Reisen werden nicht gelöscht.",
+      "deleteConfirm": "Löschen",
+      "saveError": "Das Board konnte nicht gespeichert werden."
+    },
+    "details": {
+      "travellers": "{count, plural, one {nur du} other {# Freunde}}",
+      "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
+      "budget": "bis {amount} pro Person",
+      "origin": "ab {place}"
+    },
+    "placeName": "Name des Orts",
+    "placeNamePlaceholder": "z. B. Porto",
+    "addPlace": "Ort hinzufügen",
+    "addPlaceSave": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "missingTitle": "Board nicht gefunden",
+    "missing": "Es wurde vielleicht gelöscht.",
+    "backToLibrary": "Bibliothek",
+    "shareCopied": "Link zum Teilen kopiert.",
+    "shareError": "Der Link konnte nicht kopiert werden.",
+    "placesLabel": "Orte",
+    "emptyBoard": "Noch nichts in diesem Board. Füge oben einen Link oder eine Notiz ein.",
+    "editBoard": "Bearbeiten",
+    "share": "Board teilen",
+    "linkedTrip": "Reise: {name}",
+    "viewLabel": "Ansicht",
+    "views": {
+      "columns": "Spalten",
+      "compare": "Vergleich",
+      "search": "Suche"
+    },
+    "columnsHint": "Nach Ort gruppiert",
+    "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
+    "pastePlaceholder": "Link oder Notiz in dieses Board einfügen",
+    "search": {
+      "place": "Suchen in",
+      "saveTitle": "Etwas gefunden? In {place} speichern",
+      "saveTitleNoPlace": "Etwas gefunden? Auf diesem Board speichern",
+      "savePlaceholder": "Gefundenen Link einfügen",
+      "savedTo": "In {place} gespeichert",
+      "saved": "Auf dem Board gespeichert",
+      "hint": "Hier gespeicherte Links bekommen die gesuchten Daten. Jedes Board merkt sich seine eigenen Daten."
+    },
+    "planBoard": "Als Reise planen"
   }
 }

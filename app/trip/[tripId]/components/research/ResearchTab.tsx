@@ -8,7 +8,6 @@ import { useDatabase } from "@/lib/DatabaseProvider";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
-import { generateId } from "@/lib/rxdb-database";
 import type {
   AccommodationDocumentType,
   SavedItemDocument,
@@ -18,16 +17,14 @@ import type {
   StopDocumentType,
   TransportDocumentType,
 } from "@/lib/rxdb-schema";
-import { parseStayUrl } from "@/lib/saved-stays/extract-url";
-import { platformOf } from "@/lib/saved-stays/platform";
-import { kindOf } from "@/lib/saved-items/kind";
+import { boardForTrip, savedItemFromText } from "@/lib/boards";
 import { estimateOf, sectionsOf } from "@/lib/saved-items/sort";
 import { cn } from "@/lib/utils";
-import { PasteBar } from "./PasteBar";
-import { SavedItemRow } from "./SavedItemRow";
-import { SavedItemForm, type SavedItemChanges } from "./SavedItemForm";
+import { PasteBar } from "@/components/research/PasteBar";
+import { SavedItemRow } from "@/components/research/SavedItemRow";
+import { SavedItemForm, type SavedItemChanges } from "@/components/research/SavedItemForm";
 import { BookItemDialog, isBookable } from "./BookItemDialog";
-import { money } from "./format";
+import { money } from "@/components/research/format";
 
 type Filter = "all" | SavedItemKind;
 
@@ -114,28 +111,11 @@ export function ResearchTab({
   const docOf = (id: string) => docs.find((d) => d.id === id);
 
   const save = async (text: string) => {
-    const url = parseStayUrl(text);
-    const now = Date.now();
-    const base = { id: generateId(), tripId, createdAt: now, updatedAt: now };
-    if (url) {
-      const kind = kindOf(url);
-      await db.savedItems.insert({
-        ...base,
-        kind,
-        status: "idea",
-        url,
-        platform: platformOf(url),
-      });
-      posthog.capture("saved_item_added", { trip_id: tripId, kind });
-    } else {
-      await db.savedItems.insert({
-        ...base,
-        kind: "note",
-        status: "idea",
-        notes: text.trim().slice(0, 2000),
-      });
-      posthog.capture("saved_item_added", { trip_id: tripId, kind: "note" });
-    }
+    // Items saved on a trip go on its board, so they never land in the Inbox.
+    const board = await boardForTrip(db, tripId);
+    const item = savedItemFromText(text, { tripId, board });
+    await db.savedItems.insert(item);
+    posthog.capture("saved_item_added", { trip_id: tripId, kind: item.kind });
   };
 
   const edit = async (id: string, changes: SavedItemChanges) => {

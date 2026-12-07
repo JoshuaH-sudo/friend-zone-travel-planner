@@ -88,10 +88,15 @@ export type SavedItemStatus = (typeof SAVED_ITEM_STATUSES)[number];
 export const SAVED_ITEM_PRICE_BASES = ["night", "total", "person"] as const;
 export type SavedItemPriceBasis = (typeof SAVED_ITEM_PRICE_BASES)[number];
 
-/** A link or note the user is still deciding on, kept with a trip. */
+/** A link or note the user is still deciding on. */
 export type SavedItemDocument = {
   id: string;
-  tripId: string;
+  /** The trip whose Research tab shows the item, if any. */
+  tripId?: string;
+  /** The board the item is on; none means it is in the Inbox. */
+  boardId?: string;
+  /** A place on the item's board; none means "No place". */
+  placeId?: string;
   kind: SavedItemKind;
   /** Notes are stored as "idea"; the UI hides their status. */
   status: SavedItemStatus;
@@ -108,6 +113,33 @@ export type SavedItemDocument = {
   endDate?: string;
   /** The accommodation or transport created when the item was booked. */
   bookedRef?: { collection: "accommodations" | "transports"; id: string };
+  createdAt: number;
+  updatedAt: number;
+};
+
+/** A named group on a board, such as a candidate city. */
+export type BoardPlace = { id: string; name: string };
+
+export const BOARD_MAX_PLACES = 12;
+
+/** An open travel question that collects saved items, e.g. "Where to in May?". */
+export type BoardDocument = {
+  id: string;
+  name: string;
+  description?: string;
+  /** Same palette as trip banner colours. */
+  color?: string;
+  travellers?: number;
+  nights?: number;
+  budgetPerPerson?: number;
+  currency?: Currency;
+  /** Starting point, as trips have. */
+  origin?: string;
+  /** Display order. */
+  places: BoardPlace[];
+  leadingPlaceId?: string;
+  /** The trip the board was planned as. */
+  tripId?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -130,6 +162,8 @@ export type UserSettingsDocument = {
   dateFormat: DateFormat;
   analyticsConsent?: boolean;
   cookiesConsent?: boolean;
+  /** Set once boards have been made for trips that had saved items. */
+  boardsBackfilled?: boolean;
 };
 
 // RxDB Schemas
@@ -423,12 +457,14 @@ export const expenseSchema: RxJsonSchema<ExpenseDocument> = {
 };
 
 export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
-  version: 0,
+  version: 1,
   primaryKey: "id",
   type: "object",
   properties: {
     id: { type: "string", maxLength: 100 },
     tripId: { type: "string", maxLength: 100, ref: "trips" },
+    boardId: { type: "string", maxLength: 100, ref: "boards" },
+    placeId: { type: "string", maxLength: 100 },
     kind: { type: "string", enum: [...SAVED_ITEM_KINDS] },
     status: { type: "string", enum: [...SAVED_ITEM_STATUSES] },
     url: { type: "string", maxLength: 2000 },
@@ -469,8 +505,57 @@ export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
       maximum: 8640000000000000,
     },
   },
-  required: ["id", "tripId", "kind", "status", "createdAt", "updatedAt"],
-  indexes: ["tripId"],
+  required: ["id", "kind", "status", "createdAt", "updatedAt"],
+  // Dexie storage can't index optional fields, so trip and board lookups
+  // scan the (small, local) collection.
+  indexes: ["createdAt"],
+};
+
+const timestamp = {
+  type: "number",
+  multipleOf: 1,
+  minimum: 0,
+  maximum: 8640000000000000,
+} as const;
+
+export const boardSchema: RxJsonSchema<BoardDocument> = {
+  version: 0,
+  primaryKey: "id",
+  type: "object",
+  properties: {
+    id: { type: "string", maxLength: 100 },
+    name: { type: "string", maxLength: 200 },
+    description: { type: "string", maxLength: 2000 },
+    color: { type: "string", maxLength: 30 },
+    travellers: { type: "integer", minimum: 1, maximum: 50 },
+    nights: { type: "integer", minimum: 1, maximum: 365 },
+    budgetPerPerson: {
+      type: "number",
+      multipleOf: 0.01,
+      minimum: 0,
+      maximum: 100000000,
+    },
+    currency: { type: "string", enum: allCurrencyCodes },
+    origin: { type: "string", maxLength: TRIP_START_LOCATION_MAX_LENGTH },
+    places: {
+      type: "array",
+      maxItems: BOARD_MAX_PLACES,
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string", maxLength: 100 },
+          name: { type: "string", maxLength: 100 },
+        },
+        required: ["id", "name"],
+      },
+    },
+    leadingPlaceId: { type: "string", maxLength: 100 },
+    tripId: { type: "string", maxLength: 100, ref: "trips" },
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+  required: ["id", "name", "places", "createdAt", "updatedAt"],
+  indexes: ["updatedAt"],
 };
 
 // RxDocument types
@@ -537,6 +622,14 @@ export type ExpenseCollection = RxCollection<
   ExpenseCollectionMethods
 >;
 
+export type BoardDocMethods = Record<string, never>;
+export type BoardDocumentType = RxDocument<BoardDocument, BoardDocMethods>;
+export type BoardCollection = RxCollection<
+  BoardDocument,
+  BoardDocMethods,
+  Record<string, never>
+>;
+
 export type SavedItemCollectionMethods = Record<string, never>;
 export type SavedItemCollection = RxCollection<
   SavedItemDocument,
@@ -547,7 +640,7 @@ export type SavedItemCollection = RxCollection<
 export const USER_SETTINGS_ID = "user-settings";
 
 export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
-  version: 3,
+  version: 4,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -575,6 +668,9 @@ export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
       type: "boolean",
     },
     cookiesConsent: {
+      type: "boolean",
+    },
+    boardsBackfilled: {
       type: "boolean",
     },
   },

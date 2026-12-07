@@ -34,7 +34,7 @@ import {
   TransportForm,
   type TransportFormValues,
 } from "../transport/TransportForm";
-import { localDay } from "./format";
+import { localDay } from "@/components/research/format";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const at = (value: string | undefined, time: string, fallback: string) =>

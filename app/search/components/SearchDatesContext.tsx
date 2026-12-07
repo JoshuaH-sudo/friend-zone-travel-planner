@@ -75,9 +75,9 @@ export function rangeNights(checkIn: string, checkOut: string): number {
 const dateText = (value: unknown) =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
 
-function load(): State {
+function load(storageKey: string): State {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     const parsed = raw ? JSON.parse(raw) : null;
     if (!Array.isArray(parsed?.options)) return initialState();
     const options: DateOption[] = parsed.options
@@ -129,25 +129,32 @@ const SearchDatesContext = createContext<SearchDatesValue>({
 /**
  * The candidate date ranges being searched. The search form edits the
  * active one; provider links and the saved stays panel read them all.
- * Kept in localStorage.
+ * Kept in localStorage, under `storageKey` (one per board, so each board
+ * keeps its own dates).
  */
-export function SearchDatesProvider({ children }: { children: ReactNode }) {
+export function SearchDatesProvider({
+  children,
+  storageKey = STORAGE_KEY,
+}: {
+  children: ReactNode;
+  storageKey?: string;
+}) {
   const [state, setState] = useState<State>(fallback);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setState(load());
+    setState(load(storageKey));
     setLoaded(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // Storage full or unavailable: options still work for this visit.
     }
-  }, [state, loaded]);
+  }, [state, loaded, storageKey]);
 
   const setActive = useCallback((id: string) => {
     setState((s) =>

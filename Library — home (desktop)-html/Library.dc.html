@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library — research home</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAF8F4}
+a{color:#325D47}a:hover{color:#1F3E2F}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:#3A474C;text-decoration:none;font-size:14px}
+.cnt{margin-left:auto;font-size:12px;color:#5C6B70}
+.pill{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.bcard{background:#fff;border:1px solid #E5E1D9;border-radius:18px;padding:16px;text-decoration:none;color:#172126;display:flex;flex-direction:column;gap:10px}
+.icard{background:#fff;border:1px solid #E5E1D9;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.src{font-size:11px;font-weight:600;letter-spacing:.04em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;font:500 14px Inter,sans-serif;cursor:pointer;border:1px solid #E5E1D9;background:#fff;color:#172126;text-decoration:none}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #172126; display: flex; flex-wrap: wrap; min-height: 100vh; background: #FAF8F4">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 250px; box-sizing: border-box; padding: 20px 14px; border-right: 1px solid #E5E1D9; background: #F4F1EA; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+<div style="width: 32px; height: 32px; border-radius: 999px; background: #325D47; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FAF8F4" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></div>
+<div style="font-weight: 600; font-size: 15px">Friend Zone <span style="font-family: Fraunces, serif; font-style: italic; font-weight: 500">travel</span></div>
+</div>
+<button type="button" class="btn" style="background: #325D47; border-color: #325D47; color: #FAF8F4; margin: 0 4px 14px">+ New board</button>
+<a class="nav" href="#" style="background: #DFEBE5; color: #1F3E2F; font-weight: 600">Library<span class="cnt" style="color: #1F3E2F">48</span></a>
+<a class="nav" href="#">Inbox<span class="pill" style="margin-left: auto; background: #F6DED4; color: #8E3B1E">5</span></a>
+<a class="nav" href="#">Notes<span class="cnt">9</span></a>
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5C6B70; padding: 20px 12px 6px">Boards</div>
+<a class="nav" href="Board.dc.html"><span style="width: 10px; height: 10px; border-radius: 3px; background: #D76442"></span>Where to in May?<span class="cnt">17</span></a>
+<a class="nav" href="#"><span style="width: 10px; height: 10px; border-radius: 3px; background: #E99BC0"></span>Japan food &amp; ryokans<span class="cnt">12</span></a>
+<a class="nav" href="#"><span style="width: 10px; height: 10px; border-radius: 3px; background: #7FA7C9"></span>Copenhagen weekend<span class="cnt">6</span></a>
+<a class="nav" href="#"><span style="width: 10px; height: 10px; border-radius: 3px; background: #9DBB7A"></span>Ski trip ideas<span class="cnt">8</span></a>
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5C6B70; padding: 20px 12px 6px">Trips</div>
+<a class="nav" href="#"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 16l20-6-3-2-6 2-6-5-2 1 4 6-4 1-2-1-1 1z"></path></svg>Japan · 25 Apr<span class="cnt">booked</span></a>
+<a class="nav" href="#" style="margin-top: auto">Settings</a>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+<form style="background: #fff; border: 1px solid #E5E1D9; border-radius: 20px; padding: 18px; box-shadow: 0 10px 40px -16px rgba(50,93,71,.3); display: flex; flex-direction: column; gap: 12px">
+<label for="cap" style="font-family: Fraunces, serif; font-size: 24px; font-weight: 600">Save something for later</label>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<input id="cap" placeholder="Paste a link to a flight, stay, restaurant, article — or just type a thought" style="flex: 1 1 320px; min-width: 0; height: 48px; border: 1px solid #E5E1D9; border-radius: 12px; padding: 0 16px; font: 15px Inter, sans-serif; background: #FAF8F4; color: #172126">
+<label for="toboard" style="position: absolute; left: -9999px">Board</label>
+<select id="toboard" style="height: 48px; border: 1px solid #E5E1D9; border-radius: 12px; padding: 0 12px; font: 14px Inter, sans-serif; background: #fff; color: #172126"><option>Inbox — sort later</option><option>Where to in May?</option><option>Japan food &amp; ryokans</option></select>
+<button type="button" class="btn" style="height: 48px; background: #325D47; border-color: #325D47; color: #FAF8F4">Save</button>
+</div>
+<div style="font-size: 13px; color: #5C6B70">Also from your phone's share menu or the browser button · we read the site, type, price and dates from the link where we can</div>
+</form>
+
+<section aria-labelledby="bh" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="bh" style="margin: 0; font-family: Fraunces, serif; font-size: 26px; font-weight: 600">Your boards</h2><a href="#" style="font-size: 14px">All boards</a></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px">
+<a href="Board.dc.html" class="bcard">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="pill" style="background: #F6DED4; color: #8E3B1E">Comparing 3 places</span><span style="font-size: 12px; color: #5C6B70">4 people</span></div>
+<div style="font-family: Fraunces, serif; font-size: 22px; font-weight: 600">Where to in May?</div>
+<div style="display: flex; gap: 6px"><span style="flex: 1; height: 34px; border-radius: 8px; background: #F3D9CF; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #8E3B1E">Lisbon</span><span style="flex: 1; height: 34px; border-radius: 8px; background: #F0ECE4; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #3A474C">Porto</span><span style="flex: 1; height: 34px; border-radius: 8px; background: #F0ECE4; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #3A474C">Seville</span></div>
+<div style="font-size: 13px; color: #3A474C">7 stays · 5 flights · 5 ideas</div>
+<div style="font-size: 13px; color: #3A474C; border-top: 1px solid #ECE8E0; padding-top: 10px">Lisbon leads · from <strong>€302 pp</strong></div>
+</a>
+<a href="#" class="bcard">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="pill" style="background: #DFEBE5; color: #1F3E2F">Collecting</span><span style="font-size: 12px; color: #5C6B70">just you</span></div>
+<div style="font-family: Fraunces, serif; font-size: 22px; font-weight: 600">Japan food &amp; ryokans</div>
+<div style="display: flex; gap: 6px"><span style="flex: 1; height: 34px; border-radius: 8px; background: #F7DCE8; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #8C2F5C">Tokyo 7</span><span style="flex: 1; height: 34px; border-radius: 8px; background: #F7DCE8; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #8C2F5C">Kyoto 3</span><span style="flex: 1; height: 34px; border-radius: 8px; background: #F7DCE8; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #8C2F5C">Hakone 2</span></div>
+<div style="font-size: 13px; color: #3A474C">9 places · 3 stays</div>
+<div style="font-size: 13px; color: #3A474C; border-top: 1px solid #ECE8E0; padding-top: 10px">Linked to trip <strong>Japan · 25 Apr</strong></div>
+</a>
+<a href="#" class="bcard">
+<div style="display: flex; justify-content: space-between; align-items: center"><span class="pill" style="background: #E1ECF7; color: #1D4F86">Picking dates</span><span style="font-size: 12px; color: #5C6B70">2 people</span></div>
+<div style="font-family: Fraunces, serif; font-size: 22px; font-weight: 600">Copenhagen weekend</div>
+<div style="display: flex; gap: 6px"><span style="flex: 1; height: 34px; border-radius: 8px; background: #E1ECF7; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #1D4F86">6 – 8 Mar</span><span style="flex: 1; height: 34px; border-radius: 8px; background: #F0ECE4; font-size: 12px; display: flex; align-items: center; justify-content: center; color: #3A474C">20 – 22 Mar</span></div>
+<div style="font-size: 13px; color: #3A474C">2 stays · 2 flights · 2 ideas</div>
+<div style="font-size: 13px; color: #3A474C; border-top: 1px solid #ECE8E0; padding-top: 10px">6 – 8 Mar is <strong>€38 cheaper</strong></div>
+</a>
+</div>
+</section>
+
+<section aria-labelledby="rh" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<h2 id="rh" style="margin: 0 12px 0 0; font-family: Fraunces, serif; font-size: 26px; font-weight: 600">Recently saved</h2>
+<button type="button" aria-pressed="true" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #172126; background: #172126; color: #FAF8F4; font: 500 13px Inter, sans-serif">All</button>
+<button type="button" aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E1D9; background: #fff; color: #3A474C; font: 500 13px Inter, sans-serif">Stays</button>
+<button type="button" aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E1D9; background: #fff; color: #3A474C; font: 500 13px Inter, sans-serif">Flights</button>
+<button type="button" aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E1D9; background: #fff; color: #3A474C; font: 500 13px Inter, sans-serif">Food &amp; places</button>
+<button type="button" aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E1D9; background: #fff; color: #3A474C; font: 500 13px Inter, sans-serif">Articles</button>
+<button type="button" aria-pressed="false" style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #E5E1D9; background: #fff; color: #3A474C; font: 500 13px Inter, sans-serif">Notes</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px">
+<div class="icard"><div style="height: 96px; background: #E8E2D6"></div><div style="padding: 12px; display: flex; flex-direction: column; gap: 4px"><span class="src" style="color: #A3122E">AIRBNB · STAY</span><div style="font-weight: 600; font-size: 14px">Casa do Largo, Alfama</div><div style="font-size: 13px">€142 / night</div><div style="font-size: 12px; color: #5C6B70">Where to in May? · Lisbon</div></div></div>
+<div class="icard"><div style="height: 96px; background: #E1E8F0"></div><div style="padding: 12px; display: flex; flex-direction: column; gap: 4px"><span class="src" style="color: #13306B">RYANAIR · FLIGHT</span><div style="font-weight: 600; font-size: 14px">BER → OPO, Mon 12 May</div><div style="font-size: 13px">€58 pp</div><div style="font-size: 12px; color: #5C6B70">Where to in May? · Porto</div></div></div>
+<div class="icard"><div style="height: 96px; background: #F1E3D3"></div><div style="padding: 12px; display: flex; flex-direction: column; gap: 4px"><span class="src" style="color: #1E6B35">GOOGLE MAPS · FOOD</span><div style="font-weight: 600; font-size: 14px">Afuri ramen, Ebisu</div><div style="font-size: 13px; color: #5C6B70">“yuzu shio — Mia's tip”</div><div style="font-size: 12px; color: #5C6B70">Japan food &amp; ryokans · Tokyo</div></div></div>
+<div class="icard"><div style="height: 96px; background: #E7E4F0"></div><div style="padding: 12px; display: flex; flex-direction: column; gap: 4px"><span class="src" style="color: #4B3B78">ARTICLE</span><div style="font-weight: 600; font-size: 14px">Best day trips from Seville</div><div style="font-size: 13px; color: #5C6B70">8 min read</div><div style="font-size: 12px; color: #8E3B1E">Inbox · not sorted</div></div></div>
+<div class="icard" style="background: #FFFBEF; border-color: #EFE3BD"><div style="padding: 14px; display: flex; flex-direction: column; gap: 6px"><span class="src" style="color: #7A5B00">NOTE · ANA</span><div style="font-size: 14px; line-height: 1.45">Can only leave after 17:00 on Friday — flights back need to be late.</div><div style="font-size: 12px; color: #5C6B70">Where to in May?</div></div></div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -34,6 +34,21 @@ Cypress.Commands.add("getTestData", () => {
 });
 
 Cypress.Commands.add("clearAppStorage", () => {
+  // RxDB keeps each collection in its own IndexedDB database, so deleting
+  // "fzt-db" alone leaves data behind. In Chromium browsers, clear every
+  // IndexedDB database of the app's origin.
+  if (Cypress.isBrowser({ family: "chromium" })) {
+    cy.wrap(
+      Cypress.automation("remote:debugger:protocol", {
+        command: "Storage.clearDataForOrigin",
+        params: {
+          origin: new URL(Cypress.config("baseUrl") as string).origin,
+          storageTypes: "indexeddb",
+        },
+      }),
+      { log: false },
+    );
+  }
   return cy.window().then((win) => {
     // Clear IndexedDB (used by RxDB/Dexie)
     return new Promise<void>((resolve) => {

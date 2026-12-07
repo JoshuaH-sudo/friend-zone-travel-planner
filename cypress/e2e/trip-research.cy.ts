@@ -58,7 +58,7 @@ describe("Trip research", () => {
     });
     // Mobile renders native currency inputs Cypress can choose from.
     cy.viewport(390, 900);
-    cy.visit("/", {
+    cy.visit("/trips", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -506,7 +506,7 @@ describe("Trip research", () => {
         );
       });
       cy.contains("imported", { matchCase: false, timeout: 20000 }).should("be.visible");
-      cy.visit("/");
+      cy.visit("/trips");
       cy.get("[data-cy=trip-card]").should("have.length", 2);
     });
 

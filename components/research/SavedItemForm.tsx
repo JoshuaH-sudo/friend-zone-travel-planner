@@ -21,6 +21,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/SettingsProvider";
+import { useDatabase } from "@/lib/DatabaseProvider";
+import { placeOf } from "@/lib/saved-items/place";
+import { useBoards } from "./hooks";
 import type {
   SavedItemDocument,
   SavedItemKind,
@@ -38,6 +41,8 @@ export type SavedItemChanges = Pick<
   | "priceBasis"
   | "startDate"
   | "endDate"
+  | "boardId"
+  | "placeId"
 >;
 
 const LINK_KINDS: Exclude<SavedItemKind, "note">[] = [
@@ -77,6 +82,10 @@ type Draft = {
   priceBasis: SavedItemPriceBasis;
   start: string;
   end: string;
+  /** "" for the Inbox. */
+  boardId: string;
+  /** "" for no place. */
+  placeId: string;
 };
 
 export function SavedItemForm({
@@ -92,6 +101,7 @@ export function SavedItemForm({
 }) {
   const t = useTranslations("research");
   const { defaultCurrency } = useSettings();
+  const boards = useBoards(useDatabase());
   const [draft, setDraft] = useState<Draft>(() => {
     const dates = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
     return {
@@ -103,8 +113,11 @@ export function SavedItemForm({
       priceBasis: item.priceBasis ?? basesFor(item.kind)[0],
       start: dates.start,
       end: dates.end,
+      boardId: item.boardId ?? "",
+      placeId: item.placeId ?? "",
     };
   });
+  const board = boards.find((b) => b.id === draft.boardId);
   const isNote = draft.kind === "note";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -124,11 +137,28 @@ export function SavedItemForm({
       };
     });
 
+  /** A new board's place is matched from the link and name. */
+  const changeBoard = (boardId: string) => {
+    const next = boards.find((b) => b.id === boardId);
+    setDraft((d) => ({
+      ...d,
+      boardId,
+      placeId: next ? (placeOf(item, next.places) ?? "") : "",
+    }));
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const text = (v: string) => v.trim() || undefined;
+    const where = {
+      boardId: draft.boardId || undefined,
+      placeId:
+        board && board.places.some((p) => p.id === draft.placeId)
+          ? draft.placeId
+          : undefined,
+    };
     if (isNote) {
-      await onSave({ kind: "note", notes: text(draft.notes) });
+      await onSave({ kind: "note", notes: text(draft.notes), ...where });
       onOpenChange(false);
       return;
     }
@@ -151,6 +181,7 @@ export function SavedItemForm({
       priceBasis: price !== undefined ? draft.priceBasis : undefined,
       startDate: text(draft.start),
       endDate: draft.kind === "activity" ? undefined : end,
+      ...where,
     });
     onOpenChange(false);
   };
@@ -314,6 +345,44 @@ export function SavedItemForm({
               </div>
             </>
           )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor={id("board")}>{t("form.board")}</Label>
+              <NativeSelect
+                id={id("board")}
+                value={draft.boardId}
+                onChange={(e) => changeBoard(e.target.value)}
+                className="w-full"
+                data-cy="saved-item-form-board"
+              >
+                <NativeSelectOption value="">{t("form.inbox")}</NativeSelectOption>
+                {boards.map((b) => (
+                  <NativeSelectOption key={b.id} value={b.id}>
+                    {b.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            {board && board.places.length > 0 && (
+              <div className="space-y-1">
+                <Label htmlFor={id("place")}>{t("form.place")}</Label>
+                <NativeSelect
+                  id={id("place")}
+                  value={draft.placeId}
+                  onChange={(e) => set("placeId", e.target.value)}
+                  className="w-full"
+                  data-cy="saved-item-form-place"
+                >
+                  <NativeSelectOption value="">{t("form.noPlace")}</NativeSelectOption>
+                  {board.places.map((p) => (
+                    <NativeSelectOption key={p.id} value={p.id}>
+                      {p.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button type="submit" data-cy="saved-item-form-save">
               {t("form.save")}

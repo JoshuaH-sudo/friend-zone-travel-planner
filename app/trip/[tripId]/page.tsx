@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { useTripData } from "@/components/hooks/useTripData";
@@ -66,7 +66,8 @@ import posthog from "posthog-js";
 import { shiftDateTimeByDays } from "./components/utils/tripDateUtils";
 import { BannerColorPicker } from "@/components/BannerColorPicker";
 
-type TabId = "overview" | "research" | "itinerary" | "map" | "budget";
+const TAB_IDS = ["overview", "research", "itinerary", "map", "budget"] as const;
+type TabId = (typeof TAB_IDS)[number];
 
 export default function TripPage() {
   const params = useParams();
@@ -77,7 +78,13 @@ export default function TripPage() {
   const { timezone, defaultCurrency } = useSettings();
   const { rates } = useExchangeRates();
   const tripId = params.tripId as string;
-  const [tab, setTab] = useState<TabId>("overview");
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<TabId>(() => {
+    const requested = searchParams.get("tab");
+    return TAB_IDS.includes(requested as TabId)
+      ? (requested as TabId)
+      : "overview";
+  });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const {
     trip,
