@@ -36,13 +36,13 @@
     "settings": "Settings",
     "trips": "Trips",
     "support": "Support",
-    "search": "Search",
     "library": "Library",
     "inbox": "Inbox",
     "boards": "Boards",
     "newBoard": "New board",
     "noBoards": "No boards yet",
-    "mainNav": "Main"
+    "mainNav": "Main",
+    "research": "Research"
   },
   "home": {
     "newTripName": "New Trip",
@@ -468,7 +468,7 @@
     "boardDescription": "This adds a copy of the board and its saved items to your Library."
   },
   "search": {
-    "eyebrow": "Search",
+    "eyebrow": "Research",
     "title": "Find a place to stay",
     "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites.",
     "accommodationTitle": "Accommodation",
@@ -568,7 +568,9 @@
       "button": "New board from this search",
       "copyStays": "Add my {count, plural, one {# saved stay} other {# saved stays}}",
       "copyStaysHint": "They are copied to the board; your saved stays here stay as they are."
-    }
+    },
+    "required": "required",
+    "needDestination": "Enter a destination to open prefilled searches."
   },
   "dateRangePicker": {
     "placeholder": "Add dates",
@@ -821,21 +823,19 @@
     "linkedTrip": "Trip: {name}",
     "viewLabel": "View",
     "views": {
+      "research": "Research",
       "columns": "Columns",
-      "compare": "Compare",
-      "search": "Search"
+      "compare": "Compare"
     },
     "columnsHint": "Grouped by place",
     "noPlacesHint": "Add places to compare them",
     "pastePlaceholder": "Paste a link or note into this board",
     "search": {
       "place": "Search in",
-      "saveTitle": "Found one? Save it to {place}",
-      "saveTitleNoPlace": "Found one? Save it to this board",
-      "savePlaceholder": "Paste the link you found",
       "savedTo": "Saved to {place}",
       "saved": "Saved to the board",
-      "hint": "Links you save here get the dates you searched. Each board keeps its own dates."
+      "savedTitlePlace": "Saved to {place}",
+      "saveError": "Couldn't save the link."
     },
     "planBoard": "Plan as a trip"
   }

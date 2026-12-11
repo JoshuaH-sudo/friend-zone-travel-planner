@@ -36,13 +36,13 @@
     "settings": "Einstellungen",
     "trips": "Reisen",
     "support": "Support",
-    "search": "Suche",
     "library": "Bibliothek",
     "inbox": "Eingang",
     "boards": "Boards",
     "newBoard": "Neues Board",
     "noBoards": "Noch keine Boards",
-    "mainNav": "Hauptnavigation"
+    "mainNav": "Hauptnavigation",
+    "research": "Recherche"
   },
   "home": {
     "newTripName": "Neue Reise",
@@ -468,7 +468,7 @@
     "boardDescription": "Damit wird eine Kopie des Boards mit seinen Einträgen zu deiner Bibliothek hinzugefügt."
   },
   "search": {
-    "eyebrow": "Suche",
+    "eyebrow": "Recherche",
     "title": "Finde eine Unterkunft",
     "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten.",
     "accommodationTitle": "Unterkunft",
@@ -568,7 +568,9 @@
       "button": "Neues Board aus dieser Suche",
       "copyStays": "{count, plural, one {Meine # gespeicherte Unterkunft} other {Meine # gespeicherten Unterkünfte}} hinzufügen",
       "copyStaysHint": "Sie werden auf das Board kopiert; deine gespeicherten Unterkünfte hier bleiben unverändert."
-    }
+    },
+    "required": "Pflichtfeld",
+    "needDestination": "Gib ein Reiseziel ein, um vorausgefüllte Suchen zu öffnen."
   },
   "dateRangePicker": {
     "placeholder": "Daten hinzufügen",
@@ -821,21 +823,19 @@
     "linkedTrip": "Reise: {name}",
     "viewLabel": "Ansicht",
     "views": {
+      "research": "Recherche",
       "columns": "Spalten",
-      "compare": "Vergleich",
-      "search": "Suche"
+      "compare": "Vergleich"
     },
     "columnsHint": "Nach Ort gruppiert",
     "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
     "pastePlaceholder": "Link oder Notiz in dieses Board einfügen",
     "search": {
       "place": "Suchen in",
-      "saveTitle": "Etwas gefunden? In {place} speichern",
-      "saveTitleNoPlace": "Etwas gefunden? Auf diesem Board speichern",
-      "savePlaceholder": "Gefundenen Link einfügen",
       "savedTo": "In {place} gespeichert",
       "saved": "Auf dem Board gespeichert",
-      "hint": "Hier gespeicherte Links bekommen die gesuchten Daten. Jedes Board merkt sich seine eigenen Daten."
+      "savedTitlePlace": "In {place} gespeichert",
+      "saveError": "Der Link konnte nicht gespeichert werden."
     },
     "planBoard": "Als Reise planen"
   }

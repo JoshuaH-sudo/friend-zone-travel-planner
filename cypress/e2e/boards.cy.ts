@@ -7,6 +7,7 @@ import {
   column,
   freshApp,
   may,
+  openBoard,
   seedBoard,
   visit,
   type SeedBoard,
@@ -268,7 +269,7 @@ describe("Boards", () => {
       column("Seville").should("contain", "Casa do Largo");
       cy.get("[data-cy=item-panel-board]").select("Japan food");
       cy.contains("[data-cy=board-item]", "Casa do Largo").should("not.exist");
-      cy.contains("[data-cy=nav-board]", "Japan food").click();
+      openBoard("Japan food");
       cy.contains("[data-cy=saved-item]", "Casa do Largo").should("exist");
     });
 
@@ -282,7 +283,7 @@ describe("Boards", () => {
       cy.get("[data-cy=saved-item-form-place]").select("Porto");
       cy.get("[data-cy=saved-item-form-save]").click();
       cy.get("[data-cy=inbox-empty]").should("be.visible");
-      cy.contains("[data-cy=nav-board]", "Where to in May?").click();
+      openBoard("Where to in May?");
       column("Porto").should("contain", "A note to sort");
     });
   });
@@ -395,7 +396,7 @@ describe("Boards", () => {
         cy.get("[data-cy=nav-board]").should("not.exist");
         importFile(data);
       });
-      cy.contains("[data-cy=nav-board]", "Where to in May?").click();
+      openBoard("Where to in May?");
       column("Porto").should("contain", "Ribeira riverside flat");
       summary("Porto").find("[data-cy=place-summary-estimate]").should("have.text", "$238");
     });

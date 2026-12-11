@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // The search page moved to /research; keep old links working.
+    return [{ source: "/search", destination: "/research", permanent: true }];
+  },
   async rewrites() {
     return [
       {

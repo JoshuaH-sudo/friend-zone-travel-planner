@@ -58,8 +58,8 @@ const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
 
 /**
- * Wide screens: a sidebar with Library, Inbox, Trips, Search, the boards and
- * Settings. Phones: a top bar and a bottom bar with Boards, Inbox, Search and
+ * Wide screens: a sidebar with Library, Inbox, Trips, Research, the boards and
+ * Settings. Phones: a top bar and a bottom bar with Boards, Inbox, Research and
  * Trips. Only one of the two is rendered.
  */
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -154,7 +154,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           )}
           {navLink("/inbox", t("inbox"), "nav-inbox", inboxCount)}
           {navLink("/trips", t("trips"), "nav-trips")}
-          {navLink("/search", t("search"), "nav-search-link")}
+          {navLink("/research", t("research"), "nav-research-link")}
 
           <p className="text-muted-foreground px-3 pt-5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase">
             {t("boards")}
@@ -210,7 +210,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const tabs = [
     { href: "/", label: t("boards"), icon: LayoutGrid, cy: "nav-library" },
     { href: "/inbox", label: t("inbox"), icon: Inbox, cy: "nav-inbox" },
-    { href: "/search", label: t("search"), icon: Search, cy: "nav-search-link" },
+    { href: "/research", label: t("research"), icon: Search, cy: "nav-research-link" },
     { href: "/trips", label: t("trips"), icon: Plane, cy: "nav-trips" },
   ];
 

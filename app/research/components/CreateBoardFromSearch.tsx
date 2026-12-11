@@ -10,7 +10,7 @@ import { generateId } from "@/lib/rxdb-database";
 import type { BoardDocument, SavedItemDocument } from "@/lib/rxdb-schema";
 import { loadSavedStays, type SavedStay } from "./useSavedStays";
 
-/** A saved stay from /search as a board item in the board's first place. */
+/** A saved stay from /research as a board item in the board's first place. */
 function itemFromStay(stay: SavedStay, board: BoardDocument): SavedItemDocument {
   const now = Date.now();
   const optional = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import posthog from "posthog-js";
@@ -49,7 +49,9 @@ import { ItemPanel, type ItemPanelActions } from "./components/ItemPanel";
 import { PlanTripDialog } from "./components/PlanTripDialog";
 import { BoardSearch } from "./components/BoardSearch";
 
-type View = "columns" | "compare" | "search";
+type View = "research" | "columns" | "compare";
+
+const VIEWS: View[] = ["research", "columns", "compare"];
 
 /** "4 friends · 4 nights · up to €900 each · from Berlin". */
 function BoardDetails({ board }: { board: BoardDocument }) {
@@ -137,7 +139,20 @@ export default function BoardPage() {
   const items = useItems(db, { boardId });
   const { toDefault, currency } = useConverter();
   const narrow = useMediaQuery("(max-width: 767px)");
-  const [view, setView] = useState<View>("columns");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // The view lives in the URL (?view=columns) so reloads and links keep it;
+  // Research is the default.
+  const requested = searchParams.get("view") as View | null;
+  const view: View = requested && VIEWS.includes(requested) ? requested : "research";
+  const setView = (next: View) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "research") params.delete("view");
+    else params.set("view", next);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState(false);
   const [planning, setPlanning] = useState<{ placeId?: string } | null>(null);
@@ -464,10 +479,7 @@ export default function BoardPage() {
             className="bg-secondary inline-flex self-start rounded-xl p-1"
             data-cy="board-view-switch"
           >
-            {(places.length > 0
-              ? (["columns", "compare", "search"] as View[])
-              : (["columns", "search"] as View[])
-            ).map((v) => (
+            {VIEWS.filter((v) => v !== "compare" || places.length > 0).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -483,7 +495,7 @@ export default function BoardPage() {
               </button>
             ))}
           </div>
-        {view !== "search" && (
+        {view !== "research" && (
           <>
             <p className="text-muted-foreground hidden text-sm xl:block">
               {places.length > 0 ? t("columnsHint") : t("noPlacesHint")}
@@ -495,8 +507,8 @@ export default function BoardPage() {
         )}
       </div>
 
-      {view === "search" ? (
-        <BoardSearch board={board} />
+      {view === "research" ? (
+        <BoardSearch board={board} items={items} />
       ) : view === "compare" && places.length > 0 ? (
         <CompareView
           rows={compareOf(board, items, toDefault)}

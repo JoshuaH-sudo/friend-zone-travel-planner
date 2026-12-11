@@ -172,10 +172,18 @@ export function AccommodationSearchForm({
         data-cy="accommodation-search-form"
       >
         <div className="space-y-2">
-          <Label htmlFor="search-destination">{t("destination")}</Label>
+          <Label htmlFor="search-destination">
+            {t("destination")}
+            <span className="text-destructive" aria-hidden>
+              *
+            </span>
+            <span className="sr-only">({t("required")})</span>
+          </Label>
           <Input
             id="search-destination"
             autoComplete="off"
+            required
+            aria-required
             placeholder={t("destinationPlaceholder")}
             aria-invalid={errors.destination ? true : undefined}
             data-cy="search-destination-input"
@@ -283,7 +291,16 @@ export function AccommodationSearchForm({
         </div>
       </form>
 
-      <ProviderLinks search={search} optionSearches={optionSearches} />
+      {values.destination?.trim() ? (
+        <ProviderLinks search={search} optionSearches={optionSearches} />
+      ) : (
+        <p
+          className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
+          data-cy="provider-links-need-destination"
+        >
+          {t("needDestination")}
+        </p>
+      )}
 
       {createBoard && (
         <CreateBoardFromSearch

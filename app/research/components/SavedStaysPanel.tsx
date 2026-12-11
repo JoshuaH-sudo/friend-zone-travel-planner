@@ -189,10 +189,30 @@ function StayDatesText({
   );
 }
 
-/** Paste accommodation links and keep them, grouped by platform. */
+/** Where a saved stays list reads and writes its stays. */
+export type SavedStaysSource = {
+  stays: SavedStay[];
+  /** Add a link with the search's dates. */
+  add: (
+    input: string,
+    dates?: Pick<SavedStay, "checkIn" | "checkOut">,
+  ) => "added" | "invalid" | "duplicate";
+  edit: (id: string, details: StayDetails) => void;
+  remove: (id: string) => void;
+};
+
+/**
+ * Paste accommodation links and keep them, grouped by platform. Kept on
+ * this device for /research.
+ */
 export function SavedStaysPanel() {
+  return <SavedStaysList source={useSavedStays()} />;
+}
+
+/** The saved stays panel over any source, e.g. a board place's items. */
+export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
-  const { stays, add, edit, remove } = useSavedStays();
+  const { stays, add, edit, remove } = source;
   const { dates, validOptions } = useSearchDates();
   const [groupBy, setGroupBy] = useGroupBy();
   const locale = useLocale();

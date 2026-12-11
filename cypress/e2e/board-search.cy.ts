@@ -1,5 +1,5 @@
-// E2E tests for searching inside a board and starting a board from /search.
-import { boardItem, column, freshApp, seedBoard, year } from "../support/boards";
+// E2E tests for researching inside a board and starting a board from /research.
+import { boardItem, column, freshApp, seedBoard, showColumns, visit, year } from "../support/boards";
 
 const checkIn = `${year}-03-10`;
 const checkOut = `${year}-03-14`;
@@ -28,7 +28,7 @@ const savedStays = JSON.stringify([
   },
 ]);
 
-describe("Search in a board", () => {
+describe("Research in a board", () => {
   const seed = () => {
     freshApp("/");
     seedBoard({
@@ -36,12 +36,76 @@ describe("Search in a board", () => {
       places: ["Lisbon", "Porto"],
       leading: "Porto",
       travellers: 4,
+      items: [
+        { kind: "stay", place: "Lisbon", url: "https://www.vrbo.com/1234", name: "Alfama loft" },
+        { kind: "stay", place: "Porto", url: "https://www.booking.com/hotel/pt/ribeira.html", name: "Ribeira flat" },
+      ],
     });
   };
 
+  it("opens on the Research view, listed first", () => {
+    seed();
+    cy.location("pathname").then((path) => visit(path));
+    cy.get("[data-cy=board-view-switch] button")
+      .first()
+      .should("have.attr", "data-cy", "board-view-research")
+      .and("have.attr", "aria-pressed", "true")
+      .and("have.text", "Research");
+    cy.get("[data-cy=board-search]").should("be.visible");
+  });
+
+  const pasteLink = (url: string) =>
+    cy.get("[data-cy=saved-stay-input]").trigger("paste", {
+      clipboardData: { getData: () => url },
+    });
+
+  it("shows the saved links beside the search, like /research, for the chosen place", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=board-search-saved]").then(($left) => {
+      cy.get("[data-cy=accommodation-search-section]").then(($right) => {
+        expect($left[0].getBoundingClientRect().right).to.be.lessThan(
+          $right[0].getBoundingClientRect().left,
+        );
+      });
+    });
+    cy.get("[data-cy=board-search-saved]").should("contain", "Saved to Porto");
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
+    cy.get("[data-cy=saved-stay-name]")
+      .should("contain", "Ribeira flat")
+      .and("have.attr", "href", "https://www.booking.com/hotel/pt/ribeira.html");
+
+    cy.get("[data-cy=board-search-place]").select("Lisbon");
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
+    cy.get("[data-cy=saved-stay-name]").should("contain", "Alfama loft");
+
+    pasteLink("https://www.airbnb.com/rooms/42");
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 2);
+    pasteLink("https://www.airbnb.com/rooms/42");
+    cy.get("[data-cy=saved-stay-error]").should("be.visible");
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 2);
+  });
+
+  it("edits and removes a saved link → the board item changes too", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-name]").clear().type("Ribeira riverside flat");
+    cy.get("[data-cy=saved-stay-edit-price]").clear().type("95");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-name]").should("contain", "Ribeira riverside flat");
+    cy.get("[data-cy=board-view-columns]").click();
+    column("Porto").should("contain", "Ribeira riverside flat");
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=saved-stay-remove]").click();
+    cy.get("[data-cy=saved-stays-empty]").should("be.visible");
+    cy.get("[data-cy=board-view-columns]").click();
+    column("Porto").find("[data-cy=board-item]").should("have.length", 0);
+  });
+
   it("prefills the leading place and the travellers → changes with the place", () => {
     seed();
-    cy.get("[data-cy=board-view-search]").click();
+    cy.get("[data-cy=board-view-research]").click();
     cy.get("[data-cy=board-search-place] option:selected").should("have.text", "Porto");
     cy.get("[data-cy=search-destination-input]").should("have.value", "Porto");
     cy.get("[data-cy=search-adults-input]").should("have.value", "4");
@@ -50,8 +114,9 @@ describe("Search in a board", () => {
       .should("contain", "Porto");
     cy.get("[data-cy=board-search-place]").select("Lisbon");
     cy.get("[data-cy=search-destination-input]").should("have.value", "Lisbon");
-    // The board's own paste bar is replaced by the search's save bar.
-    cy.get("[data-cy=research-paste]").should("have.length", 1);
+    // The board's own paste bar gives way to the saved links input.
+    cy.get("[data-cy=research-paste]").should("not.exist");
+    cy.get("[data-cy=saved-stay-input]").should("have.length", 1);
   });
 
   it("saves a found link into the chosen place with the board's search dates", () => {
@@ -63,20 +128,18 @@ describe("Search in a board", () => {
       );
     });
     cy.reload();
-    cy.get("[data-cy=board-view-search]").click();
+    cy.get("[data-cy=board-view-research]").click();
     cy.get("[data-cy=search-dates-input]")
       .should("have.attr", "data-from", checkIn)
       .and("have.attr", "data-to", checkOut);
     cy.get("[data-cy=board-search-place]").select("Lisbon");
-    cy.get("[data-cy=board-search-save]").should("contain", "Lisbon");
-    cy.get("[data-cy=board-search-save] input").trigger("paste", {
-      clipboardData: { getData: () => "https://www.airbnb.com/rooms/42" },
-    });
+    cy.get("[data-cy=board-search-saved]").should("contain", "Lisbon");
+    pasteLink("https://www.airbnb.com/rooms/42");
     cy.contains("Saved to Lisbon").should("be.visible");
 
     cy.get("[data-cy=board-view-columns]").click();
-    column("Lisbon").find("[data-cy=board-item]").should("have.length", 1);
-    column("Porto").find("[data-cy=board-item]").should("have.length", 0);
+    column("Lisbon").find("[data-cy=board-item]").should("have.length", 2);
+    column("Porto").find("[data-cy=board-item]").should("have.length", 1);
     boardItem("Airbnb").find("[data-cy=board-item-select]").click();
     cy.get("[data-cy=item-panel-edit]").click();
     cy.get("[data-cy=saved-item-form-dates]")
@@ -84,9 +147,9 @@ describe("Search in a board", () => {
       .and("have.attr", "data-to", checkOut);
   });
 
-  it("keeps the /search dates apart from a board's", () => {
+  it("keeps the /research dates apart from a board's", () => {
     seed();
-    cy.get("[data-cy=board-view-search]").click();
+    cy.get("[data-cy=board-view-research]").click();
     cy.get("[data-cy=search-dates-input]").should("not.have.attr", "data-from");
     cy.window().then((win) => {
       expect(win.localStorage.getItem("fzt-search-dates")).to.equal(null);
@@ -94,10 +157,10 @@ describe("Search in a board", () => {
   });
 });
 
-describe("New board from /search", () => {
+describe("New board from /research", () => {
   const visitSearch = () => {
     freshApp("/");
-    cy.visit("/search", {
+    cy.visit("/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
         win.localStorage.setItem("fzt-search-dates", datesState);
@@ -131,10 +194,11 @@ describe("New board from /search", () => {
     cy.location("pathname").should("match", /^\/board\//);
     cy.get("[data-cy=board-title]").should("have.text", "Lisbon");
     cy.get("[data-cy=board-details]").should("contain", "4 nights");
+    showColumns();
     column("Lisbon").find("[data-cy=board-item]").should("have.length", 2);
     boardItem("Alfama loft").find("[data-cy=board-item-price]").should("contain", "/ night");
     boardItem("Baixa hotel").should("exist");
-    // The saved stays on /search are left as they were.
+    // The saved stays on /research are left as they were.
     cy.window().then((win) => {
       expect(JSON.parse(win.localStorage.getItem("fzt-saved-stays") ?? "[]")).to.have.length(2);
     });
@@ -145,6 +209,7 @@ describe("New board from /search", () => {
     cy.get("[data-cy=search-copy-stays]").uncheck();
     cy.get("[data-cy=board-form-save]").click();
     cy.get("[data-cy=board-title]").should("have.text", "Lisbon");
+    showColumns();
     column("Lisbon").find("[data-cy=board-item]").should("have.length", 0);
   });
 });

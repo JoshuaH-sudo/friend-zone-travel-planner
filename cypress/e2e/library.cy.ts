@@ -1,5 +1,5 @@
 // E2E tests for the Library home page, the Inbox and the navigation.
-import { column, freshApp, seedBoard, visit } from "../support/boards";
+import { column, freshApp, openBoard, seedBoard, visit } from "../support/boards";
 
 const mayBoard = {
   name: "Where to in May?",
@@ -103,13 +103,13 @@ describe("Inbox", () => {
     cy.get("[data-cy=inbox-item]").should("have.length", 1);
     cy.get("[data-cy=inbox-item-board]").select("Where to in May?");
     cy.get("[data-cy=inbox-empty]").should("be.visible");
-    cy.contains("[data-cy=nav-board]", "Where to in May?").click();
+    openBoard("Where to in May?");
     column("Seville").should("contain", "seville-day-trips");
   });
 });
 
 describe("Navigation", () => {
-  it("lists Library, Inbox with its count, Trips, Search, boards and Settings on wide screens", () => {
+  it("lists Library, Inbox with its count, Trips, Research, boards and Settings on wide screens", () => {
     freshApp("/");
     seedBoard(mayBoard);
     visit("/");
@@ -118,7 +118,7 @@ describe("Navigation", () => {
       cy.get("[data-cy=nav-library]").should("have.attr", "aria-current", "page");
       cy.get("[data-cy=nav-inbox-count]").should("have.text", "1");
       cy.get("[data-cy=nav-trips]").should("have.attr", "href", "/trips");
-      cy.get("[data-cy=nav-search-link]").should("have.attr", "href", "/search");
+      cy.get("[data-cy=nav-research-link]").should("have.attr", "href", "/research");
       cy.get("[data-cy=nav-settings]").should("have.attr", "href", "/settings");
       cy.contains("[data-cy=nav-board]", "Where to in May?").click();
     });
@@ -126,7 +126,7 @@ describe("Navigation", () => {
     cy.get("[data-cy=bottom-nav]").should("not.exist");
   });
 
-  it("shows a bottom bar with Boards, Inbox, Search and Trips on phones", () => {
+  it("shows a bottom bar with Boards, Inbox, Research and Trips on phones", () => {
     freshApp("/", 390);
     save("A thought");
     cy.get("[data-cy=sidebar]").should("not.exist");

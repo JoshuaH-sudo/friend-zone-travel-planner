@@ -88,7 +88,23 @@ export function boardBundle(seed: SeedBoard) {
   };
 }
 
-/** Open a share link for the board and accept it; ends on the board page. */
+/** Switch a board page to its Columns view (Research is the default). */
+export const showColumns = () => {
+  cy.get("[data-cy=board-view-columns]").click();
+  cy.location("search").should("eq", "?view=columns");
+};
+
+/** Open a board from the sidebar, in its Columns view. */
+export const openBoard = (name: string) => {
+  cy.contains("[data-cy=nav-board]", name).click();
+  cy.location("pathname").should("match", /^\/board\//);
+  showColumns();
+};
+
+/**
+ * Open a share link for the board and accept it; ends on the board page,
+ * in its Columns view.
+ */
 export const seedBoard = (seed: SeedBoard) => {
   const encoded = compressToEncodedURIComponent(JSON.stringify(boardBundle(seed)));
   visit(`/?import=${encoded}`);
@@ -96,6 +112,7 @@ export const seedBoard = (seed: SeedBoard) => {
   cy.get("[data-cy=import-confirm]").click();
   cy.location("pathname").should("match", /^\/board\//);
   cy.get("[data-cy=board-title]").should("have.text", seed.name);
+  showColumns();
 };
 
 export const column = (place: string) =>
