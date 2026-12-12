@@ -253,6 +253,34 @@ describe("Search page", () => {
       .and("match", /noreferrer/);
   });
 
+  it("opens a provider's results in a drawer with a new-tab toolbar link", () => {
+    visitSearch();
+    typeDestination();
+    const url =
+      "https://www.booking.com/searchresults.html?ss=Lisbon&group_adults=2&group_children=0&no_rooms=1";
+
+    // Keep the framed page off the network.
+    cy.intercept("GET", "https://www.booking.com/**", {
+      body: "<p>Booking.com results</p>",
+    });
+
+    cy.get("[data-cy=provider-link-booking]").click();
+    cy.get("[data-cy=provider-drawer]").should("be.visible");
+    cy.get("[data-cy=provider-drawer-toolbar]").should(
+      "contain",
+      "Booking.com",
+    );
+    cy.get("[data-cy=provider-drawer-frame]").should("have.attr", "src", url);
+    cy.get("[data-cy=provider-drawer-new-tab]")
+      .should("have.attr", "href", url)
+      .and("have.attr", "target", "_blank")
+      .and("have.attr", "rel")
+      .and("match", /noopener/);
+
+    cy.get("[data-cy=provider-drawer-close]").click();
+    cy.get("[data-cy=provider-drawer]").should("not.exist");
+  });
+
   it("builds prefilled links for Expedia, Hotels.com, Vrbo, Trip.com and Google Hotels", () => {
     visitSearch();
     fillLisbonSearch();

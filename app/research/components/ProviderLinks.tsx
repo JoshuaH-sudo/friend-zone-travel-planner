@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, RotateCcw, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,15 +11,24 @@ import { cn } from "@/lib/utils";
 import { useProviderList, type ListedProvider } from "./useProviderList";
 import { useSearchDates, type ValidDateOption } from "./SearchDatesContext";
 import { useRangeLabel } from "./dateOptionLabel";
+import {
+  ProviderDrawer,
+  openInDrawer,
+  type ProviderPreview,
+} from "./ProviderDrawer";
 
 export type OptionSearch = {
   option: ValidDateOption;
   search: AccommodationSearch;
 };
 
+/** Opens a provider page in the drawer. */
+type Preview = (preview: ProviderPreview) => void;
+
 /**
  * Prefilled links to each provider's results, which the user can star,
- * remove and add back. With two or more date options, one link per
+ * remove and add back. A plain click opens the results in a drawer; a
+ * modified click (or the drawer's toolbar) opens them in a new tab. With two or more date options, one link per
  * provider per option: a grid on wide screens, tabs on narrow ones.
  */
 export function ProviderLinks({
@@ -34,6 +44,7 @@ export function ProviderLinks({
   const list = useProviderList(search);
   const wide = useMediaQuery("(min-width: 1024px)");
   const compare = optionSearches.length >= 2;
+  const [preview, setPreview] = useState<ProviderPreview | null>(null);
 
   return (
     <section
@@ -55,11 +66,23 @@ export function ProviderLinks({
           {t("providers.empty")}
         </p>
       ) : compare && wide ? (
-        <ProviderGrid optionSearches={optionSearches} list={list} />
+        <ProviderGrid
+          optionSearches={optionSearches}
+          list={list}
+          onPreview={setPreview}
+        />
       ) : compare ? (
-        <ProviderTabs optionSearches={optionSearches} list={list} />
+        <ProviderTabs
+          optionSearches={optionSearches}
+          list={list}
+          onPreview={setPreview}
+        />
       ) : (
-        <ProviderPills providers={list.providers} list={list} />
+        <ProviderPills
+          providers={list.providers}
+          list={list}
+          onPreview={setPreview}
+        />
       )}
 
       {list.hiddenCount > 0 && (
@@ -74,6 +97,8 @@ export function ProviderLinks({
           {t("providers.restore", { count: list.hiddenCount })}
         </Button>
       )}
+
+      <ProviderDrawer preview={preview} onClose={() => setPreview(null)} />
     </section>
   );
 }
@@ -131,9 +156,11 @@ function ProviderActions({
 function ProviderPills({
   providers,
   list,
+  onPreview,
 }: {
   providers: ListedProvider[];
   list: ProviderList;
+  onPreview: Preview;
 }) {
   const t = useTranslations("search");
   return (
@@ -157,6 +184,11 @@ function ProviderPills({
             target="_blank"
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
+            onClick={(event) =>
+              openInDrawer(event, () =>
+                onPreview({ url: provider.url, title: provider.label }),
+              )
+            }
             data-cy={`provider-link-${provider.id}`}
             className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-l-4xl pl-3 outline-none"
           >
@@ -180,9 +212,11 @@ function ProviderPills({
 function ProviderGrid({
   optionSearches,
   list,
+  onPreview,
 }: {
   optionSearches: OptionSearch[];
   list: ProviderList;
+  onPreview: Preview;
 }) {
   const t = useTranslations("search");
   const rangeLabel = useRangeLabel();
@@ -271,6 +305,14 @@ function ProviderGrid({
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
                         className="hover:bg-input/60 focus-visible:ring-ring/50 inline-flex h-7 items-center gap-1 rounded-4xl px-2.5 font-medium outline-none focus-visible:ring-[3px]"
+                        onClick={(event) =>
+                          openInDrawer(event, () =>
+                            onPreview({
+                              url,
+                              title: `${provider.label} · ${label}`,
+                            }),
+                          )
+                        }
                         data-cy="provider-option-link"
                         data-provider={provider.id}
                         data-index={index}
@@ -304,9 +346,11 @@ function ProviderGrid({
 function ProviderTabs({
   optionSearches,
   list,
+  onPreview,
 }: {
   optionSearches: OptionSearch[];
   list: ProviderList;
+  onPreview: Preview;
 }) {
   const t = useTranslations("search");
   const rangeLabel = useRangeLabel();
@@ -339,7 +383,11 @@ function ProviderTabs({
           ))}
         </TabsList>
       </Tabs>
-      <ProviderPills providers={list.buildFor(selected.search)} list={list} />
+      <ProviderPills
+        providers={list.buildFor(selected.search)}
+        list={list}
+        onPreview={onPreview}
+      />
     </div>
   );
 }

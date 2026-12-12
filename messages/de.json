@@ -546,6 +546,13 @@
       "cheapestNight": "Günstigster Preis pro Nacht",
       "cheapestTotal": "Günstigster Gesamtpreis"
     },
+    "drawer": {
+      "toolbar": "Anbieterseite",
+      "reload": "Neu laden",
+      "openInNewTab": "In neuem Tab öffnen",
+      "close": "Schließen",
+      "blockedHint": "Manche Seiten lassen sich hier nicht anzeigen. Bleibt die Seite leer, öffne sie in einem neuen Tab."
+    },
     "providers": {
       "empty": "Keine Anbieter in deiner Liste. Füge die entfernten unten wieder hinzu.",
       "favourite": "{provider} zu Favoriten hinzufügen",

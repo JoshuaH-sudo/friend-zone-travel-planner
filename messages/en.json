@@ -546,6 +546,13 @@
       "cheapestNight": "Cheapest per night",
       "cheapestTotal": "Cheapest total"
     },
+    "drawer": {
+      "toolbar": "Provider page",
+      "reload": "Reload",
+      "openInNewTab": "Open in new tab",
+      "close": "Close",
+      "blockedHint": "Some sites don't allow being shown here. If the page stays blank, open it in a new tab."
+    },
     "providers": {
       "empty": "No providers in your list. Add the removed ones back below.",
       "favourite": "Add {provider} to favourites",
