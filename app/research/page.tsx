@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function SearchPage() {
+export default async function ResearchPage() {
   const t = await getTranslations("search");
 
   return (
@@ -82,7 +82,7 @@ export default async function SearchPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <AccommodationSearchForm />
+              <AccommodationSearchForm createBoard />
             </CardContent>
           </Card>
         </div>

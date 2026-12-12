@@ -1,8 +1,11 @@
 import { MyDatabase, RXDB_DEXIE_DB_PREFIX, RXDB_DEXIE_DOCS_STORE } from "@/lib/rxdb-database";
 import { downloadOrShareFile } from "@/lib/file-download";
+import { ensureTripBoards } from "@/lib/boards";
 import {
   AccommodationDocument,
+  BoardDocument,
   ExpenseDocument,
+  SavedItemDocument,
   StopDocument,
   TransportDocument,
   TripDocument,
@@ -14,6 +17,8 @@ import {
   accommodationSchema,
   transportSchema,
   expenseSchema,
+  savedItemSchema,
+  boardSchema,
   userSettingsSchema,
 } from "@/lib/rxdb-schema";
 
@@ -74,6 +79,9 @@ export type AppDataExport = {
     accommodations: AccommodationDocument[];
     transports: TransportDocument[];
     expenses: ExpenseDocument[];
+    savedItems: SavedItemDocument[];
+    /** Added with boards; exports made before have none. */
+    boards: BoardDocument[];
     settings: UserSettingsDocument[];
   };
 };
@@ -82,15 +90,25 @@ export async function exportAppData(
   db: MyDatabase,
   preferences: AppDataExport["preferences"],
 ) {
-  const [trips, stops, accommodations, transports, expenses, settings] =
-    await Promise.all([
-      db.trips.find().exec(),
-      db.stops.find().exec(),
-      db.accommodations.find().exec(),
-      db.transports.find().exec(),
-      db.expenses.find().exec(),
-      db.settings.find().exec(),
-    ]);
+  const [
+    trips,
+    stops,
+    accommodations,
+    transports,
+    expenses,
+    savedItems,
+    boards,
+    settings,
+  ] = await Promise.all([
+    db.trips.find().exec(),
+    db.stops.find().exec(),
+    db.accommodations.find().exec(),
+    db.transports.find().exec(),
+    db.expenses.find().exec(),
+    db.savedItems.find().exec(),
+    db.boards.find().exec(),
+    db.settings.find().exec(),
+  ]);
 
   const payload: AppDataExport = {
     version: APP_DATA_EXPORT_VERSION,
@@ -102,6 +120,8 @@ export async function exportAppData(
       accommodations: accommodations.map((doc) => doc.toJSON()),
       transports: transports.map((doc) => doc.toJSON()),
       expenses: expenses.map((doc) => doc.toJSON()),
+      savedItems: savedItems.map((doc) => doc.toJSON()),
+      boards: boards.map((doc) => doc.toJSON() as BoardDocument),
       settings: settings.map((doc) => doc.toJSON()),
     },
   };
@@ -130,6 +150,8 @@ export async function exportRawDatabaseBackup(): Promise<void> {
     { name: "accommodations", schema: accommodationSchema },
     { name: "transports", schema: transportSchema },
     { name: "expenses", schema: expenseSchema },
+    { name: "savedItems", schema: savedItemSchema },
+    { name: "boards", schema: boardSchema },
     { name: "settings", schema: userSettingsSchema },
   ] as const;
 
@@ -278,6 +300,17 @@ export async function importAppData(db: MyDatabase, content: string) {
       dataValue.expenses === undefined
         ? []
         : readArray<ExpenseDocument>(dataValue.expenses, "data.expenses"),
+    savedItems:
+      dataValue.savedItems === undefined
+        ? []
+        : readArray<SavedItemDocument>(
+            dataValue.savedItems,
+            "data.savedItems",
+          ),
+    boards:
+      dataValue.boards === undefined
+        ? []
+        : readArray<BoardDocument>(dataValue.boards, "data.boards"),
     settings: readArray<UserSettingsDocument>(dataValue.settings, "data.settings"),
   };
 
@@ -291,6 +324,8 @@ export async function importAppData(db: MyDatabase, content: string) {
     previousAccommodations,
     previousTransports,
     previousExpenses,
+    previousSavedItems,
+    previousBoards,
     previousSettings,
   ] = await Promise.all([
     db.trips.find().exec(),
@@ -298,6 +333,8 @@ export async function importAppData(db: MyDatabase, content: string) {
     db.accommodations.find().exec(),
     db.transports.find().exec(),
     db.expenses.find().exec(),
+    db.savedItems.find().exec(),
+    db.boards.find().exec(),
     db.settings.find().exec(),
   ]);
 
@@ -307,6 +344,8 @@ export async function importAppData(db: MyDatabase, content: string) {
     accommodations: previousAccommodations.map((doc) => doc.toJSON()),
     transports: previousTransports.map((doc) => doc.toJSON()),
     expenses: previousExpenses.map((doc) => doc.toJSON()),
+    savedItems: previousSavedItems.map((doc) => doc.toJSON()),
+    boards: previousBoards.map((doc) => doc.toJSON() as BoardDocument),
     settings: previousSettings.map((doc) => doc.toJSON()),
   };
 
@@ -318,6 +357,8 @@ export async function importAppData(db: MyDatabase, content: string) {
     await upsertAllCollections(db, previous);
     throw error;
   }
+  // Exports made before boards: give their trips' items a board now.
+  await ensureTripBoards(db);
 
   const preferencesValue = parsed.preferences;
   const themeValue =
@@ -343,6 +384,8 @@ export async function resetAppData(db: MyDatabase) {
 async function clearAllCollections(db: MyDatabase) {
   await db.transports.find().remove();
   await db.expenses.find().remove();
+  await db.savedItems.find().remove();
+  await db.boards.find().remove();
   await db.accommodations.find().remove();
   await db.stops.find().remove();
   await db.trips.find().remove();
@@ -367,6 +410,12 @@ async function upsertAllCollections(
   }
   if (data.expenses.length > 0) {
     await db.expenses.bulkUpsert(data.expenses);
+  }
+  if (data.boards.length > 0) {
+    await db.boards.bulkUpsert(data.boards);
+  }
+  if (data.savedItems.length > 0) {
+    await db.savedItems.bulkUpsert(data.savedItems);
   }
   if (data.settings.length > 0) {
     await db.settings.bulkUpsert(data.settings);

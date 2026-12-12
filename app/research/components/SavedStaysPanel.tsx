@@ -11,6 +11,7 @@ import { differenceInCalendarDays } from "date-fns";
 import {
   CalendarDays,
   ExternalLink,
+  MapPin,
   Pencil,
   Trash2,
   Trophy,
@@ -46,24 +47,29 @@ import {
 
 const GROUP_KEY = "fzt-saved-stays-group";
 
-type GroupBy = "platform" | "dates";
+type GroupBy = "platform" | "dates" | "destination";
 
-/** Platform or dates grouping for the saved list, kept in localStorage. */
-function useGroupBy() {
-  const [groupBy, setGroupBy] = useState<GroupBy>("platform");
+/** Platform, dates or destination grouping for the saved list, kept in localStorage. */
+function useGroupBy(key: string, initial: GroupBy) {
+  const [groupBy, setGroupBy] = useState<GroupBy>(initial);
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(GROUP_KEY) === "dates") {
-        setGroupBy("dates");
+      const stored = window.localStorage.getItem(key);
+      if (
+        stored === "platform" ||
+        stored === "dates" ||
+        stored === "destination"
+      ) {
+        setGroupBy(stored);
       }
     } catch {
       // Unavailable storage: keep the default.
     }
-  }, []);
+  }, [key]);
   const choose = (value: GroupBy) => {
     setGroupBy(value);
     try {
-      window.localStorage.setItem(GROUP_KEY, value);
+      window.localStorage.setItem(key, value);
     } catch {
       // Unavailable storage: the choice lasts for this visit.
     }
@@ -189,12 +195,56 @@ function StayDatesText({
   );
 }
 
-/** Paste accommodation links and keep them, grouped by platform. */
+/** Where a saved stays list reads and writes its stays. */
+export type SavedStaysSource = {
+  stays: SavedStay[];
+  /** Add a link with the search's dates. */
+  add: (
+    input: string,
+    dates?: Pick<SavedStay, "checkIn" | "checkOut">,
+  ) => "added" | "invalid" | "duplicate";
+  edit: (id: string, details: StayDetails) => void;
+  remove: (id: string) => void;
+  /**
+   * Destinations the stays can be grouped by, in order, e.g. a board's
+   * places. Offers "Group by destination" when given.
+   */
+  destinations?: { key: string; name: string }[];
+  /** The destination key of a stay, from `destinations`. */
+  destinationOf?: (stay: SavedStay) => string;
+};
+
+/**
+ * Paste accommodation links and keep them, grouped by platform. Kept on
+ * this device for /research.
+ */
 export function SavedStaysPanel() {
+  return <SavedStaysList source={useSavedStays()} />;
+}
+
+/** The saved stays panel over any source, e.g. a board place's items. */
+export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
-  const { stays, add, edit, remove } = useSavedStays();
+  const { stays, add, edit, remove, destinations, destinationOf } = source;
   const { dates, validOptions } = useSearchDates();
-  const [groupBy, setGroupBy] = useGroupBy();
+  const byDestination = Boolean(destinations && destinationOf);
+  // Boards group by destination unless changed; kept apart from /research.
+  const [chosenGroupBy, setGroupBy] = useGroupBy(
+    byDestination ? `${GROUP_KEY}:board` : GROUP_KEY,
+    byDestination ? "destination" : "platform",
+  );
+  const groupOptions: GroupBy[] = byDestination
+    ? ["destination", "platform", "dates"]
+    : ["platform", "dates"];
+  const groupBy = groupOptions.includes(chosenGroupBy)
+    ? chosenGroupBy
+    : "platform";
+  // Outside the destination grouping, each link names its destination.
+  const destinationName =
+    destinations && destinationOf && groupBy !== "destination"
+      ? (stay: SavedStay) =>
+          destinations.find((d) => d.key === destinationOf(stay))?.name
+      : undefined;
   const locale = useLocale();
 
   /** "10 – 14 Mar · 4 nights", "From 1 Apr 2027", or "No dates". */
@@ -288,7 +338,7 @@ export function SavedStaysPanel() {
           >
             <span className="text-muted-foreground">{t("groupBy")}</span>
             <div className="bg-muted inline-flex rounded-full p-0.5">
-              {(["platform", "dates"] as const).map((value) => (
+              {groupOptions.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -303,12 +353,38 @@ export function SavedStaysPanel() {
                   )}
                   data-cy={`saved-stays-group-by-${value}`}
                 >
-                  {t(value === "dates" ? "groupByDates" : "groupByPlatform")}
+                  {t(
+                    value === "dates"
+                      ? "groupByDates"
+                      : value === "destination"
+                        ? "groupByDestination"
+                        : "groupByPlatform",
+                  )}
                 </button>
               ))}
             </div>
           </div>
-          {groupBy === "platform"
+          {groupBy === "destination" && destinations && destinationOf
+            ? destinations
+                .map((destination) => ({
+                  ...destination,
+                  stays: stays.filter(
+                    (stay) => destinationOf(stay) === destination.key,
+                  ),
+                }))
+                .filter((group) => group.stays.length > 0)
+                .map((group) => (
+                  <StayGroupSection
+                    key={group.key}
+                    id={`stay-group-destination-${group.key}`}
+                    name={group.name}
+                    stays={group.stays}
+                    data={{ "data-destination": group.name }}
+                    onEdit={edit}
+                    onRemove={remove}
+                  />
+                ))
+            : groupBy === "platform"
             ? groupByPlatform(stays).map((group) => (
                 <StayGroupSection
                   key={group.platform}
@@ -316,6 +392,7 @@ export function SavedStaysPanel() {
                   name={group.platform}
                   stays={group.stays}
                   data={{ "data-platform": group.platform }}
+                  destinationName={destinationName}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -327,6 +404,7 @@ export function SavedStaysPanel() {
                   name={datesGroupName(group)}
                   stays={group.stays}
                   data={{ "data-dates": group.key }}
+                  destinationName={destinationName}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -343,6 +421,7 @@ function StayGroupSection({
   name,
   stays,
   data,
+  destinationName,
   onEdit,
   onRemove,
 }: {
@@ -350,6 +429,8 @@ function StayGroupSection({
   name: string;
   stays: StayGroup["stays"];
   data: Record<`data-${string}`, string>;
+  /** The destination to show beside each link, if any. */
+  destinationName?: (stay: SavedStay) => string | undefined;
   onEdit: (id: string, details: StayDetails) => void;
   onRemove: (id: string) => void;
 }) {
@@ -370,6 +451,7 @@ function StayGroupSection({
           <StayRow
             key={stay.id}
             stay={stay}
+            destination={destinationName?.(stay)}
             onEdit={(details) => onEdit(stay.id, details)}
             onRemove={() => onRemove(stay.id)}
           />
@@ -513,10 +595,13 @@ const emptyDraft: Draft = {
 
 function StayRow({
   stay,
+  destination,
   onEdit,
   onRemove,
 }: {
   stay: SavedStay;
+  /** Where the link is saved to, e.g. a board's place. */
+  destination?: string;
   onEdit: (details: StayDetails) => void;
   onRemove: () => void;
 }) {
@@ -570,14 +655,41 @@ function StayRow({
             className="text-primary inline-flex max-w-full items-center gap-1 font-medium underline-offset-2 hover:underline"
             data-cy="saved-stay-name"
           >
-            <span className="truncate">{stay.name ?? shortUrl(stay.url)}</span>
+            <span className="truncate">
+              {stay.name?.trim() || shortUrl(stay.url)}
+            </span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{t("opensInNewTab")}</span>
           </a>
+          {stay.name?.trim() && (
+            // A named link still shows where it goes.
+            <p
+              className="text-muted-foreground truncate text-xs"
+              title={stay.url}
+              data-cy="saved-stay-url"
+            >
+              {shortUrl(stay.url)}
+            </p>
+          )}
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
               <StayPrice stay={stay} />
-              <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+              {destination ? (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {destination && (
+                    <span
+                      className="bg-muted text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+                      data-cy="saved-stay-destination"
+                    >
+                      <MapPin className="size-3 shrink-0" aria-hidden />
+                      <span className="truncate">{destination}</span>
+                    </span>
+                  )}
+                  <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                </div>
+              ) : (
+                <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+              )}
               {stay.notes && (
                 <p
                   className="text-muted-foreground whitespace-pre-line"

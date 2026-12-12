@@ -18,7 +18,11 @@ const PopoverContent = React.forwardRef<
   }
 >(({ className, sideOffset = 8, align = "center", children, ...props }, ref) => (
   <PopoverPrimitive.Portal>
-    <PopoverPrimitive.Positioner sideOffset={sideOffset} align={align}>
+    <PopoverPrimitive.Positioner
+      sideOffset={sideOffset}
+      align={align}
+      className="z-50"
+    >
       <PopoverPrimitive.Popup
         ref={ref}
         className={cn(

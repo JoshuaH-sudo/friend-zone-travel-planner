@@ -8,7 +8,6 @@ import { SettingsProvider } from "@/lib/SettingsProvider";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ImportListener } from "@/components/ImportListener";
 import { NativeThemeSync } from "@/components/NativeThemeSync";
-import { Toaster } from "sonner";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -99,7 +98,6 @@ export default async function RootLayout({
               <SettingsProvider>
                 <ImportListener />
                 <AppLayout>{children}</AppLayout>
-                <Toaster richColors />
               </SettingsProvider>
             </DatabaseProvider>
           </ThemeProvider>

@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { nanoid } from "nanoid";
 import { parseStayUrl } from "@/lib/saved-stays/extract-url";
 import { platformOf } from "@/lib/saved-stays/platform";
+import { nightsOf, priceBreakdown } from "@/lib/saved-items/price";
 
-export { parseStayUrl };
+export { parseStayUrl, nightsOf, priceBreakdown };
 
 const STORAGE_KEY = "fzt-saved-stays";
 
@@ -56,6 +57,28 @@ const date = (value: unknown) =>
     ? value
     : undefined;
 
+/**
+ * Details from the edit form as they are kept: blank text and bad numbers
+ * or dates left out, and no currency or basis without a price.
+ */
+export function cleanStayDetails(details: StayDetails): StayDetails {
+  const price = amount(details.price);
+  return {
+    name: text(details.name),
+    price,
+    currency: price !== undefined ? text(details.currency) : undefined,
+    priceBasis:
+      price !== undefined
+        ? details.priceBasis === "total"
+          ? "total"
+          : "night"
+        : undefined,
+    checkIn: date(details.checkIn),
+    checkOut: date(details.checkOut),
+    notes: text(details.notes),
+  };
+}
+
 const SYMBOLS: Record<string, string> = { "€": "EUR", $: "USD", "£": "GBP" };
 
 /**
@@ -84,7 +107,8 @@ function legacyPrice(value: unknown): Pick<
     : { leftover: raw };
 }
 
-function load(): SavedStay[] {
+/** The saved stays as last stored. */
+export function loadSavedStays(): SavedStay[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
@@ -144,7 +168,7 @@ export function useSavedStays() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setStays(load());
+    setStays(loadSavedStays());
     setLoaded(true);
   }, []);
 
@@ -185,21 +209,7 @@ export function useSavedStays() {
   );
 
   const edit = useCallback((id: string, details: StayDetails) => {
-    const price = amount(details.price);
-    const cleaned: StayDetails = {
-      name: text(details.name),
-      price,
-      currency: price !== undefined ? text(details.currency) : undefined,
-      priceBasis:
-        price !== undefined
-          ? details.priceBasis === "total"
-            ? "total"
-            : "night"
-          : undefined,
-      checkIn: date(details.checkIn),
-      checkOut: date(details.checkOut),
-      notes: text(details.notes),
-    };
+    const cleaned = cleanStayDetails(details);
     setStays((current) =>
       current.map((stay) => (stay.id === id ? { ...stay, ...cleaned } : stay)),
     );
@@ -210,31 +220,6 @@ export function useSavedStays() {
   }, []);
 
   return { stays, add, edit, remove };
-}
-
-/** Nights between check-in and check-out, or undefined without both. */
-export function nightsOf(stay: Pick<SavedStay, "checkIn" | "checkOut">) {
-  if (!stay.checkIn || !stay.checkOut) return undefined;
-  const [a, b] = [stay.checkIn, stay.checkOut].map((d) => {
-    const [y, m, day] = d.split("-").map(Number);
-    return Date.UTC(y, m - 1, day);
-  });
-  const nights = Math.round((b - a) / 86_400_000);
-  return nights > 0 ? nights : undefined;
-}
-
-/**
- * The price per night and in total, in the price's own currency. The one
- * not entered is worked out from the number of nights, when known.
- */
-export function priceBreakdown(
-  stay: Pick<SavedStay, "price" | "priceBasis" | "checkIn" | "checkOut">,
-): { perNight?: number; total?: number } {
-  if (stay.price === undefined) return {};
-  const nights = nightsOf(stay);
-  return stay.priceBasis === "total"
-    ? { total: stay.price, perNight: nights && stay.price / nights }
-    : { perNight: stay.price, total: nights && stay.price * nights };
 }
 
 /** A candidate date range to compare stays by. */

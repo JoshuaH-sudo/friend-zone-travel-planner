@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { useTripData } from "@/components/hooks/useTripData";
@@ -20,6 +20,8 @@ import { OverviewTab } from "./components/tabs/OverviewTab";
 import { ItineraryTab } from "./components/tabs/ItineraryTab";
 import { MapTab } from "./components/tabs/MapTab";
 import { BudgetTab } from "./components/tabs/BudgetTab";
+import { ResearchTab } from "./components/research/ResearchTab";
+import { useSavedItems } from "./components/research/useSavedItems";
 import { TripStats } from "./components/trip-header/TripStats";
 import { copyShareLink, exportTripJson } from "@/lib/share";
 import { exportTripToIcal } from "@/lib/ical-export";
@@ -64,7 +66,8 @@ import posthog from "posthog-js";
 import { shiftDateTimeByDays } from "./components/utils/tripDateUtils";
 import { BannerColorPicker } from "@/components/BannerColorPicker";
 
-type TabId = "overview" | "itinerary" | "map" | "budget";
+const TAB_IDS = ["overview", "research", "itinerary", "map", "budget"] as const;
+type TabId = (typeof TAB_IDS)[number];
 
 export default function TripPage() {
   const params = useParams();
@@ -75,7 +78,13 @@ export default function TripPage() {
   const { timezone, defaultCurrency } = useSettings();
   const { rates } = useExchangeRates();
   const tripId = params.tripId as string;
-  const [tab, setTab] = useState<TabId>("overview");
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<TabId>(() => {
+    const requested = searchParams.get("tab");
+    return TAB_IDS.includes(requested as TabId)
+      ? (requested as TabId)
+      : "overview";
+  });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const {
     trip,
@@ -85,6 +94,7 @@ export default function TripPage() {
     expenses,
     loading,
   } = useTripData(tripId, { database: db });
+  const savedItems = useSavedItems(db, tripId);
 
   useEffect(() => {
     if (!loading && trip) {
@@ -423,6 +433,7 @@ export default function TripPage() {
                     <Button
                       variant="secondary"
                       size="icon"
+                      data-cy="trip-actions-trigger"
                       className="bg-background/15 hover:bg-background/25 text-primary-foreground border-0"
                     >
                       <MoreHorizontal className="h-4 w-4" />
@@ -475,8 +486,19 @@ export default function TripPage() {
 
       <div className="container py-8">
         <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="mb-6 grid w-full grid-cols-4 sm:inline-grid sm:w-auto">
+          <TabsList className="mb-6 flex w-full justify-start overflow-x-auto *:min-w-fit sm:inline-flex sm:w-auto">
             <TabsTrigger value="overview">{t("tabOverview")}</TabsTrigger>
+            <TabsTrigger value="research" data-cy="research-tab-trigger">
+              {t("tabResearch")}
+              {savedItems.length > 0 && (
+                <span
+                  className="bg-muted text-muted-foreground rounded-full px-1.5 text-xs tabular-nums"
+                  data-cy="research-tab-count"
+                >
+                  {savedItems.length}
+                </span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="itinerary">{t("tabItinerary")}</TabsTrigger>
             <TabsTrigger value="map">{t("tabMap")}</TabsTrigger>
             <TabsTrigger value="budget">{t("tabBudget")}</TabsTrigger>
@@ -491,6 +513,15 @@ export default function TripPage() {
               onAddStop={addStop}
               onAddAccommodation={onAddAccommodation}
               onAddTransport={onAddTransport}
+            />
+          </TabsContent>
+          <TabsContent value="research">
+            <ResearchTab
+              tripId={tripId}
+              items={savedItems}
+              stops={stops}
+              accommodationsByStop={accommodationsByStop}
+              transportsByStop={transportsByStop}
             />
           </TabsContent>
           <TabsContent value="itinerary">
@@ -546,6 +577,7 @@ export default function TripPage() {
                   trip_id: trip.id,
                   stop_count: stops.length,
                 });
+                await db.savedItems.find({ selector: { tripId } }).remove();
                 await trip.remove();
                 router.push("/");
               }}

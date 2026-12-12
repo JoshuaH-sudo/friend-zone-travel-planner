@@ -1,4 +1,4 @@
-// E2E tests for the standalone /search page: accommodation form validation
+// E2E tests for the standalone /research page: accommodation form validation
 // and prefilled provider links (Booking.com, Airbnb).
 
 /** Bring the month holding `iso` into view on the open range calendar. */
@@ -47,7 +47,7 @@ describe("Search page", () => {
     // Mobile renders native date inputs, which Cypress can type into.
     if (viewport === "mobile") cy.viewport(375, 900);
     else cy.viewport(1280, 900);
-    cy.visit("/search", {
+    cy.visit("/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -79,6 +79,10 @@ describe("Search page", () => {
       .invoke("attr", "href")
       .then((href) => new URL(href as string));
 
+  /** Links need a destination; most tests only care about the rest. */
+  const typeDestination = () =>
+    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+
   const fillLisbonSearch = () => {
     cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
     pickDates(searchDates, checkIn, checkOut);
@@ -86,24 +90,31 @@ describe("Search page", () => {
     cy.get("[data-cy=search-child-age-input-0]").type("7");
   };
 
-  it("loads with no trips, shows default values and links straight away", () => {
+  it("loads with no trips, shows default values and links once there is a destination", () => {
     visitSearch();
-    cy.get("[data-cy=search-destination-input]").should("have.value", "");
+    cy.get("[data-cy=search-destination-input]")
+      .should("have.value", "")
+      .and("have.attr", "aria-required", "true");
+    cy.get("label[for=search-destination]").should("contain", "*");
     cy.get(searchDates).should("contain.text", "Check-in – check-out");
     cy.get(searchDates).should("not.have.attr", "data-from");
     cy.get("[data-cy=search-adults-input]").should("have.value", "2");
     cy.get("[data-cy=search-children-input]").should("have.value", "0");
     cy.get("[data-cy=search-rooms-input]").should("have.value", "1");
     cy.get("[data-cy=search-submit-button]").should("not.exist");
+    cy.get("[data-cy^=provider-link-]").should("not.exist");
+    cy.get("[data-cy=provider-links-need-destination]").should("be.visible");
+    typeDestination();
+    cy.get("[data-cy=provider-links-need-destination]").should("not.exist");
     cy.get("[data-cy=provider-link-booking]").should(
       "have.attr",
       "href",
-      "https://www.booking.com/searchresults.html?group_adults=2&group_children=0&no_rooms=1",
+      "https://www.booking.com/searchresults.html?ss=Lisbon&group_adults=2&group_children=0&no_rooms=1",
     );
     cy.get("[data-cy=provider-link-airbnb]").should(
       "have.attr",
       "href",
-      "https://www.airbnb.com/s/homes?adults=2&children=0",
+      "https://www.airbnb.com/s/homes?query=Lisbon&adults=2&children=0",
     );
   });
 
@@ -115,22 +126,17 @@ describe("Search page", () => {
     cy.get("[data-cy^=search-child-age-input-]").should("have.length", 1);
   });
 
-  it("flags a blank destination and leaves it out of the links", () => {
+  it("flags a blank destination and shows no links without one", () => {
     visitSearch();
     cy.get("[data-cy=search-destination-input]").type("   ");
     cy.get("[data-cy=search-destination-error]").should("be.visible");
-    linkUrl("booking")
-      .its("searchParams")
-      .invoke("has", "ss")
-      .should("eq", false);
-    linkUrl("airbnb")
-      .its("searchParams")
-      .invoke("has", "query")
-      .should("eq", false);
+    cy.get("[data-cy^=provider-link-]").should("not.exist");
+    cy.get("[data-cy=provider-links-need-destination]").should("be.visible");
   });
 
   it("starts a new range when a day before check-in is clicked", () => {
     visitSearch();
+    typeDestination();
     cy.get(searchDates).click();
     showDay(checkIn);
     cy.get(`[data-day="${checkIn}"]:not([data-outside]) button`).click();
@@ -187,6 +193,7 @@ describe("Search page", () => {
 
   it("clears both dates at once", () => {
     visitSearch();
+    typeDestination();
     pickDates(searchDates, checkIn, checkOut);
     cy.get(searchDates).click();
     cy.get("[data-cy=search-dates-input-clear]").click();
@@ -199,6 +206,7 @@ describe("Search page", () => {
 
   it("flags a missing child age and leaves children out of the links", () => {
     visitSearch();
+    typeDestination();
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-error-0]").should("be.visible");
     linkUrl("booking")
@@ -263,6 +271,7 @@ describe("Search page", () => {
 
   it("shows all 7 provider links, each opening safely in a new tab", () => {
     visitSearch();
+    typeDestination();
     cy.get("[data-cy^=provider-link-]")
       .should("have.length", 7)
       .each(($a) => {
@@ -275,6 +284,7 @@ describe("Search page", () => {
 
   it("adds the price range to the Airbnb, Booking.com, Expedia, Vrbo and Trip.com links only", () => {
     visitSearch();
+    typeDestination();
     // Default range: no price filter anywhere.
     cy.get("[data-cy=search-price-value]").should("have.text", "$0 – $500+");
     cy.get("[data-cy^=provider-link-]").each(($a) => {
@@ -418,8 +428,8 @@ describe("Search page", () => {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
     });
-    cy.get("[data-cy=nav-search-link]").click();
-    cy.location("pathname").should("eq", "/search");
+    cy.get("[data-cy=nav-research-link]").click();
+    cy.location("pathname").should("eq", "/research");
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
   });
 
@@ -431,6 +441,7 @@ describe("Search page", () => {
 
   it("moves favourite providers to the top, and keeps them after a reload", () => {
     visitSearch();
+    typeDestination();
     cy.get("[data-cy=provider-favourite-google]").click();
     cy.get("[data-cy=provider-favourite-vrbo]").click();
     listedIds().should("deep.equal", [
@@ -448,6 +459,7 @@ describe("Search page", () => {
       "true",
     );
     cy.reload();
+    typeDestination();
     listedIds().its(0).should("equal", "vrbo");
     cy.get("[data-cy=provider-favourite-vrbo]").click();
     listedIds().its(0).should("equal", "google");
@@ -456,12 +468,14 @@ describe("Search page", () => {
 
   it("removes default providers and adds them back", () => {
     visitSearch();
+    typeDestination();
     cy.get("[data-cy=providers-restore]").should("not.exist");
     cy.get("[data-cy=provider-remove-booking]").click();
     cy.get("[data-cy=provider-remove-airbnb]").click();
     cy.get("[data-cy^=provider-link-]").should("have.length", 5);
     cy.get("[data-cy=provider-link-booking]").should("not.exist");
     cy.reload();
+    typeDestination();
     cy.get("[data-cy^=provider-link-]").should("have.length", 5);
     cy.get("[data-cy=providers-restore]").should("contain.text", "(2)").click();
     cy.get("[data-cy^=provider-link-]").should("have.length", 7);
@@ -530,6 +544,7 @@ describe("Search page", () => {
 
     it("flags dates that are already an option", () => {
       visitSearch();
+      typeDestination();
       pickDates(searchDates, checkIn, checkOut);
       addDates();
       pickDates(searchDates, checkIn, checkOut);
@@ -588,6 +603,7 @@ describe("Search page", () => {
 
     it("shows one tab per option on narrow screens", () => {
       visitSearch();
+      typeDestination();
       cy.viewport(390, 900);
       pickDates(searchDates, checkIn, checkOut);
       addDates();
@@ -629,7 +645,7 @@ describe("Saved stays", () => {
     // Mobile renders native date and currency inputs Cypress can fill in.
     if (viewport === "mobile") cy.viewport(375, 900);
     else cy.viewport(1280, 900);
-    cy.visit("/search", {
+    cy.visit("/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },

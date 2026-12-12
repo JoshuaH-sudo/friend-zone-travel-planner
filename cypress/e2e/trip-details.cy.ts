@@ -9,7 +9,7 @@ describe("Trip details page", () => {
       body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
     }).as("exchangeRates");
 
-    cy.visit("/", {
+    cy.visit("/trips", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },

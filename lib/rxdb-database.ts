@@ -9,6 +9,8 @@ import {
   accommodationSchema,
   transportSchema,
   expenseSchema,
+  savedItemSchema,
+  boardSchema,
   userSettingsSchema,
   TripCollection,
   StopCollection,
@@ -16,6 +18,8 @@ import {
   AccommodationCollection,
   TransportCollection,
   ExpenseCollection,
+  SavedItemCollection,
+  BoardCollection,
   UserSettingsCollection,
 } from "./rxdb-schema";
 import { RxDBDevModePlugin } from "rxdb/plugins/dev-mode";
@@ -33,6 +37,8 @@ export type DatabaseCollections = {
   accommodations: AccommodationCollection;
   transports: TransportCollection;
   expenses: ExpenseCollection;
+  savedItems: SavedItemCollection;
+  boards: BoardCollection;
   settings: UserSettingsCollection;
 };
 
@@ -163,6 +169,16 @@ async function createDatabase(): Promise<MyDatabase> {
     expenses: {
       schema: expenseSchema,
     },
+    savedItems: {
+      schema: savedItemSchema,
+      migrationStrategies: {
+        // v0 → v1: tripId becomes optional; boardId and placeId are new.
+        1: (oldDoc) => oldDoc,
+      },
+    },
+    boards: {
+      schema: boardSchema,
+    },
     settings: {
       schema: userSettingsSchema,
       migrationStrategies: {
@@ -173,6 +189,8 @@ async function createDatabase(): Promise<MyDatabase> {
           analyticsConsent: false,
           cookiesConsent: false,
         }),
+        // v3 → v4: boardsBackfilled is new; unset means "not yet".
+        4: (oldDoc) => oldDoc,
       },
     },
   });
@@ -233,6 +251,8 @@ export async function deleteDatabaseData(): Promise<void> {
     `${RXDB_DEXIE_DB_PREFIX}${accommodationSchema.version}--accommodations`,
     `${RXDB_DEXIE_DB_PREFIX}${transportSchema.version}--transports`,
     `${RXDB_DEXIE_DB_PREFIX}${expenseSchema.version}--expenses`,
+    `${RXDB_DEXIE_DB_PREFIX}${savedItemSchema.version}--savedItems`,
+    `${RXDB_DEXIE_DB_PREFIX}${boardSchema.version}--boards`,
     `${RXDB_DEXIE_DB_PREFIX}${userSettingsSchema.version}--settings`,
   ]);
 

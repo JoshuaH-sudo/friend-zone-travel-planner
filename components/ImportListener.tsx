@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { importSharedTrip } from "@/lib/share";
+import { decodeShareLink, importShared } from "@/lib/share";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
@@ -27,11 +27,20 @@ export function ImportListener() {
     return null;
   }
 
+  let isBoard = false;
+  try {
+    isBoard = decodeShareLink(pendingImport).kind === "board";
+  } catch {
+    // An invalid link fails on import and says so there.
+  }
+
   return (
-    <div className="bg-card border-border fixed right-4 bottom-4 left-4 z-50 rounded-2xl border p-4 shadow-lg md:left-auto md:w-[420px]">
-      <p className="text-sm font-medium">{t("title")}</p>
+    <div className="bg-card border-border fixed right-4 bottom-24 left-4 z-50 lg:bottom-4 rounded-2xl border p-4 shadow-lg md:left-auto md:w-[420px]">
+      <p className="text-sm font-medium" data-cy="import-title">
+        {isBoard ? t("boardTitle") : t("title")}
+      </p>
       <p className="text-muted-foreground mt-1 text-sm">
-        {t("description")}
+        {isBoard ? t("boardDescription") : t("description")}
       </p>
       <div className="mt-3 flex justify-end gap-2">
         <Button
@@ -46,14 +55,17 @@ export function ImportListener() {
         </Button>
         <Button
           disabled={isImporting}
+          data-cy="import-confirm"
           onClick={async () => {
             if (!pendingImport) return;
             setIsImporting(true);
             try {
-              const newTripId = await importSharedTrip(db, pendingImport);
-              toast.success(t("success"));
+              const imported = await importShared(db, pendingImport);
+              toast.success(
+                imported.kind === "board" ? t("boardSuccess") : t("success"),
+              );
               setPendingImport(null);
-              router.replace(`/trip/${newTripId}`);
+              router.replace(`/${imported.kind}/${imported.id}`);
             } catch (error) {
               console.error(error);
               toast.error(t("error"));

@@ -24,6 +24,7 @@ import {
   exportRawDatabaseBackup,
 } from "@/lib/app-data-transfer";
 import { USER_SETTINGS_ID } from "@/lib/rxdb-schema";
+import { ensureTripBoards } from "@/lib/boards";
 import { getDatabase, deleteDatabaseData, MyDatabase } from "./rxdb-database";
 
 export const DatabaseContext = createContext<MyDatabase | null>(null);
@@ -58,6 +59,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       try {
         const db = await getDatabase();
         await ensureDefaultSettings(db);
+        await ensureTripBoards(db);
         setDatabase(db);
         setIsReady(true);
         console.log("RxDB initialized and ready");

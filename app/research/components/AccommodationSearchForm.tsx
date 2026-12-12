@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,12 +21,13 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useSearchDates } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
+import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 
 // Currency comes from Settings and dates from the date options, not from
 // the form.
-type AccommodationSearchValues = Omit<
+export type AccommodationSearchValues = Omit<
   AccommodationSearchInput,
   "currency" | "checkIn" | "checkOut"
 >;
@@ -46,7 +47,28 @@ function childCount(value: number): number {
   return Math.min(Math.max(value, 0), MAX_CHILDREN);
 }
 
-export function AccommodationSearchForm() {
+/** What a custom destination input gets from the form. */
+export type DestinationFieldProps = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  invalid: boolean;
+  placeholder: string;
+};
+
+export function AccommodationSearchForm({
+  initialValues,
+  createBoard = false,
+  renderDestination,
+}: {
+  /** Replace the destination text input, e.g. with a board's places. */
+  renderDestination?: (field: DestinationFieldProps) => ReactNode;
+  /** Starting values, e.g. a board's place and travellers. */
+  initialValues?: Partial<AccommodationSearchValues>;
+  /** Offer to start a board from this search. */
+  createBoard?: boolean;
+} = {}) {
   const t = useTranslations("search");
   const locale = useLocale();
   const { defaultCurrency } = useSettings();
@@ -78,7 +100,7 @@ export function AccommodationSearchForm() {
     formState: { errors },
   } = useForm<AccommodationSearchValues>({
     resolver: zodResolver(schema),
-    defaultValues,
+    defaultValues: { ...defaultValues, ...initialValues },
     // No submit step: check fields as they change.
     mode: "onChange",
   });
@@ -163,15 +185,42 @@ export function AccommodationSearchForm() {
         data-cy="accommodation-search-form"
       >
         <div className="space-y-2">
-          <Label htmlFor="search-destination">{t("destination")}</Label>
-          <Input
-            id="search-destination"
-            autoComplete="off"
-            placeholder={t("destinationPlaceholder")}
-            aria-invalid={errors.destination ? true : undefined}
-            data-cy="search-destination-input"
-            {...register("destination")}
-          />
+          <Label htmlFor="search-destination">
+            {t("destination")}
+            <span className="text-destructive" aria-hidden>
+              *
+            </span>
+            <span className="sr-only">({t("required")})</span>
+          </Label>
+          {renderDestination ? (
+            <Controller
+              control={control}
+              name="destination"
+              render={({ field }) => (
+                <>
+                  {renderDestination({
+                    id: "search-destination",
+                    value: field.value ?? "",
+                    onChange: field.onChange,
+                    onBlur: field.onBlur,
+                    invalid: !!errors.destination,
+                    placeholder: t("destinationPlaceholder"),
+                  })}
+                </>
+              )}
+            />
+          ) : (
+            <Input
+              id="search-destination"
+              autoComplete="off"
+              required
+              aria-required
+              placeholder={t("destinationPlaceholder")}
+              aria-invalid={errors.destination ? true : undefined}
+              data-cy="search-destination-input"
+              {...register("destination")}
+            />
+          )}
           <FieldError
             data-cy="search-destination-error"
             errors={[errors.destination]}
@@ -274,7 +323,28 @@ export function AccommodationSearchForm() {
         </div>
       </form>
 
-      <ProviderLinks search={search} optionSearches={optionSearches} />
+      {values.destination?.trim() ? (
+        <ProviderLinks search={search} optionSearches={optionSearches} />
+      ) : (
+        <p
+          className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
+          data-cy="provider-links-need-destination"
+        >
+          {t("needDestination")}
+        </p>
+      )}
+
+      {createBoard && (
+        <CreateBoardFromSearch
+          destination={values.destination ?? ""}
+          travellers={
+            Number.isInteger(values.adults) && values.adults >= 1
+              ? values.adults + (Number.isInteger(values.children) ? values.children : 0)
+              : undefined
+          }
+          nights={validOptions.find((o) => o.id === active.id)?.nights}
+        />
+      )}
     </div>
   );
 }
