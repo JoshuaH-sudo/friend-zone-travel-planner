@@ -147,7 +147,9 @@ export function DestinationCombobox({
                   onMouseEnter={() => setHighlighted(index)}
                   className={cn(
                     "flex cursor-default items-center gap-2 rounded-xl px-3 py-2 text-sm",
-                    index === active && "bg-accent text-accent-foreground",
+                    // Muted, not the accent: the add option's text is the
+                    // primary colour, which clashes with the accent.
+                    index === active && "bg-muted",
                     option.kind === "create" && "text-primary font-medium",
                   )}
                   data-cy={

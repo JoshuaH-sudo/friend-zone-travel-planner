@@ -49,22 +49,26 @@ const GROUP_KEY = "fzt-saved-stays-group";
 type GroupBy = "platform" | "dates" | "destination";
 
 /** Platform, dates or destination grouping for the saved list, kept in localStorage. */
-function useGroupBy() {
-  const [groupBy, setGroupBy] = useState<GroupBy>("platform");
+function useGroupBy(key: string, initial: GroupBy) {
+  const [groupBy, setGroupBy] = useState<GroupBy>(initial);
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(GROUP_KEY);
-      if (stored === "dates" || stored === "destination") {
+      const stored = window.localStorage.getItem(key);
+      if (
+        stored === "platform" ||
+        stored === "dates" ||
+        stored === "destination"
+      ) {
         setGroupBy(stored);
       }
     } catch {
       // Unavailable storage: keep the default.
     }
-  }, []);
+  }, [key]);
   const choose = (value: GroupBy) => {
     setGroupBy(value);
     try {
-      window.localStorage.setItem(GROUP_KEY, value);
+      window.localStorage.setItem(key, value);
     } catch {
       // Unavailable storage: the choice lasts for this visit.
     }
@@ -222,8 +226,12 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
   const { stays, add, edit, remove, destinations, destinationOf } = source;
   const { dates, validOptions } = useSearchDates();
-  const [chosenGroupBy, setGroupBy] = useGroupBy();
   const byDestination = Boolean(destinations && destinationOf);
+  // Boards group by destination unless changed; kept apart from /research.
+  const [chosenGroupBy, setGroupBy] = useGroupBy(
+    byDestination ? `${GROUP_KEY}:board` : GROUP_KEY,
+    byDestination ? "destination" : "platform",
+  );
   const groupOptions: GroupBy[] = byDestination
     ? ["destination", "platform", "dates"]
     : ["platform", "dates"];

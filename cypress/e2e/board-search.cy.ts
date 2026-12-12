@@ -85,7 +85,7 @@ describe("Research in a board", () => {
       .find("[data-cy=saved-stay-name]")
       .should("have.attr", "href", "https://www.booking.com/hotel/pt/ribeira.html");
 
-    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get("[data-cy=saved-stays-group-by-destination]").should("have.attr", "aria-checked", "true");
     cy.get("[data-cy=saved-stay-group-name]").should("have.length", 2);
     cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]").should("contain", "Alfama loft");
     cy.get("[data-cy=saved-stay-group][data-destination=Porto]").should("contain", "Ribeira flat");
