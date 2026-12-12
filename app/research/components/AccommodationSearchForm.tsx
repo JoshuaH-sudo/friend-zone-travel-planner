@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,10 +47,23 @@ function childCount(value: number): number {
   return Math.min(Math.max(value, 0), MAX_CHILDREN);
 }
 
+/** What a custom destination input gets from the form. */
+export type DestinationFieldProps = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  invalid: boolean;
+  placeholder: string;
+};
+
 export function AccommodationSearchForm({
   initialValues,
   createBoard = false,
+  renderDestination,
 }: {
+  /** Replace the destination text input, e.g. with a board's places. */
+  renderDestination?: (field: DestinationFieldProps) => ReactNode;
   /** Starting values, e.g. a board's place and travellers. */
   initialValues?: Partial<AccommodationSearchValues>;
   /** Offer to start a board from this search. */
@@ -179,16 +192,35 @@ export function AccommodationSearchForm({
             </span>
             <span className="sr-only">({t("required")})</span>
           </Label>
-          <Input
-            id="search-destination"
-            autoComplete="off"
-            required
-            aria-required
-            placeholder={t("destinationPlaceholder")}
-            aria-invalid={errors.destination ? true : undefined}
-            data-cy="search-destination-input"
-            {...register("destination")}
-          />
+          {renderDestination ? (
+            <Controller
+              control={control}
+              name="destination"
+              render={({ field }) => (
+                <>
+                  {renderDestination({
+                    id: "search-destination",
+                    value: field.value ?? "",
+                    onChange: field.onChange,
+                    onBlur: field.onBlur,
+                    invalid: !!errors.destination,
+                    placeholder: t("destinationPlaceholder"),
+                  })}
+                </>
+              )}
+            />
+          ) : (
+            <Input
+              id="search-destination"
+              autoComplete="off"
+              required
+              aria-required
+              placeholder={t("destinationPlaceholder")}
+              aria-invalid={errors.destination ? true : undefined}
+              data-cy="search-destination-input"
+              {...register("destination")}
+            />
+          )}
           <FieldError
             data-cy="search-destination-error"
             errors={[errors.destination]}

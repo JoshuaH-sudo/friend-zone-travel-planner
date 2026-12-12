@@ -6,10 +6,18 @@ import { toast } from "sonner";
 import posthog from "posthog-js";
 import { BedDouble, Bookmark } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { patchSavedItem, savedItemFromText } from "@/lib/boards";
-import type { BoardDocument, SavedItemDocument } from "@/lib/rxdb-schema";
+import {
+  newPlace,
+  patchBoard,
+  patchSavedItem,
+  savedItemFromText,
+} from "@/lib/boards";
+import {
+  BOARD_MAX_PLACES,
+  type BoardDocument,
+  type SavedItemDocument,
+} from "@/lib/rxdb-schema";
 import { AccommodationSearchForm } from "@/app/research/components/AccommodationSearchForm";
 import {
   SavedStaysList,
@@ -20,6 +28,7 @@ import {
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
+import { DestinationCombobox } from "./DestinationCombobox";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
@@ -43,7 +52,7 @@ function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
   };
 }
 
-/** The links saved to one place of a board, newest first, as a source. */
+/** The board's links, newest first, saved to `placeId` when added. */
 function useBoardStays(
   board: BoardDocument,
   items: SavedItemDocument[],
@@ -51,27 +60,46 @@ function useBoardStays(
   placeName: string | undefined,
 ): SavedStaysSource {
   const t = useTranslations("boards.search");
+  const tb = useTranslations("boards");
   const db = useDatabase();
 
-  const stays = useMemo(() => {
+  const { stays, placeOf } = useMemo(() => {
     const known = new Set(board.places.map((p) => p.id));
-    return items
+    const placeOf = new Map<string, string>();
+    const stays = items
       .filter((item): item is SavedItemDocument & { url: string } =>
-        Boolean(item.url) &&
-        (placeId
-          ? item.placeId === placeId
-          : !item.placeId || !known.has(item.placeId)),
+        Boolean(item.url),
       )
       .sort((a, b) => b.createdAt - a.createdAt)
-      .map(stayOf);
-  }, [items, board.places, placeId]);
+      .map((item) => {
+        placeOf.set(
+          item.id,
+          item.placeId && known.has(item.placeId) ? item.placeId : "",
+        );
+        return stayOf(item);
+      });
+    return { stays, placeOf };
+  }, [items, board.places]);
 
   return {
     stays,
+    destinations: [
+      ...board.places.map((p) => ({ key: p.id, name: p.name })),
+      { key: "", name: tb("noPlace") },
+    ],
+    destinationOf: (stay) => placeOf.get(stay.id) ?? "",
     add: (input, dates = {}) => {
       const url = parseStayUrl(input);
       if (!url) return "invalid";
-      if (stays.some((stay) => stay.url === url)) return "duplicate";
+      // A link is kept once per place.
+      if (
+        stays.some(
+          (stay) =>
+            stay.url === url && (placeOf.get(stay.id) ?? "") === (placeId ?? ""),
+        )
+      ) {
+        return "duplicate";
+      }
       const item = savedItemFromText(url, { board, placeId });
       if (dates.checkIn && dates.checkOut) {
         item.startDate = dates.checkIn;
@@ -115,28 +143,50 @@ function useBoardStays(
   };
 }
 
+/** The board place named `name`, ignoring case and spaces around it. */
+function placeNamed(board: BoardDocument, name: string) {
+  const wanted = name.trim().toLowerCase();
+  return wanted
+    ? board.places.find((p) => p.name.trim().toLowerCase() === wanted)
+    : undefined;
+}
+
 /**
- * The /research page inside a board: the same saved links and search, one
- * place at a time, with the board's travellers as guests and dates kept per
- * board. Saved links are the place's items.
+ * The /research page inside a board: the same saved links and search, with
+ * the board's travellers as guests and dates kept per board. The
+ * destination is one of the board's places, or a new one added from the
+ * search; links are saved to it.
  */
 export function BoardSearch({
   board,
   items,
 }: {
   board: BoardDocument;
-  /** All of the board's items; the chosen place's links are listed. */
+  /** All of the board's items, grouped by place in the saved list. */
   items: SavedItemDocument[];
 }) {
   const t = useTranslations("boards.search");
   const ts = useTranslations("search");
+  const db = useDatabase();
   const places = board.places;
-  const [chosen, setChosen] = useState<string>();
-  const placeId = places.some((p) => p.id === chosen)
-    ? chosen
-    : (board.leadingPlaceId ?? places[0]?.id);
-  const place = places.find((p) => p.id === placeId);
+  const leading =
+    places.find((p) => p.id === board.leadingPlaceId) ?? places[0];
+  const [destination, setDestination] = useState(leading?.name ?? "");
+  const place = placeNamed(board, destination);
   const source = useBoardStays(board, items, place?.id, place?.name);
+
+  const createPlace = (name: string) => {
+    if (placeNamed(board, name) || places.length >= BOARD_MAX_PLACES) return;
+    patchBoard(db, board.id, { places: [...places, newPlace(name)] })
+      .then(() => {
+        posthog.capture("board_place_added", { from_search: true });
+        toast.success(t("placeAdded", { name: name.trim() }));
+      })
+      .catch((error) => {
+        console.error(error);
+        toast.error(t("saveError"));
+      });
+  };
 
   return (
     <SearchDatesProvider storageKey={`fzt-search-dates:${board.id}`}>
@@ -176,32 +226,27 @@ export function BoardSearch({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {places.length > 0 && (
-              <div className="space-y-2">
-                <Label htmlFor="board-search-place">{t("place")}</Label>
-                <select
-                  id="board-search-place"
-                  value={placeId}
-                  onChange={(e) => setChosen(e.target.value)}
-                  className="border-input bg-background h-9 w-full rounded-lg border px-3 text-sm"
-                  data-cy="board-search-place"
-                >
-                  {places.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
             <AccommodationSearchForm
-              key={placeId ?? "none"}
               initialValues={{
-                destination: place?.name ?? "",
+                destination: leading?.name ?? "",
                 ...(board.travellers
                   ? { adults: Math.min(board.travellers, 30) }
                   : {}),
               }}
+              renderDestination={(field) => (
+                <DestinationCombobox
+                  field={{
+                    ...field,
+                    onChange: (value) => {
+                      field.onChange(value);
+                      setDestination(value);
+                    },
+                  }}
+                  places={places.map((p) => p.name)}
+                  canCreate={places.length < BOARD_MAX_PLACES}
+                  onCreate={createPlace}
+                />
+              )}
             />
           </CardContent>
         </Card>

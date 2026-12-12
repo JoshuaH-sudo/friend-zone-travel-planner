@@ -533,6 +533,7 @@
       "groupBy": "Gruppieren nach",
       "groupByPlatform": "Plattform",
       "groupByDates": "Reisedaten",
+      "groupByDestination": "Reiseziel",
       "noDates": "Ohne Reisedaten",
       "compareTitle": "Reisedaten vergleichen",
       "savedCount": "{count} gespeichert",
@@ -824,14 +825,16 @@
     "viewLabel": "Ansicht",
     "views": {
       "research": "Recherche",
-      "columns": "Spalten",
+      "columns": "Orte",
       "compare": "Vergleich"
     },
     "columnsHint": "Nach Ort gruppiert",
     "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
     "pastePlaceholder": "Link oder Notiz in dieses Board einfügen",
     "search": {
-      "place": "Suchen in",
+      "addToPlaces": "„{name}“ zu den Orten hinzufügen",
+      "placeAdded": "{name} zu den Orten hinzugefügt",
+      "noPlaces": "Noch keine Orte: Gib ein Reiseziel ein, um eines hinzuzufügen",
       "savedTo": "In {place} gespeichert",
       "saved": "Auf dem Board gespeichert",
       "savedTitlePlace": "In {place} gespeichert",

@@ -59,7 +59,17 @@ describe("Research in a board", () => {
       clipboardData: { getData: () => url },
     });
 
-  it("shows the saved links beside the search, like /research, for the chosen place", () => {
+  /** Pick one of the board's places in the destination dropdown. */
+  const chooseDestination = (name: string) => {
+    cy.get("[data-cy=search-destination-input]").clear().type(name);
+    cy.contains("[data-cy=destination-option]", name).click();
+    cy.get("[data-cy=destination-options]").should("not.exist");
+  };
+
+  const stayCard = (name: string) =>
+    cy.contains("[data-cy=saved-stay-card]", name);
+
+  it("shows the board's saved links beside the search → groups them by destination", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();
     cy.get("[data-cy=board-search-saved]").then(($left) => {
@@ -70,35 +80,38 @@ describe("Research in a board", () => {
       });
     });
     cy.get("[data-cy=board-search-saved]").should("contain", "Saved to Porto");
-    cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
-    cy.get("[data-cy=saved-stay-name]")
-      .should("contain", "Ribeira flat")
-      .and("have.attr", "href", "https://www.booking.com/hotel/pt/ribeira.html");
-
-    cy.get("[data-cy=board-search-place]").select("Lisbon");
-    cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
-    cy.get("[data-cy=saved-stay-name]").should("contain", "Alfama loft");
-
-    pasteLink("https://www.airbnb.com/rooms/42");
     cy.get("[data-cy=saved-stay-card]").should("have.length", 2);
+    stayCard("Ribeira flat")
+      .find("[data-cy=saved-stay-name]")
+      .should("have.attr", "href", "https://www.booking.com/hotel/pt/ribeira.html");
+
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get("[data-cy=saved-stay-group-name]").should("have.length", 2);
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]").should("contain", "Alfama loft");
+    cy.get("[data-cy=saved-stay-group][data-destination=Porto]").should("contain", "Ribeira flat");
+
+    chooseDestination("Lisbon");
+    pasteLink("https://www.airbnb.com/rooms/42");
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon] [data-cy=saved-stay-card]")
+      .should("have.length", 2);
     pasteLink("https://www.airbnb.com/rooms/42");
     cy.get("[data-cy=saved-stay-error]").should("be.visible");
-    cy.get("[data-cy=saved-stay-card]").should("have.length", 2);
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 3);
   });
 
   it("edits and removes a saved link → the board item changes too", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();
-    cy.get("[data-cy=saved-stay-edit]").click();
+    stayCard("Ribeira flat").find("[data-cy=saved-stay-edit]").click();
     cy.get("[data-cy=saved-stay-edit-name]").clear().type("Ribeira riverside flat");
     cy.get("[data-cy=saved-stay-edit-price]").clear().type("95");
     cy.get("[data-cy=saved-stay-save]").click();
-    cy.get("[data-cy=saved-stay-name]").should("contain", "Ribeira riverside flat");
+    stayCard("Ribeira riverside flat").should("exist");
     cy.get("[data-cy=board-view-columns]").click();
     column("Porto").should("contain", "Ribeira riverside flat");
     cy.get("[data-cy=board-view-research]").click();
-    cy.get("[data-cy=saved-stay-remove]").click();
-    cy.get("[data-cy=saved-stays-empty]").should("be.visible");
+    stayCard("Ribeira riverside flat").find("[data-cy=saved-stay-remove]").click();
+    cy.get("[data-cy=saved-stay-card]").should("have.length", 1);
     cy.get("[data-cy=board-view-columns]").click();
     column("Porto").find("[data-cy=board-item]").should("have.length", 0);
   });
@@ -106,14 +119,20 @@ describe("Research in a board", () => {
   it("prefills the leading place and the travellers → changes with the place", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();
-    cy.get("[data-cy=board-search-place] option:selected").should("have.text", "Porto");
     cy.get("[data-cy=search-destination-input]").should("have.value", "Porto");
     cy.get("[data-cy=search-adults-input]").should("have.value", "4");
     cy.get("[data-cy=provider-link-booking]")
       .invoke("attr", "href")
       .should("contain", "Porto");
-    cy.get("[data-cy=board-search-place]").select("Lisbon");
+    // The destination is a searchable dropdown of the board's places.
+    cy.get("[data-cy=search-destination-input]").clear().type("lis");
+    cy.get("[data-cy=destination-option]").should("have.length", 1);
+    cy.get("[data-cy=destination-create]").should("exist");
+    cy.get("[data-cy=search-destination-input]").type("bon");
+    cy.get("[data-cy=destination-create]").should("not.exist");
+    cy.get("[data-cy=search-destination-input]").type("{enter}");
     cy.get("[data-cy=search-destination-input]").should("have.value", "Lisbon");
+    cy.get("[data-cy=board-search-saved]").should("contain", "Saved to Lisbon");
     // The board's own paste bar gives way to the saved links input.
     cy.get("[data-cy=research-paste]").should("not.exist");
     cy.get("[data-cy=saved-stay-input]").should("have.length", 1);
@@ -132,7 +151,7 @@ describe("Research in a board", () => {
     cy.get("[data-cy=search-dates-input]")
       .should("have.attr", "data-from", checkIn)
       .and("have.attr", "data-to", checkOut);
-    cy.get("[data-cy=board-search-place]").select("Lisbon");
+    chooseDestination("Lisbon");
     cy.get("[data-cy=board-search-saved]").should("contain", "Lisbon");
     pasteLink("https://www.airbnb.com/rooms/42");
     cy.contains("Saved to Lisbon").should("be.visible");
@@ -145,6 +164,25 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-item-form-dates]")
       .should("have.attr", "data-from", checkIn)
       .and("have.attr", "data-to", checkOut);
+  });
+
+  it("adds a new destination to the places → saves links to it", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-destination-input]").clear().type("Madrid");
+    cy.get("[data-cy=destination-option]").should("not.exist");
+    cy.get("[data-cy=destination-create]").should("contain", "Add “Madrid” to places").click();
+    cy.contains("Added Madrid to places").should("be.visible");
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Madrid");
+    cy.get("[data-cy=provider-link-booking]")
+      .invoke("attr", "href")
+      .should("contain", "Madrid");
+    cy.get("[data-cy=board-search-saved]").should("contain", "Saved to Madrid");
+    pasteLink("https://www.airbnb.com/rooms/77");
+    cy.contains("Saved to Madrid").should("be.visible");
+
+    cy.get("[data-cy=board-view-columns]").click();
+    column("Madrid").find("[data-cy=board-item]").should("have.length", 1);
   });
 
   it("keeps the /research dates apart from a board's", () => {

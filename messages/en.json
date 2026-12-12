@@ -533,6 +533,7 @@
       "groupBy": "Group by",
       "groupByPlatform": "Platform",
       "groupByDates": "Dates",
+      "groupByDestination": "Destination",
       "noDates": "No dates",
       "compareTitle": "Compare dates",
       "savedCount": "{count, plural, one {# saved} other {# saved}}",
@@ -824,14 +825,16 @@
     "viewLabel": "View",
     "views": {
       "research": "Research",
-      "columns": "Columns",
+      "columns": "Places",
       "compare": "Compare"
     },
     "columnsHint": "Grouped by place",
     "noPlacesHint": "Add places to compare them",
     "pastePlaceholder": "Paste a link or note into this board",
     "search": {
-      "place": "Search in",
+      "addToPlaces": "Add “{name}” to places",
+      "placeAdded": "Added {name} to places",
+      "noPlaces": "No places yet: type a destination to add one",
       "savedTo": "Saved to {place}",
       "saved": "Saved to the board",
       "savedTitlePlace": "Saved to {place}",

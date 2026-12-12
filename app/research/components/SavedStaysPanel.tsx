@@ -46,15 +46,16 @@ import {
 
 const GROUP_KEY = "fzt-saved-stays-group";
 
-type GroupBy = "platform" | "dates";
+type GroupBy = "platform" | "dates" | "destination";
 
-/** Platform or dates grouping for the saved list, kept in localStorage. */
+/** Platform, dates or destination grouping for the saved list, kept in localStorage. */
 function useGroupBy() {
   const [groupBy, setGroupBy] = useState<GroupBy>("platform");
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(GROUP_KEY) === "dates") {
-        setGroupBy("dates");
+      const stored = window.localStorage.getItem(GROUP_KEY);
+      if (stored === "dates" || stored === "destination") {
+        setGroupBy(stored);
       }
     } catch {
       // Unavailable storage: keep the default.
@@ -199,6 +200,13 @@ export type SavedStaysSource = {
   ) => "added" | "invalid" | "duplicate";
   edit: (id: string, details: StayDetails) => void;
   remove: (id: string) => void;
+  /**
+   * Destinations the stays can be grouped by, in order, e.g. a board's
+   * places. Offers "Group by destination" when given.
+   */
+  destinations?: { key: string; name: string }[];
+  /** The destination key of a stay, from `destinations`. */
+  destinationOf?: (stay: SavedStay) => string;
 };
 
 /**
@@ -212,9 +220,16 @@ export function SavedStaysPanel() {
 /** The saved stays panel over any source, e.g. a board place's items. */
 export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
-  const { stays, add, edit, remove } = source;
+  const { stays, add, edit, remove, destinations, destinationOf } = source;
   const { dates, validOptions } = useSearchDates();
-  const [groupBy, setGroupBy] = useGroupBy();
+  const [chosenGroupBy, setGroupBy] = useGroupBy();
+  const byDestination = Boolean(destinations && destinationOf);
+  const groupOptions: GroupBy[] = byDestination
+    ? ["destination", "platform", "dates"]
+    : ["platform", "dates"];
+  const groupBy = groupOptions.includes(chosenGroupBy)
+    ? chosenGroupBy
+    : "platform";
   const locale = useLocale();
 
   /** "10 – 14 Mar · 4 nights", "From 1 Apr 2027", or "No dates". */
@@ -308,7 +323,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
           >
             <span className="text-muted-foreground">{t("groupBy")}</span>
             <div className="bg-muted inline-flex rounded-full p-0.5">
-              {(["platform", "dates"] as const).map((value) => (
+              {groupOptions.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -323,12 +338,38 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   )}
                   data-cy={`saved-stays-group-by-${value}`}
                 >
-                  {t(value === "dates" ? "groupByDates" : "groupByPlatform")}
+                  {t(
+                    value === "dates"
+                      ? "groupByDates"
+                      : value === "destination"
+                        ? "groupByDestination"
+                        : "groupByPlatform",
+                  )}
                 </button>
               ))}
             </div>
           </div>
-          {groupBy === "platform"
+          {groupBy === "destination" && destinations && destinationOf
+            ? destinations
+                .map((destination) => ({
+                  ...destination,
+                  stays: stays.filter(
+                    (stay) => destinationOf(stay) === destination.key,
+                  ),
+                }))
+                .filter((group) => group.stays.length > 0)
+                .map((group) => (
+                  <StayGroupSection
+                    key={group.key}
+                    id={`stay-group-destination-${group.key}`}
+                    name={group.name}
+                    stays={group.stays}
+                    data={{ "data-destination": group.name }}
+                    onEdit={edit}
+                    onRemove={remove}
+                  />
+                ))
+            : groupBy === "platform"
             ? groupByPlatform(stays).map((group) => (
                 <StayGroupSection
                   key={group.platform}
