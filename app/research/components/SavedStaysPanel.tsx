@@ -11,6 +11,7 @@ import { differenceInCalendarDays } from "date-fns";
 import {
   CalendarDays,
   ExternalLink,
+  MapPin,
   Pencil,
   Trash2,
   Trophy,
@@ -238,6 +239,12 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const groupBy = groupOptions.includes(chosenGroupBy)
     ? chosenGroupBy
     : "platform";
+  // Outside the destination grouping, each link names its destination.
+  const destinationName =
+    destinations && destinationOf && groupBy !== "destination"
+      ? (stay: SavedStay) =>
+          destinations.find((d) => d.key === destinationOf(stay))?.name
+      : undefined;
   const locale = useLocale();
 
   /** "10 – 14 Mar · 4 nights", "From 1 Apr 2027", or "No dates". */
@@ -385,6 +392,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   name={group.platform}
                   stays={group.stays}
                   data={{ "data-platform": group.platform }}
+                  destinationName={destinationName}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -396,6 +404,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   name={datesGroupName(group)}
                   stays={group.stays}
                   data={{ "data-dates": group.key }}
+                  destinationName={destinationName}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -412,6 +421,7 @@ function StayGroupSection({
   name,
   stays,
   data,
+  destinationName,
   onEdit,
   onRemove,
 }: {
@@ -419,6 +429,8 @@ function StayGroupSection({
   name: string;
   stays: StayGroup["stays"];
   data: Record<`data-${string}`, string>;
+  /** The destination to show beside each link, if any. */
+  destinationName?: (stay: SavedStay) => string | undefined;
   onEdit: (id: string, details: StayDetails) => void;
   onRemove: (id: string) => void;
 }) {
@@ -439,6 +451,7 @@ function StayGroupSection({
           <StayRow
             key={stay.id}
             stay={stay}
+            destination={destinationName?.(stay)}
             onEdit={(details) => onEdit(stay.id, details)}
             onRemove={() => onRemove(stay.id)}
           />
@@ -582,10 +595,13 @@ const emptyDraft: Draft = {
 
 function StayRow({
   stay,
+  destination,
   onEdit,
   onRemove,
 }: {
   stay: SavedStay;
+  /** Where the link is saved to, e.g. a board's place. */
+  destination?: string;
   onEdit: (details: StayDetails) => void;
   onRemove: () => void;
 }) {
@@ -631,18 +647,29 @@ function StayRow({
     <li className="p-3" data-cy="saved-stay-card">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <a
-            href={stay.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            referrerPolicy="no-referrer"
-            className="text-primary inline-flex max-w-full items-center gap-1 font-medium underline-offset-2 hover:underline"
-            data-cy="saved-stay-name"
-          >
-            <span className="truncate">{stay.name ?? shortUrl(stay.url)}</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="sr-only">{t("opensInNewTab")}</span>
-          </a>
+          <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
+            <a
+              href={stay.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+              className="text-primary inline-flex max-w-full min-w-0 items-center gap-1 font-medium underline-offset-2 hover:underline"
+              data-cy="saved-stay-name"
+            >
+              <span className="truncate">{stay.name ?? shortUrl(stay.url)}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="sr-only">{t("opensInNewTab")}</span>
+            </a>
+            {destination && (
+              <span
+                className="bg-muted text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+                data-cy="saved-stay-destination"
+              >
+                <MapPin className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">{destination}</span>
+              </span>
+            )}
+          </div>
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
               <StayPrice stay={stay} />

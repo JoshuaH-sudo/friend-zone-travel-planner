@@ -89,6 +89,12 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-stay-group-name]").should("have.length", 2);
     cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]").should("contain", "Alfama loft");
     cy.get("[data-cy=saved-stay-group][data-destination=Porto]").should("contain", "Ribeira flat");
+    cy.get("[data-cy=saved-stay-destination]").should("not.exist");
+    // Grouped another way, each link names its destination.
+    cy.get("[data-cy=saved-stays-group-by-platform]").click();
+    stayCard("Alfama loft").find("[data-cy=saved-stay-destination]").should("have.text", "Lisbon");
+    stayCard("Ribeira flat").find("[data-cy=saved-stay-destination]").should("have.text", "Porto");
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
 
     chooseDestination("Lisbon");
     pasteLink("https://www.airbnb.com/rooms/42");
