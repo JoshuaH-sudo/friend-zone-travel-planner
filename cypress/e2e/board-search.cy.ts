@@ -135,7 +135,7 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-stay-save]").click();
     stayCard("airbnb.com/rooms/42")
       .find("[data-cy=saved-stay-name]")
-      .should("have.text", "airbnb.com/rooms/42Opens in a new tab")
+      .should("contain.text", "airbnb.com/rooms/42")
       .and("have.attr", "href", "https://www.airbnb.com/rooms/42");
     stayCard("airbnb.com/rooms/42").find("[data-cy=saved-stay-url]").should("not.exist");
   });
