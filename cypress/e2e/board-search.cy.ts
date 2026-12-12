@@ -122,6 +122,24 @@ describe("Research in a board", () => {
     column("Porto").find("[data-cy=board-item]").should("have.length", 0);
   });
 
+  it("keeps showing the link after a price is added → named links show their URL too", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    stayCard("Ribeira flat")
+      .find("[data-cy=saved-stay-url]")
+      .should("have.text", "booking.com/hotel/pt/ribeira.html");
+
+    pasteLink("https://www.airbnb.com/rooms/42");
+    stayCard("airbnb.com/rooms/42").find("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-price]").clear().type("80");
+    cy.get("[data-cy=saved-stay-save]").click();
+    stayCard("airbnb.com/rooms/42")
+      .find("[data-cy=saved-stay-name]")
+      .should("have.text", "airbnb.com/rooms/42Opens in a new tab")
+      .and("have.attr", "href", "https://www.airbnb.com/rooms/42");
+    stayCard("airbnb.com/rooms/42").find("[data-cy=saved-stay-url]").should("not.exist");
+  });
+
   it("prefills the leading place and the travellers → changes with the place", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();

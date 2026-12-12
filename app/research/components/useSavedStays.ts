@@ -57,6 +57,28 @@ const date = (value: unknown) =>
     ? value
     : undefined;
 
+/**
+ * Details from the edit form as they are kept: blank text and bad numbers
+ * or dates left out, and no currency or basis without a price.
+ */
+export function cleanStayDetails(details: StayDetails): StayDetails {
+  const price = amount(details.price);
+  return {
+    name: text(details.name),
+    price,
+    currency: price !== undefined ? text(details.currency) : undefined,
+    priceBasis:
+      price !== undefined
+        ? details.priceBasis === "total"
+          ? "total"
+          : "night"
+        : undefined,
+    checkIn: date(details.checkIn),
+    checkOut: date(details.checkOut),
+    notes: text(details.notes),
+  };
+}
+
 const SYMBOLS: Record<string, string> = { "€": "EUR", $: "USD", "£": "GBP" };
 
 /**
@@ -187,21 +209,7 @@ export function useSavedStays() {
   );
 
   const edit = useCallback((id: string, details: StayDetails) => {
-    const price = amount(details.price);
-    const cleaned: StayDetails = {
-      name: text(details.name),
-      price,
-      currency: price !== undefined ? text(details.currency) : undefined,
-      priceBasis:
-        price !== undefined
-          ? details.priceBasis === "total"
-            ? "total"
-            : "night"
-          : undefined,
-      checkIn: date(details.checkIn),
-      checkOut: date(details.checkOut),
-      notes: text(details.notes),
-    };
+    const cleaned = cleanStayDetails(details);
     setStays((current) =>
       current.map((stay) => (stay.id === id ? { ...stay, ...cleaned } : stay)),
     );

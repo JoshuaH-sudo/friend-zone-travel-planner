@@ -42,7 +42,9 @@
     "newBoard": "Neues Board",
     "noBoards": "Noch keine Boards",
     "mainNav": "Hauptnavigation",
-    "research": "Recherche"
+    "research": "Recherche",
+    "collapseSidebar": "Seitenleiste einklappen",
+    "expandSidebar": "Seitenleiste ausklappen"
   },
   "home": {
     "newTripName": "Neue Reise",

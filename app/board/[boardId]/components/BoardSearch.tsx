@@ -25,6 +25,7 @@ import {
 } from "@/app/research/components/SavedStaysPanel";
 import { SearchDatesProvider } from "@/app/research/components/SearchDatesContext";
 import {
+  cleanStayDetails,
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
@@ -123,7 +124,9 @@ function useBoardStays(
         });
       return "added";
     },
-    edit: (id, details) => {
+    edit: (id, edited) => {
+      // Blank fields are removed, not saved as "" (a blank name hid the link).
+      const details = cleanStayDetails(edited);
       void patchSavedItem(db, id, {
         name: details.name,
         price: details.price,

@@ -647,33 +647,49 @@ function StayRow({
     <li className="p-3" data-cy="saved-stay-card">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-            <a
-              href={stay.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              referrerPolicy="no-referrer"
-              className="text-primary inline-flex max-w-full min-w-0 items-center gap-1 font-medium underline-offset-2 hover:underline"
-              data-cy="saved-stay-name"
+          <a
+            href={stay.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+            className="text-primary inline-flex max-w-full items-center gap-1 font-medium underline-offset-2 hover:underline"
+            data-cy="saved-stay-name"
+          >
+            <span className="truncate">
+              {stay.name?.trim() || shortUrl(stay.url)}
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="sr-only">{t("opensInNewTab")}</span>
+          </a>
+          {stay.name?.trim() && (
+            // A named link still shows where it goes.
+            <p
+              className="text-muted-foreground truncate text-xs"
+              title={stay.url}
+              data-cy="saved-stay-url"
             >
-              <span className="truncate">{stay.name ?? shortUrl(stay.url)}</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span className="sr-only">{t("opensInNewTab")}</span>
-            </a>
-            {destination && (
-              <span
-                className="bg-muted text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-                data-cy="saved-stay-destination"
-              >
-                <MapPin className="size-3 shrink-0" aria-hidden />
-                <span className="truncate">{destination}</span>
-              </span>
-            )}
-          </div>
+              {shortUrl(stay.url)}
+            </p>
+          )}
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
               <StayPrice stay={stay} />
-              <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+              {destination ? (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {destination && (
+                    <span
+                      className="bg-muted text-muted-foreground inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+                      data-cy="saved-stay-destination"
+                    >
+                      <MapPin className="size-3 shrink-0" aria-hidden />
+                      <span className="truncate">{destination}</span>
+                    </span>
+                  )}
+                  <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                </div>
+              ) : (
+                <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+              )}
               {stay.notes && (
                 <p
                   className="text-muted-foreground whitespace-pre-line"

@@ -42,7 +42,9 @@
     "newBoard": "New board",
     "noBoards": "No boards yet",
     "mainNav": "Main",
-    "research": "Research"
+    "research": "Research",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar"
   },
   "home": {
     "newTripName": "New Trip",
