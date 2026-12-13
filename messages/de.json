@@ -471,8 +471,8 @@
   },
   "search": {
     "eyebrow": "Recherche",
-    "title": "Finde eine Unterkunft",
-    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten.",
+    "title": "Finde Unterkünfte und Flüge",
+    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungs- und Flugseiten.",
     "accommodationTitle": "Unterkunft",
     "destination": "Reiseziel",
     "destinationPlaceholder": "z. B. Lissabon, Portugal",
@@ -573,7 +573,45 @@
       "copyStaysHint": "Sie werden auf das Board kopiert; deine gespeicherten Unterkünfte hier bleiben unverändert."
     },
     "required": "Pflichtfeld",
-    "needDestination": "Gib ein Reiseziel ein, um vorausgefüllte Suchen zu öffnen."
+    "needDestination": "Gib ein Reiseziel ein, um vorausgefüllte Suchen zu öffnen.",
+    "searchTitle": "Unterkünfte und Flüge suchen",
+    "tabs": {
+      "label": "Suchen nach",
+      "stays": "Unterkünfte",
+      "flights": "Flüge"
+    },
+    "flights": {
+      "origin": "Von",
+      "originPlaceholder": "z. B. London",
+      "destination": "Nach",
+      "code": "Flughafencode",
+      "originCodeLabel": "Flughafencode für {place}",
+      "destinationCodeLabel": "Flughafencode für {place}",
+      "codePlaceholder": "LHR",
+      "codeHint": "Optional: Dreibuchstabige Flughafen- oder Städtecodes (wie LON oder LIS) öffnen auch Skyscanner, Kayak und Momondo.",
+      "tripType": "Reise",
+      "return": "Hin und zurück",
+      "oneWay": "Nur Hinflug",
+      "dates": "Reisedaten",
+      "departure": "Hinflug",
+      "datesPlaceholder": "Hinflug – Rückflug",
+      "departurePlaceholder": "Datum wählen",
+      "passengersNote": "Reisende und Reisedaten werden mit der Unterkunftssuche geteilt.",
+      "cabin": "Klasse",
+      "cabins": {
+        "economy": "Economy",
+        "premium": "Premium Economy",
+        "business": "Business",
+        "first": "First"
+      },
+      "directOnly": "Nur Direktflüge",
+      "needCodes": "braucht Codes",
+      "needPlaces": "Gib Abflug- und Zielort ein, um fertige Suchen zu öffnen.",
+      "errors": {
+        "originRequired": "Gib deinen Abflugort ein.",
+        "codeInvalid": "Gib einen dreibuchstabigen Code ein, z. B. LIS."
+      }
+    }
   },
   "dateRangePicker": {
     "placeholder": "Daten hinzufügen",
@@ -582,7 +620,10 @@
     "selectCheckOut": "Check-out-Datum wählen",
     "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
     "clear": "Daten löschen",
-    "done": "Fertig"
+    "done": "Fertig",
+    "tripFromOnly": "{date} – Rückflug wählen",
+    "selectDeparture": "Hinflugdatum wählen",
+    "selectReturn": "Rückflugdatum wählen"
   },
   "research": {
     "pasteLabel": "Link einfügen oder Notiz schreiben",

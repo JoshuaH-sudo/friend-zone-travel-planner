@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import posthog from "posthog-js";
-import { BedDouble, Bookmark } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import {
@@ -18,7 +18,7 @@ import {
   type BoardDocument,
   type SavedItemDocument,
 } from "@/lib/rxdb-schema";
-import { AccommodationSearchForm } from "@/app/research/components/AccommodationSearchForm";
+import { TravelSearchForm } from "@/app/research/components/TravelSearchForm";
 import {
   SavedStaysList,
   type SavedStaysSource,
@@ -96,7 +96,8 @@ function useBoardStays(
       if (
         stays.some(
           (stay) =>
-            stay.url === url && (placeOf.get(stay.id) ?? "") === (placeId ?? ""),
+            stay.url === url &&
+            (placeOf.get(stay.id) ?? "") === (placeId ?? ""),
         )
       ) {
         return "duplicate";
@@ -220,16 +221,9 @@ export function BoardSearch({
           className="shadow-soft rounded-2xl border"
           data-cy="accommodation-search-section"
         >
-          <CardHeader className="flex flex-row items-center gap-3">
-            <BedDouble className="text-primary" aria-hidden />
-            <CardTitle>
-              <h2 className="text-xl font-semibold">
-                {ts("accommodationTitle")}
-              </h2>
-            </CardTitle>
-          </CardHeader>
           <CardContent className="space-y-4">
-            <AccommodationSearchForm
+            <h2 className="sr-only">{ts("searchTitle")}</h2>
+            <TravelSearchForm
               initialValues={{
                 destination: leading?.name ?? "",
                 ...(board.travellers

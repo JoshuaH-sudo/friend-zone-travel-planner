@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { BedDouble, Bookmark } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AccommodationSearchForm } from "./components/AccommodationSearchForm";
+import { TravelSearchForm } from "./components/TravelSearchForm";
 import { SavedStaysPanel } from "./components/SavedStaysPanel";
 import { SearchDatesProvider } from "./components/SearchDatesContext";
 
@@ -73,16 +73,9 @@ export default async function ResearchPage() {
             className="shadow-soft rounded-2xl border"
             data-cy="accommodation-search-section"
           >
-            <CardHeader className="flex flex-row items-center gap-3">
-              <BedDouble className="text-primary" aria-hidden />
-              <CardTitle>
-                <h2 className="text-xl font-semibold">
-                  {t("accommodationTitle")}
-                </h2>
-              </CardTitle>
-            </CardHeader>
             <CardContent>
-              <AccommodationSearchForm createBoard />
+              <h2 className="sr-only">{t("searchTitle")}</h2>
+              <TravelSearchForm createBoard />
             </CardContent>
           </Card>
         </div>

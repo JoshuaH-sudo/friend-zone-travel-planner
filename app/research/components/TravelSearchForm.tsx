@@ -1,0 +1,707 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { useLocale, useTranslations } from "next-intl";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { BedDouble, Plane } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field";
+import { Slider } from "@/components/ui/slider";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSettings } from "@/lib/SettingsProvider";
+import {
+  DatePicker,
+  parseLocalDate,
+  toLocalDateString,
+} from "@/components/ui/date-picker";
+import {
+  ACCOMMODATION_LIMITS,
+  PRICE_RANGE,
+  toAccommodationSearch,
+  type AccommodationSearchInput,
+} from "@/lib/booking-links";
+import {
+  AIRPORT_CODE_REGEX,
+  CABIN_CLASSES,
+  toFlightSearch,
+  type CabinClass,
+  type TripType,
+} from "@/lib/flight-links";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { useSearchDates } from "./SearchDatesContext";
+import { DateOptionChips } from "./DateOptionChips";
+import { ProviderLinks } from "./ProviderLinks";
+import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
+import { useRangeLabel } from "./dateOptionLabel";
+import { accommodationCatalog, flightCatalog } from "./useProviderList";
+
+const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
+const KIND_STORAGE_KEY = "fzt-search-kind";
+
+export type SearchKind = "stays" | "flights";
+
+/**
+ * Everything both searches need. Destination, travellers and dates (from
+ * the date options) are shared, so they carry over when switching tabs;
+ * rooms and price are for stays, the rest for flights. Currency comes from
+ * Settings.
+ */
+export type TravelSearchValues = Omit<
+  AccommodationSearchInput,
+  "currency" | "checkIn" | "checkOut"
+> & {
+  origin: string;
+  originCode: string;
+  destinationCode: string;
+  tripType: TripType;
+  cabin: CabinClass;
+  directOnly: boolean;
+};
+
+const defaultValues: TravelSearchValues = {
+  destination: "",
+  adults: 2,
+  children: 0,
+  rooms: 1,
+  childAges: [],
+  priceRange: [PRICE_RANGE.min, PRICE_RANGE.max],
+  origin: "",
+  originCode: "",
+  destinationCode: "",
+  tripType: "return",
+  cabin: "economy",
+  directOnly: false,
+};
+
+/** Clamp a possibly-NaN child count into the renderable range. */
+function childCount(value: number): number {
+  if (!Number.isInteger(value)) return 0;
+  return Math.min(Math.max(value, 0), MAX_CHILDREN);
+}
+
+/** What a custom destination input gets from the form. */
+export type DestinationFieldProps = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  invalid: boolean;
+  placeholder: string;
+};
+
+/** The last tab the user picked, kept between visits. */
+function useSearchKind() {
+  const [kind, setKind] = useState<SearchKind>("stays");
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(KIND_STORAGE_KEY) === "flights") {
+        setKind("flights");
+      }
+    } catch {
+      // Storage unavailable: start on stays.
+    }
+  }, []);
+  const choose = (next: SearchKind) => {
+    setKind(next);
+    try {
+      window.localStorage.setItem(KIND_STORAGE_KEY, next);
+    } catch {
+      // Storage full or unavailable: the choice holds for this visit.
+    }
+  };
+  return [kind, choose] as const;
+}
+
+/**
+ * Stays and flights searches in one form, switched with tabs above it.
+ * Details the two share move with the user between tabs; each tab opens
+ * prefilled searches on its own providers.
+ */
+export function TravelSearchForm({
+  initialValues,
+  createBoard = false,
+  renderDestination,
+}: {
+  /** Replace the destination text input, e.g. with a board's places. */
+  renderDestination?: (field: DestinationFieldProps) => ReactNode;
+  /** Starting values, e.g. a board's place and travellers. */
+  initialValues?: Partial<TravelSearchValues>;
+  /** Offer to start a board from this search. */
+  createBoard?: boolean;
+} = {}) {
+  const t = useTranslations("search");
+  const tf = useTranslations("search.flights");
+  const locale = useLocale();
+  const { defaultCurrency } = useSettings();
+  const [kind, setKind] = useSearchKind();
+  const rangeLabel = useRangeLabel();
+
+  const schema = useMemo(() => {
+    const count = (min: number, max: number, message: string) =>
+      z
+        .number({ error: message })
+        .int(message)
+        .min(min, message)
+        .max(max, message);
+    const code = z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || AIRPORT_CODE_REGEX.test(value),
+        tf("errors.codeInvalid"),
+      );
+    return z.object({
+      destination: z.string().trim().min(1, t("errors.destinationRequired")),
+      adults: count(1, 30, t("errors.adultsRange")),
+      children: count(0, MAX_CHILDREN, t("errors.childrenRange")),
+      rooms: count(1, 30, t("errors.roomsRange")),
+      childAges: z.array(count(0, 17, t("errors.childAgeRequired"))),
+      priceRange: z.tuple([z.number(), z.number()]),
+      origin: z.string().trim().min(1, tf("errors.originRequired")),
+      originCode: code,
+      destinationCode: code,
+      tripType: z.enum(["return", "oneWay"]),
+      cabin: z.enum(CABIN_CLASSES),
+      directOnly: z.boolean(),
+    });
+  }, [t, tf]);
+
+  const {
+    register,
+    control,
+    watch,
+    setValue,
+    getValues,
+    trigger,
+    formState: { errors },
+  } = useForm<TravelSearchValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { ...defaultValues, ...initialValues },
+    // No submit step: check fields as they change.
+    mode: "onChange",
+  });
+
+  // Keep one age input per child.
+  const children = childCount(watch("children"));
+  useEffect(() => {
+    const ages = getValues("childAges") ?? [];
+    if (ages.length !== children) {
+      setValue(
+        "childAges",
+        Array.from({ length: children }, (_, i) => ages[i] ?? NaN),
+      );
+    }
+    // Validate at once so an empty age shows why children are left out of
+    // the links.
+    if (children > 0) void trigger("childAges");
+  }, [children, getValues, setValue, trigger]);
+
+  const { options, active, validOptions, activeError, updateActive } =
+    useSearchDates();
+
+  // Links are rebuilt on every change from whatever is currently valid.
+  const values = watch();
+
+  // Stays: one search per valid date option.
+  const staySearchFor = (dates: { checkIn: string; checkOut: string }) =>
+    toAccommodationSearch({
+      ...values,
+      checkIn: dates.checkIn,
+      checkOut: dates.checkOut,
+      currency: defaultCurrency,
+    });
+  const staySearch = staySearchFor(active);
+  const stayOptionSearches = validOptions.map((option) => ({
+    id: option.id,
+    label: rangeLabel(option) ?? "",
+    detail: t("dateOptions.nights", { count: option.nights }),
+    search: staySearchFor(option),
+  }));
+
+  // Flights: the date options' check-in and check-out are departure and
+  // return. One-way trips compare departure days only.
+  const oneWay = values.tripType === "oneWay";
+  const flightSearchFor = (dates: { checkIn: string; checkOut: string }) =>
+    toFlightSearch({
+      ...values,
+      departDate: dates.checkIn,
+      returnDate: dates.checkOut,
+    });
+  const flightSearch = flightSearchFor(active);
+  const dayLabel = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+  });
+  const flightOptionSearches = oneWay
+    ? options
+        .filter((option) => parseLocalDate(option.checkIn))
+        .filter(
+          (option, i, all) =>
+            all.findIndex((o) => o.checkIn === option.checkIn) === i,
+        )
+        .map((option) => ({
+          id: option.id,
+          label: dayLabel.format(parseLocalDate(option.checkIn)),
+          search: flightSearchFor(option),
+        }))
+    : stayOptionSearches.map(({ id, label, detail }) => {
+        const option = validOptions.find((o) => o.id === id)!;
+        return { id, label, detail, search: flightSearchFor(option) };
+      });
+
+  const formatPrice = (amount: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: defaultCurrency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  const [priceMin, priceMax] = values.priceRange;
+  const priceText = t("priceRangeValue", {
+    min: formatPrice(priceMin),
+    max:
+      priceMax >= PRICE_RANGE.max
+        ? `${formatPrice(PRICE_RANGE.max)}+`
+        : formatPrice(priceMax),
+  });
+
+  const today = toLocalDateString(new Date());
+
+  const numberField = (
+    name: "adults" | "children" | "rooms",
+    min: number,
+    max: number,
+  ) => (
+    <div className="space-y-2">
+      <Label htmlFor={`search-${name}`}>{t(name)}</Label>
+      <Input
+        id={`search-${name}`}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        aria-invalid={errors[name] ? true : undefined}
+        data-cy={`search-${name}-input`}
+        {...register(name, { valueAsNumber: true })}
+      />
+      <FieldError data-cy={`search-${name}-error`} errors={[errors[name]]} />
+    </div>
+  );
+
+  const requiredMark = (
+    <>
+      <span className="text-destructive" aria-hidden>
+        *
+      </span>
+      <span className="sr-only">({t("required")})</span>
+    </>
+  );
+
+  const destinationInput = renderDestination ? (
+    <Controller
+      control={control}
+      name="destination"
+      render={({ field }) => (
+        <>
+          {renderDestination({
+            id: "search-destination",
+            value: field.value ?? "",
+            onChange: field.onChange,
+            onBlur: field.onBlur,
+            invalid: !!errors.destination,
+            placeholder: t("destinationPlaceholder"),
+          })}
+        </>
+      )}
+    />
+  ) : (
+    <Input
+      id="search-destination"
+      autoComplete="off"
+      required
+      aria-required
+      placeholder={t("destinationPlaceholder")}
+      aria-invalid={errors.destination ? true : undefined}
+      data-cy="search-destination-input"
+      {...register("destination")}
+    />
+  );
+
+  const destinationError = (
+    <FieldError
+      data-cy="search-destination-error"
+      errors={[errors.destination]}
+    />
+  );
+
+  const datesError = (
+    <FieldError data-cy="search-dates-error">
+      {activeError === "duplicate"
+        ? t("errors.duplicateDates")
+        : activeError === "checkOutAfterCheckIn"
+          ? t("errors.checkOutAfterCheckIn")
+          : null}
+    </FieldError>
+  );
+
+  const childAgeFields = children > 0 && (
+    <div className="grid gap-4 sm:grid-cols-3">
+      {Array.from({ length: children }, (_, i) => (
+        <div key={i} className="space-y-2">
+          <Label htmlFor={`search-child-age-${i}`}>
+            {t("childAge", { number: i + 1 })}
+          </Label>
+          <Input
+            id={`search-child-age-${i}`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={17}
+            step={1}
+            aria-invalid={errors.childAges?.[i] ? true : undefined}
+            data-cy={`search-child-age-input-${i}`}
+            {...register(`childAges.${i}`, { valueAsNumber: true })}
+          />
+          <FieldError
+            data-cy={`search-child-age-error-${i}`}
+            errors={[errors.childAges?.[i]]}
+          />
+        </div>
+      ))}
+    </div>
+  );
+
+  /** A place field with its airport code beside it. */
+  const placeWithCode = (
+    which: "origin" | "destination",
+    input: ReactNode,
+    error: ReactNode,
+  ) => {
+    const codeName = which === "origin" ? "originCode" : "destinationCode";
+    const place = values[which]?.trim() || tf(which);
+    return (
+      <div className="space-y-2">
+        <Label htmlFor={`search-${which}`}>
+          {tf(which)}
+          {requiredMark}
+        </Label>
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">{input}</div>
+          <Input
+            id={`search-${codeName}`}
+            className="w-20 shrink-0 uppercase"
+            autoComplete="off"
+            maxLength={3}
+            placeholder={which === "origin" ? tf("codePlaceholder") : "LIS"}
+            aria-label={tf(
+              which === "origin" ? "originCodeLabel" : "destinationCodeLabel",
+              { place },
+            )}
+            aria-invalid={errors[codeName] ? true : undefined}
+            aria-describedby="search-code-hint"
+            data-cy={`search-${codeName}-input`}
+            {...register(codeName)}
+          />
+        </div>
+        {error}
+        <FieldError
+          data-cy={`search-${codeName}-error`}
+          errors={[errors[codeName]]}
+        />
+      </div>
+    );
+  };
+
+  const hasPlaces = Boolean(
+    values.origin?.trim() && values.destination?.trim(),
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Tabs
+        value={kind}
+        onValueChange={(value) => setKind(value as SearchKind)}
+        className="gap-4"
+      >
+        <TabsList
+          className="h-10! w-full"
+          aria-label={t("tabs.label")}
+          data-cy="search-kind-tabs"
+        >
+          <TabsTrigger value="stays" data-cy="search-kind-stays">
+            <BedDouble aria-hidden />
+            {t("tabs.stays")}
+          </TabsTrigger>
+          <TabsTrigger value="flights" data-cy="search-kind-flights">
+            <Plane aria-hidden />
+            {t("tabs.flights")}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="stays" className="flex flex-col gap-6">
+          <form
+            noValidate
+            onSubmit={(e) => e.preventDefault()}
+            className="space-y-4"
+            data-cy="accommodation-search-form"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="search-destination">
+                {t("destination")}
+                {requiredMark}
+              </Label>
+              {destinationInput}
+              {destinationError}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="search-dates">{t("dates")}</Label>
+              <DateRangePicker
+                id="search-dates"
+                from={active.checkIn}
+                to={active.checkOut}
+                min={today}
+                onChange={updateActive}
+                placeholder={t("datesPlaceholder")}
+                invalid={!!activeError}
+                data-cy="search-dates-input"
+              />
+              {datesError}
+              <DateOptionChips />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {numberField("adults", 1, 30)}
+              {numberField("children", 0, MAX_CHILDREN)}
+              {numberField("rooms", 1, 30)}
+            </div>
+
+            {childAgeFields}
+
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <Label id="search-price-label">{t("priceRange")}</Label>
+                <span
+                  className="text-muted-foreground text-sm"
+                  aria-live="polite"
+                  data-cy="search-price-value"
+                >
+                  {priceText}
+                </span>
+              </div>
+              <Controller
+                control={control}
+                name="priceRange"
+                render={({ field }) => (
+                  <Slider
+                    aria-labelledby="search-price-label"
+                    value={field.value}
+                    onValueChange={(value) =>
+                      field.onChange(value as [number, number])
+                    }
+                    min={PRICE_RANGE.min}
+                    max={PRICE_RANGE.max}
+                    step={PRICE_RANGE.step}
+                    largeStep={100}
+                    minStepsBetweenValues={1}
+                    getThumbLabel={(index) =>
+                      index === 0 ? t("priceMinLabel") : t("priceMaxLabel")
+                    }
+                    getThumbValueText={(value) =>
+                      value >= PRICE_RANGE.max
+                        ? `${formatPrice(PRICE_RANGE.max)}+`
+                        : formatPrice(value)
+                    }
+                    data-cy="search-price-slider"
+                  />
+                )}
+              />
+            </div>
+          </form>
+
+          {values.destination?.trim() ? (
+            <ProviderLinks
+              catalog={accommodationCatalog}
+              search={staySearch}
+              optionSearches={stayOptionSearches}
+            />
+          ) : (
+            <p
+              className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
+              data-cy="provider-links-need-destination"
+            >
+              {t("needDestination")}
+            </p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="flights" className="flex flex-col gap-6">
+          <form
+            noValidate
+            onSubmit={(e) => e.preventDefault()}
+            className="space-y-4"
+            data-cy="flight-search-form"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="search-trip-type">{tf("tripType")}</Label>
+                <NativeSelect
+                  id="search-trip-type"
+                  className="w-full"
+                  data-cy="search-trip-type-select"
+                  {...register("tripType")}
+                >
+                  <NativeSelectOption value="return">
+                    {tf("return")}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="oneWay">
+                    {tf("oneWay")}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="search-cabin">{tf("cabin")}</Label>
+                <NativeSelect
+                  id="search-cabin"
+                  className="w-full"
+                  data-cy="search-cabin-select"
+                  {...register("cabin")}
+                >
+                  {CABIN_CLASSES.map((cabin) => (
+                    <NativeSelectOption key={cabin} value={cabin}>
+                      {tf(`cabins.${cabin}`)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            </div>
+
+            {placeWithCode(
+              "origin",
+              <Input
+                id="search-origin"
+                autoComplete="off"
+                required
+                aria-required
+                placeholder={tf("originPlaceholder")}
+                aria-invalid={errors.origin ? true : undefined}
+                data-cy="search-origin-input"
+                {...register("origin")}
+              />,
+              <FieldError
+                data-cy="search-origin-error"
+                errors={[errors.origin]}
+              />,
+            )}
+            {placeWithCode("destination", destinationInput, destinationError)}
+            <p
+              id="search-code-hint"
+              className="text-muted-foreground -mt-2 text-xs"
+            >
+              {tf("codeHint")}
+            </p>
+
+            <div className="space-y-2">
+              <Label htmlFor="search-dates">
+                {oneWay ? tf("departure") : tf("dates")}
+              </Label>
+              {oneWay ? (
+                <DatePicker
+                  id="search-dates"
+                  value={active.checkIn}
+                  min={today}
+                  onChange={(from) =>
+                    updateActive({
+                      from,
+                      // Keep the stay's check-out only while it still works.
+                      to: active.checkOut > from ? active.checkOut : "",
+                    })
+                  }
+                  placeholder={tf("departurePlaceholder")}
+                  data-cy="search-departure-input"
+                />
+              ) : (
+                <>
+                  <DateRangePicker
+                    id="search-dates"
+                    from={active.checkIn}
+                    to={active.checkOut}
+                    min={today}
+                    onChange={updateActive}
+                    placeholder={tf("datesPlaceholder")}
+                    invalid={!!activeError}
+                    wording="trip"
+                    data-cy="search-dates-input"
+                  />
+                  {datesError}
+                  <DateOptionChips />
+                </>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {numberField("adults", 1, 30)}
+              {numberField("children", 0, MAX_CHILDREN)}
+            </div>
+
+            {childAgeFields}
+
+            <label
+              htmlFor="search-direct-only"
+              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"
+            >
+              <input
+                id="search-direct-only"
+                type="checkbox"
+                className="accent-primary size-4"
+                data-cy="search-direct-only-input"
+                {...register("directOnly")}
+              />
+              {tf("directOnly")}
+            </label>
+
+            <p className="text-muted-foreground text-xs">
+              {tf("passengersNote")}
+            </p>
+          </form>
+
+          {hasPlaces ? (
+            <ProviderLinks
+              catalog={flightCatalog}
+              search={flightSearch}
+              optionSearches={flightOptionSearches}
+              unavailableText={tf("needCodes")}
+            />
+          ) : (
+            <p
+              className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
+              data-cy="flight-links-need-places"
+            >
+              {tf("needPlaces")}
+            </p>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {createBoard && (
+        <CreateBoardFromSearch
+          destination={values.destination ?? ""}
+          travellers={
+            Number.isInteger(values.adults) && values.adults >= 1
+              ? values.adults +
+                (Number.isInteger(values.children) ? values.children : 0)
+              : undefined
+          }
+          nights={validOptions.find((o) => o.id === active.id)?.nights}
+        />
+      )}
+    </div>
+  );
+}

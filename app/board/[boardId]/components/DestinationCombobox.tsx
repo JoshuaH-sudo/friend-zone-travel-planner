@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check, ChevronDown, MapPin, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { DestinationFieldProps } from "@/app/research/components/AccommodationSearchForm";
+import type { DestinationFieldProps } from "@/app/research/components/TravelSearchForm";
 
 type Option =
   | { kind: "place"; name: string }

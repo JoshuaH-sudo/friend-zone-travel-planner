@@ -471,8 +471,8 @@
   },
   "search": {
     "eyebrow": "Research",
-    "title": "Find a place to stay",
-    "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites.",
+    "title": "Find stays and flights",
+    "description": "Fill in your trip details once and open ready-to-go searches on popular booking and flight sites.",
     "accommodationTitle": "Accommodation",
     "destination": "Destination",
     "destinationPlaceholder": "e.g. Lisbon, Portugal",
@@ -573,7 +573,45 @@
       "copyStaysHint": "They are copied to the board; your saved stays here stay as they are."
     },
     "required": "required",
-    "needDestination": "Enter a destination to open prefilled searches."
+    "needDestination": "Enter a destination to open prefilled searches.",
+    "searchTitle": "Search stays and flights",
+    "tabs": {
+      "label": "Search for",
+      "stays": "Stays",
+      "flights": "Flights"
+    },
+    "flights": {
+      "origin": "From",
+      "originPlaceholder": "e.g. London",
+      "destination": "To",
+      "code": "Airport code",
+      "originCodeLabel": "Airport code for {place}",
+      "destinationCodeLabel": "Airport code for {place}",
+      "codePlaceholder": "LHR",
+      "codeHint": "Optional: 3-letter airport or city codes (like LON or LIS) also open Skyscanner, Kayak and Momondo.",
+      "tripType": "Trip",
+      "return": "Return",
+      "oneWay": "One way",
+      "dates": "Dates",
+      "departure": "Departure",
+      "datesPlaceholder": "Depart – return",
+      "departurePlaceholder": "Pick a date",
+      "passengersNote": "Travellers and dates are shared with the stays search.",
+      "cabin": "Cabin",
+      "cabins": {
+        "economy": "Economy",
+        "premium": "Premium economy",
+        "business": "Business",
+        "first": "First"
+      },
+      "directOnly": "Direct flights only",
+      "needCodes": "needs codes",
+      "needPlaces": "Enter where you're flying from and to, to open prefilled searches.",
+      "errors": {
+        "originRequired": "Enter where you're flying from.",
+        "codeInvalid": "Enter a 3-letter code, like LIS."
+      }
+    }
   },
   "dateRangePicker": {
     "placeholder": "Add dates",
@@ -582,7 +620,10 @@
     "selectCheckOut": "Select check-out date",
     "nights": "{count, plural, one {# night} other {# nights}}",
     "clear": "Clear dates",
-    "done": "Done"
+    "done": "Done",
+    "tripFromOnly": "{date} – add return",
+    "selectDeparture": "Select departure date",
+    "selectReturn": "Select return date"
   },
   "research": {
     "pasteLabel": "Paste a link or type a note",
