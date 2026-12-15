@@ -699,7 +699,6 @@ export function TravelSearchForm({
                 (Number.isInteger(values.children) ? values.children : 0)
               : undefined
           }
-          nights={validOptions.find((o) => o.id === active.id)?.nights}
         />
       )}
     </div>

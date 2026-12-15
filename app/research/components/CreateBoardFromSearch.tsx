@@ -40,17 +40,14 @@ function itemFromStay(stay: SavedStay, board: BoardDocument): SavedItemDocument 
 
 /**
  * Start a board from what is being searched: the destination as its name
- * and first place, the guests as travellers, the dates' nights, and,
- * if wanted, a copy of the saved stays.
+ * and first place, the guests as travellers, and, if wanted, a copy of the saved stays.
  */
 export function CreateBoardFromSearch({
   destination,
   travellers,
-  nights,
 }: {
   destination: string;
   travellers?: number;
-  nights?: number;
 }) {
   const t = useTranslations("search.toBoard");
   const db = useDatabase();
@@ -90,7 +87,6 @@ export function CreateBoardFromSearch({
             name: place,
             places: place ? [place] : [],
             travellers,
-            nights,
           }}
           onCreated={copy}
         >

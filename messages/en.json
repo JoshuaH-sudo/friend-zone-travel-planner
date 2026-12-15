@@ -792,7 +792,7 @@
     "cheapest": "Cheapest",
     "compareEmpty": "Add places to compare them side by side.",
     "compareLabel": "Places compared",
-    "estimateNote": "Estimates per person: cheapest journey there and back, the cheapest stay for the board's nights shared between its travellers, and shortlisted activities. Shortlisted and booked options are used when a place has any.",
+    "estimateNote": "Estimates per person: cheapest journey there and back, the cheapest stay for its check-in to check-out nights shared between the travellers, and shortlisted activities. Shortlisted and booked options are used when a place has any.",
     "summary": {
       "estimate": "Estimate pp",
       "flights": "Cheapest flights",
@@ -801,7 +801,7 @@
       "perNight": "{amount} / night",
       "activities": "Activities",
       "items": "Items",
-      "setNights": "Set nights to include stays",
+      "setStayDates": "Add check-in and check-out dates to include stays",
       "setTravellers": "Set travellers to include stays"
     },
     "panel": {
@@ -820,7 +820,6 @@
     },
     "form": {
       "createTitle": "New board",
-      "editTitle": "Edit board",
       "createDescription": "An open question you're researching, like “Where to in May?”.",
       "name": "Name",
       "namePlaceholder": "e.g. Where to in May?",
@@ -828,25 +827,33 @@
       "placesPlaceholder": "e.g. Lisbon, Porto, Seville",
       "placesHint": "Separate them with commas. You can add more later.",
       "travellers": "Travellers",
-      "nights": "Nights",
       "budget": "Budget per person",
       "currency": "Currency",
       "origin": "Starting point",
       "originPlaceholder": "e.g. Berlin",
       "description": "Details",
       "descriptionPlaceholder": "e.g. Any week in May",
-      "save": "Save",
       "create": "Create board",
       "cancel": "Cancel",
       "delete": "Delete board",
       "deleteTitle": "Delete this board?",
       "deleteDescription": "Its items move to the Inbox. Trips are not deleted.",
       "deleteConfirm": "Delete",
-      "saveError": "Couldn't save the board."
+      "saveError": "Couldn't save the board.",
+      "defaultName": "Untitled board"
+    },
+    "inline": {
+      "edit": "Edit {field}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "color": "Colour",
+      "addDescription": "Add details",
+      "addBudget": "Set a budget",
+      "addOrigin": "Add a starting point",
+      "addTravellers": "Set travellers"
     },
     "details": {
       "travellers": "{count, plural, one {just you} other {# friends}}",
-      "nights": "{count, plural, one {# night} other {# nights}}",
       "budget": "up to {amount} each",
       "origin": "from {place}"
     },
@@ -862,7 +869,6 @@
     "shareError": "Couldn't copy the share link.",
     "placesLabel": "Places",
     "emptyBoard": "Nothing saved to this board yet. Paste a link or note above.",
-    "editBoard": "Edit",
     "share": "Share board",
     "linkedTrip": "Trip: {name}",
     "viewLabel": "View",

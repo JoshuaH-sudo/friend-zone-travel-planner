@@ -792,7 +792,7 @@
     "cheapest": "Günstigste",
     "compareEmpty": "Füge Orte hinzu, um sie nebeneinander zu vergleichen.",
     "compareLabel": "Orte im Vergleich",
-    "estimateNote": "Schätzungen pro Person: günstigste Hin- und Rückreise, die günstigste Unterkunft für die Nächte des Boards geteilt durch die Reisenden, und vorgemerkte Aktivitäten. Vorgemerkte und gebuchte Optionen zählen, wenn ein Ort welche hat.",
+    "estimateNote": "Schätzungen pro Person: günstigste Hin- und Rückreise, die günstigste Unterkunft für ihre Nächte von Check-in bis Check-out geteilt durch die Reisenden, und vorgemerkte Aktivitäten. Vorgemerkte und gebuchte Optionen zählen, wenn ein Ort welche hat.",
     "summary": {
       "estimate": "Schätzung p. P.",
       "flights": "Günstigste Flüge",
@@ -801,7 +801,7 @@
       "perNight": "{amount} / Nacht",
       "activities": "Aktivitäten",
       "items": "Einträge",
-      "setNights": "Nächte angeben, um Unterkünfte einzurechnen",
+      "setStayDates": "Check-in- und Check-out-Daten angeben, um Unterkünfte einzurechnen",
       "setTravellers": "Reisende angeben, um Unterkünfte einzurechnen"
     },
     "panel": {
@@ -820,7 +820,6 @@
     },
     "form": {
       "createTitle": "Neues Board",
-      "editTitle": "Board bearbeiten",
       "createDescription": "Eine offene Frage, die du recherchierst, etwa „Wohin im Mai?“.",
       "name": "Name",
       "namePlaceholder": "z. B. Wohin im Mai?",
@@ -828,25 +827,33 @@
       "placesPlaceholder": "z. B. Lissabon, Porto, Sevilla",
       "placesHint": "Mit Kommas trennen. Weitere kannst du später hinzufügen.",
       "travellers": "Reisende",
-      "nights": "Nächte",
       "budget": "Budget pro Person",
       "currency": "Währung",
       "origin": "Startort",
       "originPlaceholder": "z. B. Berlin",
       "description": "Details",
       "descriptionPlaceholder": "z. B. Irgendeine Woche im Mai",
-      "save": "Speichern",
       "create": "Board erstellen",
       "cancel": "Abbrechen",
       "delete": "Board löschen",
       "deleteTitle": "Dieses Board löschen?",
       "deleteDescription": "Seine Einträge kommen in den Eingang. Reisen werden nicht gelöscht.",
       "deleteConfirm": "Löschen",
-      "saveError": "Das Board konnte nicht gespeichert werden."
+      "saveError": "Das Board konnte nicht gespeichert werden.",
+      "defaultName": "Unbenanntes Board"
+    },
+    "inline": {
+      "edit": "{field} bearbeiten",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "color": "Farbe",
+      "addDescription": "Details hinzufügen",
+      "addBudget": "Budget festlegen",
+      "addOrigin": "Startpunkt hinzufügen",
+      "addTravellers": "Reisende festlegen"
     },
     "details": {
       "travellers": "{count, plural, one {nur du} other {# Freunde}}",
-      "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
       "budget": "bis {amount} pro Person",
       "origin": "ab {place}"
     },
@@ -862,7 +869,6 @@
     "shareError": "Der Link konnte nicht kopiert werden.",
     "placesLabel": "Orte",
     "emptyBoard": "Noch nichts in diesem Board. Füge oben einen Link oder eine Notiz ein.",
-    "editBoard": "Bearbeiten",
     "share": "Board teilen",
     "linkedTrip": "Reise: {name}",
     "viewLabel": "Ansicht",

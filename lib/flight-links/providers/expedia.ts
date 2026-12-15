@@ -8,7 +8,7 @@ import type { CabinClass, FlightSearch } from "../search";
  * `?trip=roundtrip&leg1=from:London,to:Lisbon,departure:01/04/2027TANYT
  *  &leg2=from:Lisbon,to:London,departure:01/08/2027TANYT
  *  &passengers=adults:2,children:1[7],seniors:0,infantinlap:N
- *  &options=cabinclass:economy&mode=search`
+ *  &options=cabinclass:economy&mode=search&currency=EUR`
  *
  * Places can be names or codes; Expedia asks which airport when a name is
  * ambiguous. Dates are `MM/DD/YYYY`. It has no direct-only parameter.
@@ -20,6 +20,7 @@ export type ExpediaFlightSearchParams = {
   passengers: string;
   options: string;
   mode: "search";
+  currency: "EUR";
 };
 
 const CABIN: Record<CabinClass, string> = {
@@ -57,6 +58,7 @@ export function toExpediaFlightParams(
     passengers: `adults:${search.adults ?? 1},children:${children},seniors:0,infantinlap:N`,
     options: `cabinclass:${CABIN[search.cabin]}`,
     mode: "search",
+    currency: "EUR",
   };
 }
 

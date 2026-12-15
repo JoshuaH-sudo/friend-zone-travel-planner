@@ -5,7 +5,7 @@ import { hasAirportCodes, type CabinClass, type FlightSearch } from "../search";
  * Skyscanner: `https://www.skyscanner.net/transport/flights/<from>/<to>/<out>/[<back>/]`
  *
  * Example (London to Lisbon, 4–8 Jan 2027, 2 adults, a 7-year-old):
- * `/transport/flights/lon/lis/270104/270108/?adultsv2=2&childrenv2=7&cabinclass=economy&rtn=1`
+ * `/transport/flights/lon/lis/270104/270108/?adultsv2=2&childrenv2=7&cabinclass=economy&rtn=1&currency=EUR`
  *
  * Places must be IATA airport or city codes (lower case) and dates
  * `YYMMDD`; without codes there is no prefilled search.
@@ -17,6 +17,7 @@ export type SkyscannerSearchParams = {
   cabinclass: "economy" | "premiumeconomy" | "business" | "first";
   /** 1 for a return trip, 0 for one way. */
   rtn: 0 | 1;
+  currency: "EUR";
   /** `true` to show direct flights first. */
   preferdirects?: "true";
 };
@@ -41,6 +42,7 @@ export function toSkyscannerParams(
       : undefined,
     cabinclass: CABIN[search.cabin],
     rtn: search.tripType === "return" ? 1 : 0,
+    currency: "EUR",
     preferdirects: search.directOnly ? "true" : undefined,
   };
 }

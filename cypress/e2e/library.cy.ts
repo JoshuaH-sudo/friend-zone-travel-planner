@@ -19,7 +19,9 @@ describe("Library", () => {
     cy.get("[data-cy=library-save]").should("be.visible");
     cy.get("[data-cy=library-empty]").should("be.visible");
     cy.get("[data-cy=library-first-board]").click();
-    cy.get("[data-cy=board-form]").should("be.visible");
+    cy.get("[data-cy=board-form]").should("not.exist");
+    cy.location("pathname").should("match", /^\/board\//);
+    cy.get("[data-cy=board-title]").should("have.text", "Untitled board");
   });
 
   it("pastes a link without choosing a board → saved to the Inbox", () => {

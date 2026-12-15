@@ -140,6 +140,7 @@ describe("Flight search", () => {
       expect(url.searchParams.get("childrenv2")).to.eq("7");
       expect(url.searchParams.get("cabinclass")).to.eq("business");
       expect(url.searchParams.get("rtn")).to.eq("1");
+      expect(url.searchParams.get("currency")).to.eq("EUR");
       expect(url.searchParams.get("preferdirects")).to.eq("true");
     });
     linkUrl("kayak").then((url) => {
@@ -154,6 +155,7 @@ describe("Flight search", () => {
     linkUrl("expedia-flights").then((url) => {
       expect(url.searchParams.get("trip")).to.eq("roundtrip");
       expect(url.searchParams.get("options")).to.eq("cabinclass:business");
+      expect(url.searchParams.get("currency")).to.eq("EUR");
     });
   });
 
@@ -170,6 +172,7 @@ describe("Flight search", () => {
         `/transport/flights/lhr/lis/${yymmdd(depart)}/`,
       );
       expect(url.searchParams.get("rtn")).to.eq("0");
+      expect(url.searchParams.get("currency")).to.eq("EUR");
     });
     linkUrl("google-flights").then((url) => {
       expect(url.searchParams.get("q")).to.eq(
@@ -179,6 +182,7 @@ describe("Flight search", () => {
     linkUrl("expedia-flights").then((url) => {
       expect(url.searchParams.get("trip")).to.eq("oneway");
       expect(url.searchParams.has("leg2")).to.eq(false);
+      expect(url.searchParams.get("currency")).to.eq("EUR");
     });
   });
 

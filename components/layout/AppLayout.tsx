@@ -20,7 +20,7 @@ import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
-import { BoardForm } from "@/components/boards/BoardForm";
+import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { useAllItems, useBoards } from "@/components/research/hooks";
 import { useDatabase } from "@/lib/DatabaseProvider";
 
@@ -77,7 +77,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const boards = useBoards(db);
   const counts = useCounts();
   const wide = useMediaQuery("(min-width: 1024px)");
-  const [creating, setCreating] = useState(false);
+  const createBoard = useCreateBoard();
   const [collapsed, setCollapsed] = useState(false);
 
   // Read the saved choice after mount, so the server render and the first
@@ -110,7 +110,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     </span>
   );
 
-  const newBoard = creating && <BoardForm open onOpenChange={setCreating} />;
   // On phones, toasts sit above the bottom bar instead of covering it.
   const toaster = wide ? (
     <Toaster richColors />
@@ -185,7 +184,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Button
               size="icon"
               className="mx-auto mb-3.5 size-10 rounded-xl"
-              onClick={() => setCreating(true)}
+              onClick={createBoard}
               aria-label={t("newBoard")}
               title={t("newBoard")}
               data-cy="nav-new-board"
@@ -195,7 +194,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ) : (
             <Button
               className="mx-1 mb-3.5 h-10 rounded-xl"
-              onClick={() => setCreating(true)}
+              onClick={createBoard}
               data-cy="nav-new-board"
             >
               <Plus data-icon="inline-start" />
@@ -279,7 +278,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <main className="w-full flex-1">{children}</main>
           {footer}
         </div>
-        {newBoard}
         {toaster}
       </div>
     );
@@ -306,7 +304,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setCreating(true)}
+              onClick={createBoard}
               aria-label={t("newBoard")}
               data-cy="nav-new-board"
             >
@@ -364,7 +362,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      {newBoard}
       {toaster}
     </div>
   );

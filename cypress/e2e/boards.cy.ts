@@ -18,14 +18,13 @@ const whereToInMay: SeedBoard = {
   name: "Where to in May?",
   places: ["Lisbon", "Porto", "Seville"],
   travellers: 4,
-  nights: 4,
   origin: "Berlin",
   items: [
     { kind: "flight", place: "Porto", name: "BER → OPO", price: 58, priceBasis: "person", startDate: may(12, "07:00") },
     { kind: "flight", place: "Porto", name: "OPO → BER", price: 64, priceBasis: "person", startDate: may(16, "20:00") },
-    { kind: "stay", place: "Porto", name: "Ribeira riverside flat", price: 116, priceBasis: "night" },
-    { kind: "stay", place: "Porto", name: "Big Porto hotel", price: 140, priceBasis: "night" },
-    { kind: "stay", place: "Lisbon", name: "Casa do Largo", price: 142, priceBasis: "night" },
+    { kind: "stay", place: "Porto", name: "Ribeira riverside flat", price: 116, priceBasis: "night", startDate: may(12), endDate: may(16) },
+    { kind: "stay", place: "Porto", name: "Big Porto hotel", price: 140, priceBasis: "night", startDate: may(12), endDate: may(16) },
+    { kind: "stay", place: "Lisbon", name: "Casa do Largo", price: 142, priceBasis: "night", startDate: may(12), endDate: may(16) },
     { kind: "flight", place: "Lisbon", name: "BER → LIS", price: 89, priceBasis: "person" },
   ],
 };
@@ -34,17 +33,40 @@ const summary = (place: string) => column(place).find("[data-cy=place-summary]")
 
 describe("Boards", () => {
   describe("creating and deleting", () => {
-    it("creates a board with travellers and nights → listed and opens on its page", () => {
+    it("creates a board with defaults → edited in place, listed and opens on its page", () => {
       freshApp("/");
       cy.get("[data-cy=nav-new-board]").click();
-      cy.get("[data-cy=board-form-name]").type("Where to in May?");
-      cy.get("[data-cy=board-form-travellers]").type("4");
-      cy.get("[data-cy=board-form-nights]").type("4");
-      cy.get("[data-cy=board-form-save]").click();
 
+      // Created straight away with default values, then edited on the board.
       cy.location("pathname").should("match", /^\/board\//);
+      cy.get("[data-cy=board-title]").should("have.text", "Untitled board");
+      cy.get("[data-cy=board-travellers]").should("have.text", "just you");
+
+      cy.get("[data-cy=board-title-edit]").click();
+      cy.get("[data-cy=board-title-input]").clear().type("Where to in May?{enter}");
       cy.get("[data-cy=board-title]").should("have.text", "Where to in May?");
-      cy.get("[data-cy=board-details]").should("contain", "4 friends · 4 nights");
+
+      cy.get("[data-cy=board-travellers-edit]").click();
+      cy.get("[data-cy=board-travellers-input]").clear().type("4");
+      cy.get("[data-cy=board-travellers-save]").click();
+      cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
+
+      cy.get("[data-cy=board-origin]").click();
+      cy.get("[data-cy=board-origin-input]").type("Berlin{enter}");
+      cy.get("[data-cy=board-origin]").should("have.text", "from Berlin");
+
+      cy.get("[data-cy=board-budget-edit]").click();
+      cy.get("[data-cy=board-budget-input]").type("900{enter}");
+      cy.get("[data-cy=board-budget]").should("contain", "up to").and("contain", "900");
+
+      cy.get("[data-cy=board-description-edit]").click();
+      cy.get("[data-cy=board-description-input]").type("Any week in May");
+      cy.get("[data-cy=board-description-cancel]").click();
+      cy.get("[data-cy=board-description]").should("have.text", "Add details");
+      cy.get("[data-cy=board-description-edit]").click();
+      cy.get("[data-cy=board-description-input]").type("Any week in May");
+      cy.get("[data-cy=board-description-save]").click();
+      cy.get("[data-cy=board-description]").should("have.text", "Any week in May");
       cy.contains("[data-cy=nav-board]", "Where to in May?").should("be.visible");
 
       cy.get("[data-cy=nav-library]").click();
@@ -64,8 +86,7 @@ describe("Boards", () => {
           { kind: "stay", url: "https://www.airbnb.com/rooms/9", name: "Chalet" },
         ],
       });
-      cy.get("[data-cy=board-edit]").click();
-      cy.get("[data-cy=board-form-delete]").click();
+      cy.get("[data-cy=board-delete]").click();
       cy.get("[role=alertdialog]").contains("button", "Delete").click();
 
       cy.location("pathname").should("eq", "/");
@@ -135,10 +156,8 @@ describe("Boards", () => {
     it("summarises a place → the spec's Porto example", () => {
       freshApp("/");
       seedBoard(whereToInMay);
-      cy.get("[data-cy=board-details]").should(
-        "have.text",
-        "4 friends · 4 nights · from Berlin",
-      );
+      cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
+      cy.get("[data-cy=board-origin]").should("have.text", "from Berlin");
       summary("Porto").find("[data-cy=place-summary-flights]").should("contain", "$122").and("contain", "$58 + $64");
       summary("Porto").find("[data-cy=place-summary-stay]").should("contain", "$116 / night");
       summary("Porto").find("[data-cy=place-summary-estimate]").should("have.text", "$238");
@@ -153,11 +172,14 @@ describe("Boards", () => {
       summary("Lisbon").find("[data-cy=place-summary-flights]").should("contain", "$178").and("contain", "one way × 2");
     });
 
-    it("leaves stays out without nights → says so", () => {
+    it("leaves stays out without check-in and check-out dates → says so", () => {
       freshApp("/");
-      seedBoard({ ...whereToInMay, nights: undefined });
+      seedBoard({
+        ...whereToInMay,
+        items: whereToInMay.items!.map(({ endDate: _end, ...item }) => item),
+      });
       summary("Porto").find("[data-cy=place-summary-estimate]").should("have.text", "$122");
-      summary("Porto").find("[data-cy=place-summary-missing]").should("have.text", "Set nights to include stays");
+      summary("Porto").find("[data-cy=place-summary-missing]").should("have.text", "Add check-in and check-out dates to include stays");
     });
 
     it("shows a board with no places like the Research tab", () => {

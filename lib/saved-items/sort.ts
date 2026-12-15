@@ -162,7 +162,7 @@ export function estimateOf(
 // Places on a board
 // ---------------------------------------------------------------------------
 
-type BoardDetails = Pick<BoardDocument, "travellers" | "nights">;
+type BoardDetails = Pick<BoardDocument, "travellers">;
 
 export type PlaceSummary = {
   /** Cheapest way there and back, per person, in the user's currency. */
@@ -179,8 +179,11 @@ export type PlaceSummary = {
   activities?: number;
   /** Estimate per person, when any part is known. */
   estimate?: number;
-  /** Board details the stay part needs but doesn't have. */
-  missing: ("nights" | "travellers")[];
+  /**
+   * What the stay part needs but doesn't have: check-in and check-out dates
+   * on the stays, or travellers on the board.
+   */
+  missing: ("dates" | "travellers")[];
   count: number;
 };
 
@@ -210,6 +213,24 @@ function perNightOf(item: Item, toDefault: ToDefault) {
     checkOut: item.endDate,
   });
   return perNight === undefined ? undefined : toDefault(perNight, item.currency);
+}
+
+/**
+ * A stay's price for the whole group over its own check-in to check-out
+ * nights, in the user's currency.
+ */
+function stayTotalOf(item: Item, toDefault: ToDefault, travellers: number) {
+  if (item.price === undefined || !item.currency) return undefined;
+  const { total } = priceBreakdown(
+    {
+      price: item.price,
+      priceBasis: item.priceBasis,
+      checkIn: item.startDate,
+      checkOut: item.endDate,
+    },
+    travellers,
+  );
+  return total === undefined ? undefined : toDefault(total, item.currency);
 }
 
 const min = (values: number[]) =>
@@ -255,11 +276,12 @@ function journeysOf(rows: Array<{ item: Item; amount: number }>) {
 
 /**
  * Figures for one place on a board, per person in the user's currency:
- * cheapest journey there and back, plus the cheapest stay for the board's
- * nights split between its travellers, plus every shortlisted or booked
- * activity. Journeys and stays use shortlisted or booked items when the
- * place has any priced ones, and all priced items otherwise. Without
- * nights or travellers on the board, stays are left out.
+ * cheapest journey there and back, plus the cheapest stay for its own
+ * check-in to check-out nights split between the board's travellers, plus
+ * every shortlisted or booked activity. Journeys and stays use shortlisted
+ * or booked items when the place has any priced ones, and all priced items
+ * otherwise. Stays without dates, or a board without travellers, leave the
+ * stay part out.
  */
 export function placeSummaryOf(
   items: Item[],
@@ -279,6 +301,11 @@ export function placeSummaryOf(
     .map((item) => ({ item, amount: perNightOf(item, toDefault) }))
     .filter((r): r is { item: Item; amount: number } => r.amount !== undefined);
   const stayPerNight = min(preferred(stays).map((r) => r.amount));
+  const stayTotals = items
+    .filter((i) => i.kind === "stay")
+    .map((item) => ({ item, amount: stayTotalOf(item, toDefault, travellers) }))
+    .filter((r): r is { item: Item; amount: number } => r.amount !== undefined);
+  const stayTotal = min(preferred(stayTotals).map((r) => r.amount));
 
   const chosenActivities = items
     .filter((i) => i.kind === "activity" && isChosen(i))
@@ -289,13 +316,13 @@ export function placeSummaryOf(
     : undefined;
 
   const missing: PlaceSummary["missing"] = [];
-  if (stayPerNight !== undefined) {
-    if (!board.nights) missing.push("nights");
+  if (stayPerNight !== undefined || stayTotal !== undefined) {
+    if (stayTotal === undefined) missing.push("dates");
     if (!board.travellers) missing.push("travellers");
   }
   const stayPart =
-    stayPerNight !== undefined && missing.length === 0
-      ? (stayPerNight * board.nights!) / board.travellers!
+    stayTotal !== undefined && missing.length === 0
+      ? stayTotal / board.travellers!
       : undefined;
 
   const parts = [flights?.total, stayPart, activities].filter(

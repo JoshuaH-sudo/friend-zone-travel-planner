@@ -248,14 +248,13 @@ describe("New board from /research", () => {
       cy.get("[data-cy=board-form-name]").should("have.value", "Lisbon");
       cy.get("[data-cy=board-form-places]").should("have.value", "Lisbon");
       cy.get("[data-cy=board-form-travellers]").should("have.value", "4");
-      cy.get("[data-cy=board-form-nights]").should("have.value", "4");
       cy.get("[data-cy=search-copy-stays]").should("be.checked");
       cy.contains("Add my 2 saved stays");
       cy.get("[data-cy=board-form-save]").click();
     });
     cy.location("pathname").should("match", /^\/board\//);
     cy.get("[data-cy=board-title]").should("have.text", "Lisbon");
-    cy.get("[data-cy=board-details]").should("contain", "4 nights");
+    cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
     showColumns();
     column("Lisbon").find("[data-cy=board-item]").should("have.length", 2);
     boardItem("Alfama loft").find("[data-cy=board-item-price]").should("contain", "/ night");
