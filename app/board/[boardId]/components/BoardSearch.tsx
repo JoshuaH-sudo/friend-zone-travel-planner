@@ -230,13 +230,14 @@ export function BoardSearch({
                   ? { adults: Math.min(board.travellers, 30) }
                   : {}),
               }}
-              renderDestination={(field) => (
+              renderPlace={(field) => (
                 <DestinationCombobox
                   field={{
                     ...field,
                     onChange: (value) => {
                       field.onChange(value);
-                      setDestination(value);
+                      // Saved stays follow the destination, not the origin.
+                      if (field.name === "destination") setDestination(value);
                     },
                   }}
                   places={places.map((p) => p.name)}

@@ -5,14 +5,15 @@ import { useTranslations } from "next-intl";
 import { Check, ChevronDown, MapPin, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { DestinationFieldProps } from "@/app/research/components/TravelSearchForm";
+import type { PlaceFieldProps } from "@/app/research/components/TravelSearchForm";
 
 type Option =
   | { kind: "place"; name: string }
   | { kind: "create"; name: string };
 
 /**
- * A searchable destination input over a board's places. Typing filters
+ * A searchable place input (flight origin or destination) over a board's
+ * places. Typing filters
  * the places; a name that is not one of them can be added to the board.
  */
 export function DestinationCombobox({
@@ -21,7 +22,7 @@ export function DestinationCombobox({
   canCreate,
   onCreate,
 }: {
-  field: DestinationFieldProps;
+  field: PlaceFieldProps;
   /** The board's place names, in order. */
   places: string[];
   /** Whether a new place can still be added (the board has room). */
@@ -113,7 +114,7 @@ export function DestinationCombobox({
           field.onBlur();
         }}
         onKeyDown={onKeyDown}
-        data-cy="search-destination-input"
+        data-cy={`search-${field.name}-input`}
       />
       <ChevronDown
         className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
@@ -124,7 +125,7 @@ export function DestinationCombobox({
           id={listId}
           role="listbox"
           className="bg-popover text-popover-foreground ring-foreground/5 absolute z-50 mt-1.5 max-h-72 w-full overflow-y-auto rounded-2xl p-1 shadow-2xl ring-1"
-          data-cy="destination-options"
+          data-cy={`${field.name}-options`}
         >
           {options.length === 0 ? (
             <li className="text-muted-foreground px-3 py-2 text-sm">
@@ -154,8 +155,8 @@ export function DestinationCombobox({
                   )}
                   data-cy={
                     option.kind === "create"
-                      ? "destination-create"
-                      : "destination-option"
+                      ? `${field.name}-create`
+                      : `${field.name}-option`
                   }
                 >
                   {option.kind === "create" ? (

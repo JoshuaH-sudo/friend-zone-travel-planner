@@ -86,8 +86,10 @@ function childCount(value: number): number {
   return Math.min(Math.max(value, 0), MAX_CHILDREN);
 }
 
-/** What a custom destination input gets from the form. */
-export type DestinationFieldProps = {
+/** What a custom place input (origin or destination) gets from the form. */
+export type PlaceFieldProps = {
+  /** Which place this is: the flight origin, or the destination. */
+  name: "origin" | "destination";
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -127,10 +129,13 @@ function useSearchKind() {
 export function TravelSearchForm({
   initialValues,
   createBoard = false,
-  renderDestination,
+  renderPlace,
 }: {
-  /** Replace the destination text input, e.g. with a board's places. */
-  renderDestination?: (field: DestinationFieldProps) => ReactNode;
+  /**
+   * Replace the origin and destination text inputs, e.g. with a picker
+   * over a board's places. Called once for each field.
+   */
+  renderPlace?: (field: PlaceFieldProps) => ReactNode;
   /** Starting values, e.g. a board's place and travellers. */
   initialValues?: Partial<TravelSearchValues>;
   /** Offer to start a board from this search. */
@@ -304,35 +309,42 @@ export function TravelSearchForm({
     </>
   );
 
-  const destinationInput = renderDestination ? (
-    <Controller
-      control={control}
-      name="destination"
-      render={({ field }) => (
-        <>
-          {renderDestination({
-            id: "search-destination",
-            value: field.value ?? "",
-            onChange: field.onChange,
-            onBlur: field.onBlur,
-            invalid: !!errors.destination,
-            placeholder: t("destinationPlaceholder"),
-          })}
-        </>
-      )}
-    />
-  ) : (
-    <Input
-      id="search-destination"
-      autoComplete="off"
-      required
-      aria-required
-      placeholder={t("destinationPlaceholder")}
-      aria-invalid={errors.destination ? true : undefined}
-      data-cy="search-destination-input"
-      {...register("destination")}
-    />
-  );
+  const placeInput = (name: "origin" | "destination") => {
+    const placeholder =
+      name === "origin" ? tf("originPlaceholder") : t("destinationPlaceholder");
+    return renderPlace ? (
+      <Controller
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <>
+            {renderPlace({
+              name,
+              id: `search-${name}`,
+              value: field.value ?? "",
+              onChange: field.onChange,
+              onBlur: field.onBlur,
+              invalid: !!errors[name],
+              placeholder,
+            })}
+          </>
+        )}
+      />
+    ) : (
+      <Input
+        id={`search-${name}`}
+        autoComplete="off"
+        required
+        aria-required
+        placeholder={placeholder}
+        aria-invalid={errors[name] ? true : undefined}
+        data-cy={`search-${name}-input`}
+        {...register(name)}
+      />
+    );
+  };
+
+  const destinationInput = placeInput("destination");
 
   const destinationError = (
     <FieldError
@@ -585,16 +597,7 @@ export function TravelSearchForm({
 
             {placeWithCode(
               "origin",
-              <Input
-                id="search-origin"
-                autoComplete="off"
-                required
-                aria-required
-                placeholder={tf("originPlaceholder")}
-                aria-invalid={errors.origin ? true : undefined}
-                data-cy="search-origin-input"
-                {...register("origin")}
-              />,
+              placeInput("origin"),
               <FieldError
                 data-cy="search-origin-error"
                 errors={[errors.origin]}
