@@ -105,9 +105,14 @@ describe("Flight search", () => {
   it("builds prefilled flight links from the settings", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-origin-input]").type("London");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    // Neither town has an airport, so no codes are filled in.
+    cy.get("[data-cy=search-origin-input]").type("Sintra");
+    cy.get("[data-cy=search-destination-input]").type("Nazaré");
     pickDates(depart, back);
+    cy.get("[data-cy=search-destinationCode-note]").should(
+      "contain",
+      "No airport found for Nazaré",
+    );
 
     // Without codes, only providers that take place names have links.
     cy.get("[data-cy=provider-link-google-flights]").should("exist");
@@ -116,7 +121,7 @@ describe("Flight search", () => {
     cy.get("[data-cy=provider-unavailable-kayak]").should("exist");
     linkUrl("google-flights").then((url) => {
       expect(url.searchParams.get("q")).to.eq(
-        `Flights from London to Lisbon on ${depart} through ${back}`,
+        `Flights from Sintra to Nazaré on ${depart} through ${back}`,
       );
     });
 
@@ -184,6 +189,103 @@ describe("Flight search", () => {
       expect(url.searchParams.has("leg2")).to.eq(false);
       expect(url.searchParams.get("currency")).to.eq("EUR");
     });
+  });
+
+  it("fills airport codes from the places", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("London");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    cy.get("[data-cy=search-originCode-note]").should(
+      "have.text",
+      "Picked for you: London – all airports (LON)",
+    );
+    cy.get("[data-cy=provider-link-skyscanner]").should("exist");
+    linkUrl("kayak").then((url) => {
+      expect(url.pathname).to.match(/^\/flights\/LON-LIS\//);
+    });
+
+    // The city's airports are one click away.
+    cy.get("[data-cy=search-originCode-input]").click();
+    cy.get("[data-cy=search-originCode-input-options]")
+      .find("[data-cy=airport-option]")
+      .first()
+      .should("have.attr", "data-code", "LON")
+      .and("contain", "London – all airports");
+    cy.get("[data-cy=search-originCode-input-options]")
+      .find("[data-cy=airport-option][data-code=LGW]")
+      .click();
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LGW");
+    cy.get("[data-cy=search-originCode-note]").should(
+      "have.text",
+      "London Gatwick (LGW)",
+    );
+  });
+
+  it("keeps a code the user typed until they clear it", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("London");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
+    cy.get("[data-cy=search-originCode-input]").clear().type("STN");
+    cy.get("[data-cy=search-origin-input]").clear().type("Paris");
+    // Long enough for the place to settle and be matched.
+    cy.wait(600);
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "STN");
+    // Emptied, it stays empty while the user types, then fills in again.
+    cy.get("[data-cy=search-originCode-input]").clear();
+    cy.wait(600);
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "");
+    cy.get("[data-cy=search-originCode-input]").blur();
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "PAR");
+  });
+
+  it("suggests airports for a misspelt place", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destination-input]").type("Lisbn");
+    cy.get("[data-cy=search-destinationCode-note]").should(
+      "contain",
+      "Choose an airport for Lisbn",
+    );
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "");
+    cy.get("[data-cy=search-destinationCode-choose]").click();
+    cy.get("[data-cy=search-destinationCode-input-options]")
+      .find("[data-cy=airport-option][data-code=LIS]")
+      .click();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+  });
+
+  it("starts from the home airport set in Settings", () => {
+    visitSearch();
+    cy.visit("/settings");
+    cy.get("[data-cy=home-airport-input]").type("gatwick");
+    cy.get("[data-cy=home-airport-input-options]")
+      .find("[data-cy=airport-option][data-code=LGW]")
+      .click();
+    cy.get("[data-cy=home-airport-current]").should(
+      "contain",
+      "London Gatwick (LGW)",
+    );
+
+    cy.visit("/research");
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").should("have.value", "London");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LGW");
+    cy.get("[data-cy=search-originCode-note]").should(
+      "have.text",
+      "Your home airport: London Gatwick (LGW)",
+    );
+
+    // Typing another place replaces it.
+    cy.get("[data-cy=search-origin-input]").clear().type("Berlin");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+
+    cy.visit("/settings");
+    cy.get("[data-cy=home-airport-clear]").click();
+    cy.get("[data-cy=home-airport-current]").should("not.exist");
   });
 
   it("flags an airport code that isn't three letters", () => {

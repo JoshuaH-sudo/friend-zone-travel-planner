@@ -162,6 +162,35 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-stay-input]").should("have.length", 1);
   });
 
+  it("remembers the airport chosen for each place", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Porto");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "OPO");
+    // A code chosen for Porto is kept with the place.
+    cy.get("[data-cy=search-destinationCode-input]").clear().type("FAO");
+    cy.location("pathname").then((path) => visit(path));
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "FAO");
+    cy.get("[data-cy=search-destinationCode-note]").should(
+      "contain",
+      "Saved for this place",
+    );
+    // Other places fill in as usual, and Porto's code comes back.
+    cy.get("[data-cy=search-destination-input]").clear().type("Lisbon{enter}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    cy.get("[data-cy=search-destination-input]").clear().type("Porto{enter}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "FAO");
+    // From picks board places too, and gets the same saved code.
+    cy.get("[data-cy=search-origin-input]").clear().type("Porto{enter}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "FAO");
+    // Clearing it goes back to the airport found for the place.
+    cy.get("[data-cy=search-destinationCode-input]").clear().blur();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "OPO");
+  });
+
   it("saves a found link into the chosen place with the board's search dates", () => {
     seed();
     cy.location("pathname").then((path) => {

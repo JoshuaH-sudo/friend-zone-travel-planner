@@ -27,6 +27,7 @@ import {
 } from "@/lib/app-data-transfer";
 import posthog from "posthog-js";
 import { Download, Upload } from "lucide-react";
+import { HomeAirportSetting } from "./HomeAirportSetting";
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -157,6 +158,8 @@ export default function SettingsPage() {
               currencies="all"
             />
           </div>
+
+          <HomeAirportSetting />
 
           <div className="flex items-center justify-between gap-4">
             <div>

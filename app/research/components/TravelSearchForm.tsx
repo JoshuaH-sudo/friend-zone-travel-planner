@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +42,16 @@ import {
   type TripType,
 } from "@/lib/flight-links";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import {
+  optionForCode,
+  useAirportIndex,
+  type MatchResult,
+} from "@/lib/airports";
+import {
+  AirportCodeCombobox,
+  useAirportLabel,
+} from "./AirportCodeCombobox";
+import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
 import { useSearchDates } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
@@ -86,10 +103,13 @@ function childCount(value: number): number {
   return Math.min(Math.max(value, 0), MAX_CHILDREN);
 }
 
+type CodeName = "originCode" | "destinationCode";
+type PlaceName = "origin" | "destination";
+
 /** What a custom place input (origin or destination) gets from the form. */
 export type PlaceFieldProps = {
   /** Which place this is: the flight origin, or the destination. */
-  name: "origin" | "destination";
+  name: PlaceName;
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -130,6 +150,8 @@ export function TravelSearchForm({
   initialValues,
   createBoard = false,
   renderPlace,
+  savedCodeFor,
+  onCodeChosen,
 }: {
   /**
    * Replace the origin and destination text inputs, e.g. with a picker
@@ -140,11 +162,20 @@ export function TravelSearchForm({
   initialValues?: Partial<TravelSearchValues>;
   /** Offer to start a board from this search. */
   createBoard?: boolean;
+  /**
+   * An airport code saved for a place, e.g. a board place's; used for
+   * both From and To. Pass a stable function (useCallback).
+   */
+  savedCodeFor?: (place: string) => string | undefined;
+  /** The user chose an airport code for a place, or cleared it (""). */
+  onCodeChosen?: (which: PlaceName, place: string, code: string) => void;
 } = {}) {
   const t = useTranslations("search");
   const tf = useTranslations("search.flights");
   const locale = useLocale();
-  const { defaultCurrency } = useSettings();
+  const { defaultCurrency, homeAirport } = useSettings();
+  const ta = useTranslations("search.flights.airport");
+  const airportLabel = useAirportLabel();
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
 
@@ -211,8 +242,75 @@ export function TravelSearchForm({
   const { options, active, validOptions, activeError, updateActive } =
     useSearchDates();
 
+  // Airport codes: filled from the places once the airport list has loaded,
+  // which starts when the flights tab is first shown.
+  const airports = useAirportIndex(kind === "flights");
+  const [codeStates, setCodeStates] = useState<Record<CodeName, CodeState>>(
+    () => ({
+      // Codes passed in count as the user's; otherwise fill them in.
+      originCode: initialValues?.originCode
+        ? { source: "manual", forPlace: initialValues.origin ?? "" }
+        : { source: "auto", forPlace: "" },
+      destinationCode: initialValues?.destinationCode
+        ? { source: "manual", forPlace: initialValues.destination ?? "" }
+        : { source: "auto", forPlace: "" },
+    }),
+  );
+  const setCode = useCallback(
+    (name: CodeName, code: string, state: CodeState) => {
+      setValue(name, code, { shouldValidate: true });
+      setCodeStates((states) => ({ ...states, [name]: state }));
+    },
+    [setValue],
+  );
+  const setOriginCode = useCallback(
+    (code: string, state: CodeState) => setCode("originCode", code, state),
+    [setCode],
+  );
+  const setDestinationCode = useCallback(
+    (code: string, state: CodeState) =>
+      setCode("destinationCode", code, state),
+    [setCode],
+  );
+
+  // Start from the home airport when nothing else says where from.
+  const homeApplied = useRef(false);
+  useEffect(() => {
+    if (!homeAirport || homeApplied.current) return;
+    homeApplied.current = true;
+    if (getValues("origin")?.trim() || getValues("originCode")?.trim()) return;
+    setValue("origin", homeAirport.label, { shouldValidate: true });
+    setOriginCode(homeAirport.code, {
+      source: "home",
+      forPlace: homeAirport.label,
+    });
+  }, [homeAirport, getValues, setValue, setOriginCode]);
+
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
+
+  const originMatch = useAirportAutofill({
+    index: airports,
+    locale,
+    place: values.origin ?? "",
+    code: values.originCode ?? "",
+    state: codeStates.originCode,
+    setCode: setOriginCode,
+    savedCodeFor,
+  });
+  const destinationMatch = useAirportAutofill({
+    index: airports,
+    locale,
+    place: values.destination ?? "",
+    code: values.destinationCode ?? "",
+    state: codeStates.destinationCode,
+    setCode: setDestinationCode,
+    savedCodeFor,
+  });
+  const matches: Record<PlaceName, MatchResult | null> = {
+    origin: originMatch,
+    destination: destinationMatch,
+  };
 
   // Stays: one search per valid date option.
   const staySearchFor = (dates: { checkIn: string; checkOut: string }) =>
@@ -391,8 +489,57 @@ export function TravelSearchForm({
   );
 
   /** A place field with its airport code beside it. */
+  /** What the code box holds and why, or how to fill it. */
+  const codeNote = (which: PlaceName, codeName: CodeName) => {
+    const place = values[which]?.trim() ?? "";
+    if (!airports || !place) return null;
+    const code = (values[codeName] ?? "").trim().toUpperCase();
+    const state = codeStates[codeName];
+    const result = matches[which];
+    let text: ReactNode = null;
+    if (AIRPORT_CODE_REGEX.test(code)) {
+      const option = optionForCode(airports, code);
+      if (!option) return null;
+      const label = airportLabel(option);
+      text =
+        state.source === "auto"
+          ? ta("autoPicked", { label })
+          : state.source === "home"
+            ? ta("home", { label })
+            : state.source === "place"
+              ? ta("savedForPlace", { label })
+              : label;
+    } else if (code) {
+      return null;
+    } else if (result && result.options.length > 0) {
+      text = (
+        <button
+          type="button"
+          className="text-primary font-medium underline-offset-4 hover:underline"
+          onClick={() => document.getElementById(`search-${codeName}`)?.focus()}
+          data-cy={`search-${codeName}-choose`}
+        >
+          {ta("choose", { place })}
+        </button>
+      );
+    } else if (result) {
+      text = ta("none", { place });
+    } else {
+      return null;
+    }
+    return (
+      <p
+        className="text-muted-foreground text-xs"
+        aria-live="polite"
+        data-cy={`search-${codeName}-note`}
+      >
+        {text}
+      </p>
+    );
+  };
+
   const placeWithCode = (
-    which: "origin" | "destination",
+    which: PlaceName,
     input: ReactNode,
     error: ReactNode,
   ) => {
@@ -406,23 +553,65 @@ export function TravelSearchForm({
         </Label>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{input}</div>
-          <Input
-            id={`search-${codeName}`}
-            className="w-20 shrink-0 uppercase"
-            autoComplete="off"
-            maxLength={3}
-            placeholder={which === "origin" ? tf("codePlaceholder") : "LIS"}
-            aria-label={tf(
-              which === "origin" ? "originCodeLabel" : "destinationCodeLabel",
-              { place },
+          <Controller
+            control={control}
+            name={codeName}
+            render={({ field }) => (
+              <AirportCodeCombobox
+                id={`search-${codeName}`}
+                className="w-20 shrink-0"
+                index={airports}
+                suggestions={matches[which]?.options ?? []}
+                value={field.value ?? ""}
+                onChange={(code, how) => {
+                  field.onChange(code);
+                  const placeText = values[which]?.trim() ?? "";
+                  setCodeStates((states) => ({
+                    ...states,
+                    [codeName]: { source: "manual", forPlace: placeText },
+                  }));
+                  // Tell the board about whole codes and cleared boxes.
+                  if (
+                    onCodeChosen &&
+                    placeText &&
+                    (how === "picked" ||
+                      code === "" ||
+                      AIRPORT_CODE_REGEX.test(code))
+                  ) {
+                    onCodeChosen(which, placeText, code.toUpperCase());
+                  }
+                }}
+                onBlur={() => {
+                  field.onBlur();
+                  // A box left empty goes back to filling itself in.
+                  if (!getValues(codeName)?.trim()) {
+                    setCodeStates((states) => ({
+                      ...states,
+                      [codeName]: {
+                        source: "auto",
+                        forPlace: values[which]?.trim() ?? "",
+                      },
+                    }));
+                  }
+                }}
+                placeholder={
+                  which === "origin" ? tf("codePlaceholder") : "LIS"
+                }
+                aria-label={tf(
+                  which === "origin"
+                    ? "originCodeLabel"
+                    : "destinationCodeLabel",
+                  { place },
+                )}
+                invalid={!!errors[codeName]}
+                aria-describedby="search-code-hint"
+                data-cy={`search-${codeName}-input`}
+              />
             )}
-            aria-invalid={errors[codeName] ? true : undefined}
-            aria-describedby="search-code-hint"
-            data-cy={`search-${codeName}-input`}
-            {...register(codeName)}
           />
         </div>
         {error}
+        {codeNote(which, codeName)}
         <FieldError
           data-cy={`search-${codeName}-error`}
           errors={[errors[codeName]]}
@@ -608,7 +797,19 @@ export function TravelSearchForm({
               id="search-code-hint"
               className="text-muted-foreground -mt-2 text-xs"
             >
-              {tf("codeHint")}
+              {tf("codeHint")}{" "}
+              {ta.rich("attribution", {
+                link: (chunks) => (
+                  <a
+                    href="https://ourairports.com/data/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
             </p>
 
             <div className="space-y-2">

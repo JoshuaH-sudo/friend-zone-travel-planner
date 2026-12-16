@@ -132,6 +132,12 @@
       "cookiesConsent": {
         "label": "Cookies akzeptieren",
         "description": "Erlaube das Speichern von Cookies auf deinem Gerät für eine bessere Nutzungserfahrung."
+      },
+      "homeAirport": {
+        "label": "Heimatflughafen",
+        "description": "Füllt „Von“ in der Flugsuche aus. Ein Städtecode wie LON sucht alle Flughäfen der Stadt.",
+        "placeholder": "Stadt oder Code",
+        "clear": "Heimatflughafen entfernen"
       }
     },
     "backup": {
@@ -588,7 +594,7 @@
       "originCodeLabel": "Flughafencode für {place}",
       "destinationCodeLabel": "Flughafencode für {place}",
       "codePlaceholder": "LHR",
-      "codeHint": "Optional: Dreibuchstabige Flughafen- oder Städtecodes (wie LON oder LIS) öffnen auch Skyscanner, Kayak und Momondo.",
+      "codeHint": "Codes werden aus den Orten ausgefüllt und lassen sich ändern. Skyscanner, Kayak und Momondo brauchen sie.",
       "tripType": "Reise",
       "return": "Hin und zurück",
       "oneWay": "Nur Hinflug",
@@ -610,6 +616,17 @@
       "errors": {
         "originRequired": "Gib deinen Abflugort ein.",
         "codeInvalid": "Gib einen dreibuchstabigen Code ein, z. B. LIS."
+      },
+      "airport": {
+        "autoPicked": "Automatisch gewählt: {label}",
+        "home": "Dein Heimatflughafen: {label}",
+        "savedForPlace": "Für diesen Ort gespeichert: {label}",
+        "choose": "Flughafen für {place} wählen",
+        "none": "Kein Flughafen für {place} gefunden. Gib einen Code ein, wenn du ihn kennst.",
+        "metroOption": "{city} – alle Flughäfen",
+        "listLabel": "Flughäfen",
+        "noResults": "Keine passenden Flughäfen.",
+        "attribution": "Flughafendaten von <link>OurAirports</link> (gemeinfrei)."
       }
     }
   },

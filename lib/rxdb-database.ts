@@ -178,6 +178,10 @@ async function createDatabase(): Promise<MyDatabase> {
     },
     boards: {
       schema: boardSchema,
+      migrationStrategies: {
+        // v0 → v1: places may have an airportCode.
+        1: (oldDoc) => oldDoc,
+      },
     },
     settings: {
       schema: userSettingsSchema,
@@ -191,6 +195,8 @@ async function createDatabase(): Promise<MyDatabase> {
         }),
         // v3 → v4: boardsBackfilled is new; unset means "not yet".
         4: (oldDoc) => oldDoc,
+        // v4 → v5: homeAirport is new and optional.
+        5: (oldDoc) => oldDoc,
       },
     },
   });

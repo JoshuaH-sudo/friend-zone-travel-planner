@@ -20,6 +20,25 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Tests
+
+```bash
+bun run test:unit   # unit tests (bun test), e.g. the airport matcher
+bun run cy:run:e2e  # end-to-end tests; needs `bun dev` running
+```
+
+## Data sources
+
+The flight search fills in airport codes from the bundled `lib/airports/airports.json`, built from [OurAirports](https://ourairports.com/data/) data, which is in the public domain. It keeps large and medium airports that have an IATA code and scheduled flights. City codes that cover several airports (LON, NYC…) are kept by hand in `lib/airports/metros.ts`, and names that point at one airport (Wien, Barcelona, Heathrow…) in `lib/airports/places.ts`.
+
+To refresh the data, download `airports.csv` from OurAirports and run:
+
+```bash
+bun run build:airports path/to/airports.csv
+```
+
+The script also lists city codes found in the data that differ from `metros.ts`. Commit the new `airports.json`; the CSV itself stays out of the repository.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

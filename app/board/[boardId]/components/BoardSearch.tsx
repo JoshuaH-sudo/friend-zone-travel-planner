@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import posthog from "posthog-js";
@@ -179,6 +179,31 @@ export function BoardSearch({
   const place = placeNamed(board, destination);
   const source = useBoardStays(board, items, place?.id, place?.name);
 
+  // Airports chosen for places on this board come back for that place.
+  const savedCodeFor = useCallback(
+    (name: string) => placeNamed(board, name)?.airportCode,
+    [board],
+  );
+  // From and To both pick board places, so a code is the place's either way.
+  const saveAirportCode = (
+    _which: "origin" | "destination",
+    name: string,
+    code: string,
+  ) => {
+    const target = placeNamed(board, name);
+    if (!target || (target.airportCode ?? "") === code) return;
+    patchBoard(db, board.id, {
+      places: places.map((p) => {
+        if (p.id !== target.id) return p;
+        const { airportCode: _old, ...rest } = p;
+        return code ? { ...rest, airportCode: code } : rest;
+      }),
+    }).catch((error) => {
+      console.error(error);
+      toast.error(t("saveError"));
+    });
+  };
+
   const createPlace = (name: string) => {
     if (placeNamed(board, name) || places.length >= BOARD_MAX_PLACES) return;
     patchBoard(db, board.id, { places: [...places, newPlace(name)] })
@@ -226,10 +251,13 @@ export function BoardSearch({
             <TravelSearchForm
               initialValues={{
                 destination: leading?.name ?? "",
+                ...(board.origin ? { origin: board.origin } : {}),
                 ...(board.travellers
                   ? { adults: Math.min(board.travellers, 30) }
                   : {}),
               }}
+              savedCodeFor={savedCodeFor}
+              onCodeChosen={saveAirportCode}
               renderPlace={(field) => (
                 <DestinationCombobox
                   field={{

@@ -118,7 +118,20 @@ export type SavedItemDocument = {
 };
 
 /** A named group on a board, such as a candidate city. */
-export type BoardPlace = { id: string; name: string };
+export type BoardPlace = {
+  id: string;
+  name: string;
+  /** The airport or city code the user chose for flights there. */
+  airportCode?: string;
+};
+
+/** The airport flights usually start from, set in Settings. */
+export type HomeAirport = {
+  /** IATA airport or city code, e.g. `LGW` or `LON`. */
+  code: string;
+  /** The place to show in the search's From field, e.g. "London". */
+  label: string;
+};
 
 export const BOARD_MAX_PLACES = 12;
 
@@ -164,6 +177,7 @@ export type UserSettingsDocument = {
   cookiesConsent?: boolean;
   /** Set once boards have been made for trips that had saved items. */
   boardsBackfilled?: boolean;
+  homeAirport?: HomeAirport;
 };
 
 // RxDB Schemas
@@ -519,7 +533,7 @@ const timestamp = {
 } as const;
 
 export const boardSchema: RxJsonSchema<BoardDocument> = {
-  version: 0,
+  version: 1,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -545,6 +559,7 @@ export const boardSchema: RxJsonSchema<BoardDocument> = {
         properties: {
           id: { type: "string", maxLength: 100 },
           name: { type: "string", maxLength: 100 },
+          airportCode: { type: "string", minLength: 3, maxLength: 3 },
         },
         required: ["id", "name"],
       },
@@ -640,7 +655,7 @@ export type SavedItemCollection = RxCollection<
 export const USER_SETTINGS_ID = "user-settings";
 
 export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
-  version: 4,
+  version: 5,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -672,6 +687,14 @@ export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
     },
     boardsBackfilled: {
       type: "boolean",
+    },
+    homeAirport: {
+      type: "object",
+      properties: {
+        code: { type: "string", minLength: 3, maxLength: 3 },
+        label: { type: "string", maxLength: 100 },
+      },
+      required: ["code", "label"],
     },
   },
   required: ["id", "defaultCurrency", "language", "timezone", "dateFormat"],

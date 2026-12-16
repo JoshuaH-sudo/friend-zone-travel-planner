@@ -132,6 +132,12 @@
       "cookiesConsent": {
         "label": "Accept cookies",
         "description": "Allow cookies to be stored on your device for a better experience."
+      },
+      "homeAirport": {
+        "label": "Home airport",
+        "description": "Fills in “From” in flight searches. A city code like LON searches all of its airports.",
+        "placeholder": "City or code",
+        "clear": "Remove home airport"
       }
     },
     "backup": {
@@ -588,7 +594,7 @@
       "originCodeLabel": "Airport code for {place}",
       "destinationCodeLabel": "Airport code for {place}",
       "codePlaceholder": "LHR",
-      "codeHint": "Optional: 3-letter airport or city codes (like LON or LIS) also open Skyscanner, Kayak and Momondo.",
+      "codeHint": "Codes fill in from the places you type, and you can change them. Skyscanner, Kayak and Momondo need them.",
       "tripType": "Trip",
       "return": "Return",
       "oneWay": "One way",
@@ -610,6 +616,17 @@
       "errors": {
         "originRequired": "Enter where you're flying from.",
         "codeInvalid": "Enter a 3-letter code, like LIS."
+      },
+      "airport": {
+        "autoPicked": "Picked for you: {label}",
+        "home": "Your home airport: {label}",
+        "savedForPlace": "Saved for this place: {label}",
+        "choose": "Choose an airport for {place}",
+        "none": "No airport found for {place}. Type a code if you know it.",
+        "metroOption": "{city} – all airports",
+        "listLabel": "Airports",
+        "noResults": "No airports match.",
+        "attribution": "Airport data from <link>OurAirports</link> (public domain)."
       }
     }
   },
