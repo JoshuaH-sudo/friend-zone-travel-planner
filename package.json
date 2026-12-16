@@ -12,7 +12,8 @@
     "cy:run": "cypress run",
     "cy:run:e2e": "cypress run --e2e",
     "test:unit": "bun test lib",
-    "build:airports": "bun scripts/build-airports.ts"
+    "build:airports": "bun scripts/build-airports.ts",
+    "build:places": "bun scripts/build-places.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",
