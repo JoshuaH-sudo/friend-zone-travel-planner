@@ -29,15 +29,20 @@ bun run cy:run:e2e  # end-to-end tests; needs `bun dev` running
 
 ## Data sources
 
-The flight search fills in airport codes from the bundled `lib/airports/airports.json`, built from [OurAirports](https://ourairports.com/data/) data, which is in the public domain. It keeps large and medium airports that have an IATA code and scheduled flights. City codes that cover several airports (LON, NYC…) are kept by hand in `lib/airports/metros.ts`, and names that point at one airport (Wien, Barcelona, Heathrow…) in `lib/airports/places.ts`.
+The flight search fills in airport codes, and place fields can suggest cities, from bundled data in `public/data/places/` (see its `NOTICE.md`):
 
-To refresh the data, download `airports.csv` from OurAirports and run:
+- **Airports** from [OurAirports](https://ourairports.com/data/) (public domain): large and medium airports with an IATA code and scheduled flights.
+- **Cities** from [GeoNames](https://www.geonames.org/) (CC BY 4.0): places of 25,000 people or more, with English and German names.
+
+The matcher lives in `lib/places/`. City codes that cover several airports (LON, NYC…) are kept by hand in `lib/places/city-codes.ts`, and names that point at one airport (Wien, Barcelona, Heathrow…) in `lib/places/airport-names.ts`. The design is in `openspec/changes/add-airport-and-destination-autocomplete/`.
+
+To refresh the data, run:
 
 ```bash
-bun run build:airports path/to/airports.csv
+bun run build:places
 ```
 
-The script also lists city codes found in the data that differ from `metros.ts`. Commit the new `airports.json`; the CSV itself stays out of the repository.
+Downloads are cached in `.cache/places/`. Commit the regenerated files in `public/data/places/`.
 
 ## Learn More
 

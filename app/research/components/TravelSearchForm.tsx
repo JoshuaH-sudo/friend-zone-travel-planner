@@ -42,15 +42,9 @@ import {
   type TripType,
 } from "@/lib/flight-links";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import {
-  optionForCode,
-  useAirportIndex,
-  type MatchResult,
-} from "@/lib/airports";
-import {
-  AirportCodeCombobox,
-  useAirportLabel,
-} from "./AirportCodeCombobox";
+import { optionForCode, type AirportResolution } from "@/lib/places/airports";
+import { useAirportData } from "@/lib/places/useAirportData";
+import { AirportCodeCombobox, useAirportLabel } from "./AirportCodeCombobox";
 import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
 import { useSearchDates } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
@@ -244,7 +238,7 @@ export function TravelSearchForm({
 
   // Airport codes: filled from the places once the airport list has loaded,
   // which starts when the flights tab is first shown.
-  const airports = useAirportIndex(kind === "flights");
+  const airports = useAirportData(kind === "flights");
   const [codeStates, setCodeStates] = useState<Record<CodeName, CodeState>>(
     () => ({
       // Codes passed in count as the user's; otherwise fill them in.
@@ -268,8 +262,7 @@ export function TravelSearchForm({
     [setCode],
   );
   const setDestinationCode = useCallback(
-    (code: string, state: CodeState) =>
-      setCode("destinationCode", code, state),
+    (code: string, state: CodeState) => setCode("destinationCode", code, state),
     [setCode],
   );
 
@@ -291,7 +284,6 @@ export function TravelSearchForm({
 
   const originMatch = useAirportAutofill({
     index: airports,
-    locale,
     place: values.origin ?? "",
     code: values.originCode ?? "",
     state: codeStates.originCode,
@@ -300,14 +292,13 @@ export function TravelSearchForm({
   });
   const destinationMatch = useAirportAutofill({
     index: airports,
-    locale,
     place: values.destination ?? "",
     code: values.destinationCode ?? "",
     state: codeStates.destinationCode,
     setCode: setDestinationCode,
     savedCodeFor,
   });
-  const matches: Record<PlaceName, MatchResult | null> = {
+  const matches: Record<PlaceName, AirportResolution | null> = {
     origin: originMatch,
     destination: destinationMatch,
   };
@@ -498,7 +489,7 @@ export function TravelSearchForm({
     const result = matches[which];
     let text: ReactNode = null;
     if (AIRPORT_CODE_REGEX.test(code)) {
-      const option = optionForCode(airports, code);
+      const option = optionForCode(airports.airports, code);
       if (!option) return null;
       const label = airportLabel(option);
       text =
@@ -560,7 +551,7 @@ export function TravelSearchForm({
               <AirportCodeCombobox
                 id={`search-${codeName}`}
                 className="w-20 shrink-0"
-                index={airports}
+                index={airports?.airports ?? null}
                 suggestions={matches[which]?.options ?? []}
                 value={field.value ?? ""}
                 onChange={(code, how) => {
@@ -594,9 +585,7 @@ export function TravelSearchForm({
                     }));
                   }
                 }}
-                placeholder={
-                  which === "origin" ? tf("codePlaceholder") : "LIS"
-                }
+                placeholder={which === "origin" ? tf("codePlaceholder") : "LIS"}
                 aria-label={tf(
                   which === "origin"
                     ? "originCodeLabel"
@@ -802,6 +791,16 @@ export function TravelSearchForm({
                 link: (chunks) => (
                   <a
                     href="https://ourairports.com/data/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {chunks}
+                  </a>
+                ),
+                geonames: (chunks) => (
+                  <a
+                    href="https://www.geonames.org/"
                     target="_blank"
                     rel="noreferrer"
                     className="underline underline-offset-2"

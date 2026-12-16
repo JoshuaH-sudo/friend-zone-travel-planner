@@ -4,10 +4,11 @@
  * local name, and decide between towns that share a name (Barcelona,
  * Spain over Barcelona, Venezuela). English and German names both work.
  *
- * Each name wins over any other airport with the same city name, unless
- * the user adds a country that rules it out ("Naples, USA").
+ * Each name wins over any city or airport with the same name, unless the
+ * user adds a country that rules it out ("Naples, USA"). Used by
+ * `resolveAirport()` for free text; a picked place uses coordinates.
  */
-export const PLACE_NAMES: Record<string, string[]> = {
+export const AIRPORT_NAMES: Record<string, string[]> = {
   // Airports known by their own name.
   AMS: ["Schiphol"],
   CDG: ["Charles de Gaulle", "Roissy"],

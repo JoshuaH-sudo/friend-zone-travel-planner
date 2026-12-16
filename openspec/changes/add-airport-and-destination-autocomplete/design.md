@@ -92,7 +92,17 @@ The results are ordered by tier, then by population, highest first. The country 
 **Airport resolution** `resolveAirport(input, airports, cityCodes)` returns either `{ kind: "confident", code, label, reason }` or `{ kind: "suggestions", options }`. It works in this order:
 1. **A code already typed as the place or in brackets**: the same rule `airportCode()` uses. Confident.
 2. **Picked city with coordinates**: find large airports within 100 km and medium airports within 60 km, sorted by distance. If two or more belong to one city code, use the city code (confident). If there is exactly one, or the nearest is a large airport more than twice as close as the next, use it (confident). If there are several otherwise, give suggestions. If there are none, give suggestions from the nearest three within 250 km.
-3. **Free text**: match the normalised query against city-code names, airport `municipality`, and airport names, using tiers 1 to 3 only, plus the country filter. If a city code matches by name, or two or more matching airports share a city code, use the city code (confident). If exactly one airport matches, it's confident. With several, give suggestions. With none, and the city data loaded, treat a city with exactly that name (tier 1, biggest first) as if it was picked (rule 2). A matching municipality wins over a matching airport name, so "Porto" is OPO and not "Salgado Filho Porto Alegre". Otherwise there's nothing.
+3. **Free text**, with the country filter applied throughout:
+   1. **A city-code name** ("London", "Mailand") gives the city code. Confident.
+   2. **A hand-kept name** from `lib/places/airport-names.ts` ("Wien" → VIE, "Algarve" → FAO, "Heathrow" → LHR, "Barcelona" → BCN rather than Barcelona, Venezuela) gives that airport. Confident. This list fills gaps where OurAirports files an airport under another town or a local name, and settles towns that share a name.
+   3. **An airport named outright**: when the text contains a word like "airport" or "Flughafen", airports whose name contains the rest ("Fiumicino airport" → FCO) come before the town of that name.
+   4. **The clearly biggest city of that name**: with the city data loaded, the tier 1 city with the most people, if the next city of that name has under a tenth of its population, is treated as picked (rule 2). So "Naples" is Naples, Italy, not Naples, Florida, and "Potsdam" finds BER. "Portland" (Oregon vs Maine) is too close to call and falls through. A region hint narrows the cities first ("Portland, Maine" → PWM). This only fills a code for a city of 100,000 or more, or when the text names the country or region: small towns share names across countries, and the town meant may be too small for the data ("Nazaré" would otherwise find Nazaré, Brazil). A smaller town's nearest airports are offered instead ("Sintra" offers LIS; "Sintra, Portugal" fills it).
+   5. **Airports by municipality, then by name** (a whole word run, so "Heathrow" works): one match is confident; two or more that share a city code give the city code; otherwise suggestions. A municipality match wins over a name match, so "Porto" is OPO and not "Salgado Filho Porto Alegre".
+   6. **A prefix** of a municipality or name only suggests.
+   7. **One typo away** (5 or more letters): the airports of the closest municipality or city are offered as suggestions, never filled in ("Lisbn" offers LIS).
+   8. **"Lisbon Portugal" without a comma**: only when everything above found nothing, the last one to three words are tried as a country. This is tried last so "New Jersey" isn't read as "New" in Jersey.
+
+   In rule 2, besides one airport or a large airport more than twice as close as the next, **exactly one large airport among medium ones** is also confident (Sintra: LIS rather than Cascais).
 
 **Worked examples**
 
@@ -105,12 +115,18 @@ The results are ordered by tier, then by population, highest first. The country 
 | "New York" | NYC (auto) | The city-code name matches. |
 | "Porto" | OPO (auto) | One airport in municipality Porto. |
 | "Sintra" (picked from the city list) | LIS (auto) | No airport in Sintra; LIS is a large airport about 25 km away, and the next large airport (FAO) is about 230 km away. |
-| "Sintra" (typed, not picked) | LIS (auto) once cities are loaded | No airport match, so it falls back to the best tier 1 city (rule 3). |
-| "Lisbn" | Suggestion "Lisbon, Portugal", code left empty | Only a tier 4 typo match: never automatic. |
+| "Sintra" (typed, not picked) | LIS offered, code left empty | A town of 26,000: too small to fill from typed text alone (rule 3.4). "Sintra, Portugal" fills LIS. |
+| "Lisbn" | Suggestion "Lisbon, Portugal"; LIS offered in the code picker, code left empty | Only a tier 4 typo match: never automatic. |
 | "Grandma's cabin" | No suggestions, no code | Free text is kept. Google Flights and Expedia use the text, and the other providers still show "needs codes". |
-| "Frankfurt" | Suggestions FRA, HHN | Both municipalities start with "Frankfurt" (FRA's is "Frankfurt am Main"), so it's a prefix match on two airports with no shared city code. The code stays empty until the user chooses. |
+| "Frankfurt" | FRA (auto) | A hand-kept name; also the only large airport near the city (Hahn is over 100 km away). |
+| "Wien", "Naples", "Florence" | VIE, NAP, FLR (auto) | Hand-kept names, and the biggest city of that name, over small towns with airports in the US. |
+| "Portland" | Suggestions PDX, PWM | Two cities of that name, neither much bigger: left to the user. "Portland, Maine" → PWM. |
+| "Lisbon Portugal" | LIS (auto) | No comma: the trailing country is tried once nothing else matched. |
+| "Fiumicino airport" | FCO (auto) | Says "airport", so the airport named Fiumicino wins over the town. |
 
 ### 5. Auto vs manual codes
+
+*As built:* the source is kept in component state in `TravelSearchForm` (`codeStates`) and applied by `useAirportAutofill`, rather than as form values. It has two more values than below: `"home"` for the home airport from Settings and `"place"` for an airport a board place remembers. Both are kept while the place is the one they were set for.
 
 Two fields that aren't validated are added to `TravelSearchValues`: `originCodeSource` and `destinationCodeSource`, set to `"auto" | "manual"`, defaulting to `"auto"`.
 

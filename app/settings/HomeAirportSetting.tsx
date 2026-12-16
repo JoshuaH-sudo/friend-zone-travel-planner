@@ -4,9 +4,11 @@ import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/lib/SettingsProvider";
-import { optionForCode, useAirportIndex } from "@/lib/airports";
+import { optionForCode } from "@/lib/places/airports";
+import { useAirportData } from "@/lib/places/useAirportData";
 import {
   AirportCodeCombobox,
+  optionCity,
   useAirportLabel,
 } from "@/app/research/components/AirportCodeCombobox";
 
@@ -14,7 +16,7 @@ import {
 export function HomeAirportSetting() {
   const t = useTranslations("settings.general.homeAirport");
   const { homeAirport, setHomeAirport } = useSettings();
-  const airports = useAirportIndex();
+  const airports = useAirportData()?.airports ?? null;
   const airportLabel = useAirportLabel();
 
   const current =
@@ -58,7 +60,7 @@ export function HomeAirportSetting() {
           placeholder={t("placeholder")}
           aria-label={t("label")}
           onPick={(option) =>
-            setHomeAirport({ code: option.code, label: option.city })
+            setHomeAirport({ code: option.code, label: optionCity(option) })
           }
           data-cy="home-airport-input"
         />

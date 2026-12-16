@@ -15,6 +15,8 @@ Both problems can be fixed on the device, with no account and no server, by bund
 - **One shared place picker.** The board's `DestinationCombobox` becomes a shared component used by `/research`, the board search and the flight From field. On boards, it keeps the "add to board" option.
 - **Data is loaded only when needed.** Airports are loaded when the Flights tab opens. Cities are loaded when the user starts typing in a place field. Neither is part of the JavaScript bundle.
 - **Attribution.** GeoNames is credited under the suggestions and on the support page, as CC BY 4.0 requires. OurAirports gets a courtesy credit.
+- **A home airport in Settings** pre-fills From when nothing else says where from.
+- **Board places remember a chosen airport**, so choosing LGW for a board's London brings LGW back next time (`BoardPlace.airportCode`, with an RxDB migration).
 - **A unit test runner for the matcher.** `bun test` (built into Bun, no new dependency) runs the matcher's worked examples exactly. Cypress covers the UI.
 
 ## Capabilities
@@ -35,12 +37,12 @@ Both problems can be fixed on the device, with no account and no server, by bund
 - **Translations**: new `places.*` keys and new `search.flights.*` keys, in both `messages/en.json` and `messages/de.json`.
 - **Tests**: `package.json` gets a `test:unit` script (`bun test lib`). There's a new `cypress/e2e/place-autocomplete.cy.ts`, `cypress/e2e/flight-search.cy.ts` is extended, and data fixtures go in `cypress/fixtures/places/`.
 - **Size**: 84 KB (gzipped) when the Flights tab opens, about 140 KB (cities and regions) when a place field is first focused, and about 300 KB more in the background after that. The repository grows by about 1.4 MB of JSON.
-- **Dependencies**: none new. No database schema change.
+- **Dependencies**: none new.
+- **Database**: `BoardPlace` gains an optional `airportCode`, with a schema version bump and migration. Settings gain an optional `homeAirport`.
 
 ## Out of Scope
 
 - Online place search. Photon (komoot) could be an opt-in setting later. Nominatim's usage policy forbids autocomplete, so it won't be used for this.
-- A home airport in Settings that pre-fills From. Deferred: it needs a settings schema change and is easy to add once codes are picked automatically.
-- Board places remembering a chosen airport, and storing coordinates on board places. Deferred: both need an RxDB schema version and migration, and a board place's name can be looked up in the city list when it's used.
+- Storing coordinates on board places. Deferred: it needs another RxDB migration, and a board place's name can be looked up in the city list when it's used.
 - Train stations, ferry ports, and airports with no scheduled service.
 - Translating city names into languages other than English and German.

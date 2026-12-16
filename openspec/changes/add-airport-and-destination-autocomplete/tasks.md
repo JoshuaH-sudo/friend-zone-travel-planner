@@ -14,6 +14,7 @@ The project has no unit test runner today. This change adds `bun test` (built in
 - [x] 2.2 Add `lib/places/match.ts` `searchCities()` and the own-places matcher (tiers, population order, country filter, at most 8, own places first with duplicates hidden). Verify with `bun test lib/places/match.test.ts` using fixture rows: "Par" → Paris before Paraná, "Lissabon", "Sao Paulo", "Portland, United States", "Lisbn" is tier 4 only.
 - [x] 2.3 Add `lib/places/airports.ts` `resolveAirport()` (design §4: codes, a picked city's distance rule, free text, city-code preference). Verify with `bun test lib/places/airports.test.ts` covering every row of the design's worked-examples table: London → LON, New York → NYC, Porto → OPO, Sintra picked and typed → LIS, "Lisbon, Portugal" → LIS, "Lisbn" → no code, "Grandma's cabin" → nothing, Frankfurt → suggestions FRA and HHN.
 - [x] 2.4 Add `lib/places/load.ts` (one fetch per file, module-level promises, index built once, a retry after a failure) and `lib/places/recent.ts` (`fzt-recent-places`, max 8, every storage call in try/catch). Verify with `npx tsc --noEmit` and `bun test lib/places/recent.test.ts` (dedupe, order, cap, broken JSON in storage).
+- [x] 2.5 Consolidate onto `lib/places`: carry over the hand-kept names (`airport-names.ts`), add the free-text rules of design §4.3, and add `searchAirports()` and `optionForCode()` for the code picker. Delete the earlier `lib/airports/` and `scripts/build-airports.ts`. Verify with `bun test lib/places/airports.data.test.ts`, which runs the earlier matcher's cases against the real bundled data.
 
 ## 3. Place autocomplete UI
 
@@ -24,8 +25,9 @@ The project has no unit test runner today. This change adds `bun test` (built in
 
 ## 4. Airport auto-select UI
 
-- [ ] 4.1 Load airports when the Flights tab is shown. Add `originCodeSource`/`destinationCodeSource` and the debounced resolver in `TravelSearchForm`: auto fills or clears, manual is never touched, and clearing returns to auto (design §5). Verify with `npx tsc --noEmit` and new tests in `cypress/e2e/flight-search.cy.ts`: London → LON with the "Auto" badge, Porto → OPO, the Sintra pick → LIS with the airport name, "Lisbn" and "Grandma's cabin" leave it empty, and the airport request is made only after switching to Flights.
-- [ ] 4.2 Add `components/places/AirportCodeCombobox.tsx` on `components/ui/combobox.tsx` (or the `PlaceCombobox` pattern if base-ui can't take free typing) and use it in `placeWithCode()`. Update the `codeHint` text and add the new `search.flights.*` strings in both languages. Verify with `flight-search.cy.ts`: LON options listed first for London, Frankfurt suggestions with no auto code, typing "lcy" works, a manual LGW survives a From change, and clearing makes it automatic again.
+- [x] 4.1 Load airports when the Flights tab is shown. Add `originCodeSource`/`destinationCodeSource` and the debounced resolver in `TravelSearchForm`: auto fills or clears, manual is never touched, and clearing returns to auto (design §5). Verify with `npx tsc --noEmit` and new tests in `cypress/e2e/flight-search.cy.ts`: London → LON with the "Auto" badge, Porto → OPO, the Sintra pick → LIS with the airport name, "Lisbn" and "Grandma's cabin" leave it empty, and the airport request is made only after switching to Flights.
+- [x] 4.2 (Built as `app/research/components/AirportCodeCombobox.tsx`, a hand-rolled combobox, with `useAirportAutofill.ts`.) Add `components/places/AirportCodeCombobox.tsx` on `components/ui/combobox.tsx` (or the `PlaceCombobox` pattern if base-ui can't take free typing) and use it in `placeWithCode()`. Update the `codeHint` text and add the new `search.flights.*` strings in both languages. Verify with `flight-search.cy.ts`: LON options listed first for London, typing "lcy" works, a manual LGW survives a From change, and clearing makes it automatic again.
+- [x] 4.4 Home airport in Settings (`app/settings/HomeAirportSetting.tsx`) and board places remembering an airport (`BoardPlace.airportCode`, RxDB migration). Verify with `flight-search.cy.ts` "starts from the home airport set in Settings" and `board-search.cy.ts` "remembers the airport chosen for each place".
 - [ ] 4.3 Update the existing "builds prefilled flight links" test so codes come from auto-select (London → LON, Lisbon → LIS) as well as typing, and add the all-five-providers scenario. Verify that `flight-search.cy.ts` passes.
 
 ## 5. Attribution and integration
@@ -36,4 +38,4 @@ The project has no unit test runner today. This change adds `bun test` (built in
 ## Workflow follow-up
 
 - Archive the change after review to create `openspec/specs/destination-autocomplete/spec.md` and `openspec/specs/airport-autoselect/spec.md`.
-- Deferred, as separate changes: a home airport in Settings, board places remembering an airport or coordinates (RxDB migration), and opt-in online search through Photon.
+- Deferred, as separate changes: board places storing coordinates (RxDB migration), and opt-in online search through Photon.

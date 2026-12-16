@@ -626,7 +626,7 @@
         "metroOption": "{city} – alle Flughäfen",
         "listLabel": "Flughäfen",
         "noResults": "Keine passenden Flughäfen.",
-        "attribution": "Flughafendaten von <link>OurAirports</link> (gemeinfrei)."
+        "attribution": "Flughafendaten von <link>OurAirports</link> (gemeinfrei), Städtedaten von <geonames>GeoNames</geonames> (CC BY 4.0)."
       }
     }
   },

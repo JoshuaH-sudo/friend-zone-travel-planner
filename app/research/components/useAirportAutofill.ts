@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  matchPlace,
-  normalise,
   optionForCode,
-  type AirportIndex,
-  type MatchResult,
-} from "@/lib/airports";
+  resolveAirport,
+  type AirportResolution,
+} from "@/lib/places/airports";
+import { normalise } from "@/lib/places/normalise";
+import type { AirportData } from "@/lib/places/useAirportData";
 import { airportCode } from "@/lib/flight-links";
 
 /**
@@ -41,34 +41,33 @@ function useSettled<T>(value: T, ms: number): T {
  */
 export function useAirportAutofill({
   index,
-  locale,
   place,
   code,
   state,
   setCode,
   savedCodeFor,
 }: {
-  index: AirportIndex | null;
-  locale: string;
+  /** The airport data, once loaded (`useAirportData`). */
+  index: AirportData | null;
   place: string;
   code: string;
   state: CodeState;
   setCode: (code: string, state: CodeState) => void;
   /** A code the user saved for this place earlier, e.g. on a board. */
   savedCodeFor?: (place: string) => string | undefined;
-}): MatchResult | null {
+}): AirportResolution | null {
   const settledPlace = useSettled(place.trim(), SETTLE_MS);
 
-  const result = useMemo<MatchResult | null>(() => {
+  const result = useMemo<AirportResolution | null>(() => {
     if (!index || !settledPlace) return null;
     // "Lisbon (LIS)" or a bare "LIS" already names the code.
     const inline = airportCode(settledPlace, "");
     if (inline) {
-      const option = optionForCode(index, inline);
+      const option = optionForCode(index.airports, inline);
       return option ? { pick: option, options: [option] } : { options: [] };
     }
-    return matchPlace(index, settledPlace, locale);
-  }, [index, settledPlace, locale]);
+    return resolveAirport(settledPlace, index);
+  }, [index, settledPlace]);
 
   useEffect(() => {
     if (!index) return;

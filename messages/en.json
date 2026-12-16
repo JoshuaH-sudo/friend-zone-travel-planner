@@ -626,7 +626,7 @@
         "metroOption": "{city} – all airports",
         "listLabel": "Airports",
         "noResults": "No airports match.",
-        "attribution": "Airport data from <link>OurAirports</link> (public domain)."
+        "attribution": "Airport data from <link>OurAirports</link> (public domain); city data from <geonames>GeoNames</geonames> (CC BY 4.0)."
       }
     }
   },

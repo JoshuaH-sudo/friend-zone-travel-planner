@@ -1,48 +1,47 @@
 "use client";
 
-import {
-  useId,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Plane } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
-  normalise,
   searchAirports,
   type AirportIndex,
   type AirportOption,
-} from "@/lib/airports";
+} from "@/lib/places/airports";
+import { normalise } from "@/lib/places/normalise";
+
+/** The city an option is for: a city code's name or an airport's town. */
+export function optionCity(option: AirportOption): string {
+  return option.kind === "city" ? option.name : option.municipality;
+}
 
 /** "London – all airports (LON)" or "London Heathrow (LHR)". */
 export function useAirportLabel() {
   const t = useTranslations("search.flights.airport");
   return (option: AirportOption) =>
-    option.kind === "metro"
-      ? `${t("metroOption", { city: option.city })} (${option.code})`
+    option.kind === "city"
+      ? `${t("metroOption", { city: option.name })} (${option.code})`
       : `${option.name} (${option.code})`;
 }
 
 function OptionText({ option }: { option: AirportOption }) {
   const t = useTranslations("search.flights.airport");
-  if (option.kind === "metro") {
+  if (option.kind === "city") {
     return (
       <span className="min-w-0 flex-1 truncate font-medium">
-        {t("metroOption", { city: option.city })}
+        {t("metroOption", { city: option.name })}
       </span>
     );
   }
   // Add the city when the airport's name doesn't say it.
-  const showCity = !normalise(option.name).includes(normalise(option.city));
+  const city = option.municipality;
+  const showCity = !normalise(option.name).includes(normalise(city));
   return (
     <span className="min-w-0 flex-1 truncate">
       {option.name}
-      {showCity && (
-        <span className="text-muted-foreground"> · {option.city}</span>
-      )}
+      {showCity && <span className="text-muted-foreground"> · {city}</span>}
     </span>
   );
 }

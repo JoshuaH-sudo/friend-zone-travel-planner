@@ -74,9 +74,34 @@ A typo match, or text that matches no airport or city, SHALL NOT fill a code.
 ### Requirement: Several matches are suggested, not filled
 When a place matches several airports that don't share a city code, the app SHALL leave the code empty, or as it was when the visitor set it, and SHALL offer the matching airports in the code picker.
 
-#### Scenario: Two airports, no city code
-- **WHEN** the visitor types "Frankfurt" in the To field
-- **THEN** the To code stays empty, and the code picker offers "Frankfurt Main (FRA)" and "Frankfurt-Hahn (HHN)"
+#### Scenario: Two cities of the same name
+- **WHEN** the visitor types "Portland" in the To field
+- **THEN** the To code stays empty, and the code picker offers "Portland (PDX)" and "Portland (PWM)"
+
+### Requirement: A clearly meant place is filled
+When typed text names a hand-kept place, or the clearly biggest city of that name, the app SHALL fill the code from it.
+
+#### Scenario: German name of a city
+- **WHEN** the visitor types "Wien" in the To field
+- **THEN** the To code becomes "VIE"
+
+#### Scenario: A big city over a small town of the same name
+- **WHEN** the visitor types "Naples" in the To field
+- **THEN** the To code becomes "NAP", not the code for Naples, Florida
+
+### Requirement: Home airport
+The visitor SHALL be able to choose a home airport in Settings. When the From field and its code are both empty, a flight search SHALL start with From set to the home airport.
+
+#### Scenario: From starts at home
+- **WHEN** the visitor has chosen London Gatwick as home airport and opens the Flights tab
+- **THEN** From shows the home airport's place, and the From code is "LGW"
+
+### Requirement: Board places remember an airport
+On a board, a code the visitor chooses for a place SHALL be saved with that place and filled in again whenever that place is searched.
+
+#### Scenario: Chosen airport comes back
+- **WHEN** the visitor chooses "LGW" for the board place "London", switches to another place, and back to "London"
+- **THEN** the code is "LGW" again
 
 ### Requirement: Code picker
 The code field beside From and To SHALL be a picker. It SHALL list the matching city code first, as "<city> – all airports (<code>)", followed by its airports, as "<airport name> (<code>)" with a trailing "Airport" or "International Airport" left out. The visitor SHALL still be able to type any 3-letter code, which is checked as before.

@@ -45,15 +45,18 @@ describe("worked examples (design §4)", () => {
     expect(result.pick).toMatchObject({ kind: "airport", code: "LIS" });
   });
 
-  test("Sintra typed → LIS once cities are loaded", () => {
-    expect(pickOf("Sintra")).toBe("LIS");
+  test("Sintra typed: a small town, so LIS is offered, not filled", () => {
+    const result = resolveAirport("Sintra", { airports, cities });
+    expect(result.pick).toBeUndefined();
+    expect(result.options.map((o) => o.code)).toContain("LIS");
+    expect(pickOf("Sintra, Portugal")).toBe("LIS");
     expect(pickOf("Sintra", false)).toBeUndefined();
   });
 
-  test("a typo picks nothing", () => {
-    expect(resolveAirport("Lisbn", { airports, cities })).toEqual({
-      options: [],
-    });
+  test("a typo suggests, but picks nothing", () => {
+    const result = resolveAirport("Lisbn", { airports, cities });
+    expect(result.pick).toBeUndefined();
+    expect(result.options.map((o) => o.code)).toContain("LIS");
   });
 
   test("free text with no airport", () => {
@@ -62,10 +65,9 @@ describe("worked examples (design §4)", () => {
     });
   });
 
-  test("Frankfurt → suggestions only", () => {
+  test("Frankfurt → FRA, the one large airport near it", () => {
     const result = resolveAirport("Frankfurt", { airports, cities });
-    expect(result.pick).toBeUndefined();
-    expect(result.options.map((o) => o.code)).toEqual(["FRA", "HHN"]);
+    expect(result.pick).toMatchObject({ kind: "airport", code: "FRA" });
   });
 
   test("Paris → PAR", () => {
