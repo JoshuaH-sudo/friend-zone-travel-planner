@@ -44,6 +44,10 @@ import {
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { optionForCode, type AirportResolution } from "@/lib/places/airports";
 import { useAirportData } from "@/lib/places/useAirportData";
+import type { OwnPlace } from "@/lib/places/match";
+import type { PlaceRef } from "@/lib/places/types";
+import { PlaceCombobox, type PlaceName } from "@/components/places/PlaceCombobox";
+import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
 import { AirportCodeCombobox, useAirportLabel } from "./AirportCodeCombobox";
 import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
 import { useSearchDates } from "./SearchDatesContext";
@@ -98,19 +102,6 @@ function childCount(value: number): number {
 }
 
 type CodeName = "originCode" | "destinationCode";
-type PlaceName = "origin" | "destination";
-
-/** What a custom place input (origin or destination) gets from the form. */
-export type PlaceFieldProps = {
-  /** Which place this is: the flight origin, or the destination. */
-  name: PlaceName;
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  onBlur: () => void;
-  invalid: boolean;
-  placeholder: string;
-};
 
 /** The last tab the user picked, kept between visits. */
 function useSearchKind() {
@@ -143,15 +134,18 @@ function useSearchKind() {
 export function TravelSearchForm({
   initialValues,
   createBoard = false,
-  renderPlace,
+  boardPlaces,
+  onCreatePlace,
+  onPlaceTextChange,
   savedCodeFor,
   onCodeChosen,
 }: {
-  /**
-   * Replace the origin and destination text inputs, e.g. with a picker
-   * over a board's places. Called once for each field.
-   */
-  renderPlace?: (field: PlaceFieldProps) => ReactNode;
+  /** A board's places, suggested first in both place fields. */
+  boardPlaces?: string[];
+  /** Offer to add typed text as a new board place. */
+  onCreatePlace?: (name: string) => void;
+  /** The text of a place field changed. */
+  onPlaceTextChange?: (which: PlaceName, value: string) => void;
   /** Starting values, e.g. a board's place and travellers. */
   initialValues?: Partial<TravelSearchValues>;
   /** Offer to start a board from this search. */
@@ -236,6 +230,21 @@ export function TravelSearchForm({
   const { options, active, validOptions, activeError, updateActive } =
     useSearchDates();
 
+  // Places picked from the suggestions, kept for their coordinates.
+  const [picked, setPicked] = useState<
+    Partial<Record<PlaceName, PlaceRef | undefined>>
+  >({});
+  const tripStops = useTripStopPlaces();
+  const ownPlaces = useMemo<OwnPlace[]>(
+    () => [
+      ...(boardPlaces ?? []).map(
+        (label): OwnPlace => ({ group: "board", label }),
+      ),
+      ...tripStops,
+    ],
+    [boardPlaces, tripStops],
+  );
+
   // Airport codes: filled from the places once the airport list has loaded,
   // which starts when the flights tab is first shown.
   const airports = useAirportData(kind === "flights");
@@ -285,6 +294,7 @@ export function TravelSearchForm({
   const originMatch = useAirportAutofill({
     index: airports,
     place: values.origin ?? "",
+    picked: picked.origin,
     code: values.originCode ?? "",
     state: codeStates.originCode,
     setCode: setOriginCode,
@@ -293,6 +303,7 @@ export function TravelSearchForm({
   const destinationMatch = useAirportAutofill({
     index: airports,
     place: values.destination ?? "",
+    picked: picked.destination,
     code: values.destinationCode ?? "",
     state: codeStates.destinationCode,
     setCode: setDestinationCode,
@@ -398,37 +409,35 @@ export function TravelSearchForm({
     </>
   );
 
-  const placeInput = (name: "origin" | "destination") => {
+  const placeInput = (name: PlaceName) => {
     const placeholder =
       name === "origin" ? tf("originPlaceholder") : t("destinationPlaceholder");
-    return renderPlace ? (
+    return (
       <Controller
         control={control}
         name={name}
         render={({ field }) => (
-          <>
-            {renderPlace({
+          <PlaceCombobox
+            field={{
               name,
               id: `search-${name}`,
               value: field.value ?? "",
-              onChange: field.onChange,
+              onChange: (value) => {
+                field.onChange(value);
+                onPlaceTextChange?.(name, value);
+              },
               onBlur: field.onBlur,
               invalid: !!errors[name],
               placeholder,
-            })}
-          </>
+            }}
+            place={picked[name]}
+            onPlaceChange={(place) =>
+              setPicked((all) => ({ ...all, [name]: place }))
+            }
+            ownPlaces={ownPlaces}
+            onCreate={onCreatePlace}
+          />
         )}
-      />
-    ) : (
-      <Input
-        id={`search-${name}`}
-        autoComplete="off"
-        required
-        aria-required
-        placeholder={placeholder}
-        aria-invalid={errors[name] ? true : undefined}
-        data-cy={`search-${name}-input`}
-        {...register(name)}
       />
     );
   };

@@ -7,6 +7,7 @@ import {
   type AirportResolution,
 } from "@/lib/places/airports";
 import { normalise } from "@/lib/places/normalise";
+import type { PlaceRef } from "@/lib/places/types";
 import type { AirportData } from "@/lib/places/useAirportData";
 import { airportCode } from "@/lib/flight-links";
 
@@ -42,6 +43,7 @@ function useSettled<T>(value: T, ms: number): T {
 export function useAirportAutofill({
   index,
   place,
+  picked,
   code,
   state,
   setCode,
@@ -50,6 +52,8 @@ export function useAirportAutofill({
   /** The airport data, once loaded (`useAirportData`). */
   index: AirportData | null;
   place: string;
+  /** The city picked from the suggestions, with its coordinates. */
+  picked?: PlaceRef;
   code: string;
   state: CodeState;
   setCode: (code: string, state: CodeState) => void;
@@ -66,8 +70,10 @@ export function useAirportAutofill({
       const option = optionForCode(index.airports, inline);
       return option ? { pick: option, options: [option] } : { options: [] };
     }
-    return resolveAirport(settledPlace, index);
-  }, [index, settledPlace]);
+    // Coordinates only describe the text they were picked with.
+    const near = picked?.label.trim() === settledPlace ? picked : undefined;
+    return resolveAirport(settledPlace, { ...index, place: near });
+  }, [index, settledPlace, picked]);
 
   useEffect(() => {
     if (!index) return;

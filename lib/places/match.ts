@@ -194,7 +194,8 @@ export function isOwnPlace(city: City, own: OwnPlace[], locale: string): boolean
   const names = new Set(city.names.map(normalise));
   names.add(normalise(cityName(city, locale)));
   return own.some((place) => {
-    if (place.place && place.place.cc !== city.cc) return false;
+    // A trip stop's country isn't known (""); match it on the name alone.
+    if (place.place?.cc && place.place.cc !== city.cc) return false;
     const label = normalise(place.label.split(",")[0]);
     return names.has(label);
   });

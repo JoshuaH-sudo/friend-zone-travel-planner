@@ -898,14 +898,32 @@
     "noPlacesHint": "Add places to compare them",
     "pastePlaceholder": "Paste a link or note into this board",
     "search": {
-      "addToPlaces": "Add “{name}” to places",
       "placeAdded": "Added {name} to places",
-      "noPlaces": "No places yet: type a destination to add one",
       "savedTo": "Saved to {place}",
       "saved": "Saved to the board",
       "savedTitlePlace": "Saved to {place}",
       "saveError": "Couldn't save the link."
     },
     "planBoard": "Plan as a trip"
+  },
+  "places": {
+    "groups": {
+      "board": "On this board",
+      "stop": "Trip stops",
+      "recent": "Recent",
+      "cities": "Cities"
+    },
+    "noMatches": "No matching places. You can still use what you typed.",
+    "addToBoard": "Add “{name}” to places",
+    "listLabel": "Suggested places",
+    "attribution": "City data: <link>GeoNames</link> (CC BY 4.0)"
+  },
+  "support": {
+    "dataSources": {
+      "title": "Data sources",
+      "description": "Place suggestions and airport codes come from open data bundled with the app, so typing a place never sends it anywhere.",
+      "geonames": "City names, populations and locations from <link>GeoNames</link>, licensed under <licence>CC BY 4.0</licence>. Filtered to places of 25,000 people or more.",
+      "ourairports": "Airports from <link>OurAirports</link>, in the public domain. Thanks to OurAirports and its contributors."
+    }
   }
 }

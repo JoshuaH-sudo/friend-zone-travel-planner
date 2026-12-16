@@ -29,7 +29,6 @@ import {
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
-import { DestinationCombobox } from "./DestinationCombobox";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
@@ -176,6 +175,7 @@ export function BoardSearch({
   const leading =
     places.find((p) => p.id === board.leadingPlaceId) ?? places[0];
   const [destination, setDestination] = useState(leading?.name ?? "");
+  const boardPlaceNames = useMemo(() => places.map((p) => p.name), [places]);
   const place = placeNamed(board, destination);
   const source = useBoardStays(board, items, place?.id, place?.name);
 
@@ -258,21 +258,14 @@ export function BoardSearch({
               }}
               savedCodeFor={savedCodeFor}
               onCodeChosen={saveAirportCode}
-              renderPlace={(field) => (
-                <DestinationCombobox
-                  field={{
-                    ...field,
-                    onChange: (value) => {
-                      field.onChange(value);
-                      // Saved stays follow the destination, not the origin.
-                      if (field.name === "destination") setDestination(value);
-                    },
-                  }}
-                  places={places.map((p) => p.name)}
-                  canCreate={places.length < BOARD_MAX_PLACES}
-                  onCreate={createPlace}
-                />
-              )}
+              boardPlaces={boardPlaceNames}
+              onCreatePlace={
+                places.length < BOARD_MAX_PLACES ? createPlace : undefined
+              }
+              onPlaceTextChange={(which, value) => {
+                // Saved stays follow the destination, not the origin.
+                if (which === "destination") setDestination(value);
+              }}
             />
           </CardContent>
         </Card>

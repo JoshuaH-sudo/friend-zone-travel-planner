@@ -81,10 +81,10 @@ describe("Search page", () => {
 
   /** Links need a destination; most tests only care about the rest. */
   const typeDestination = () =>
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
 
   const fillLisbonSearch = () => {
-    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal{esc}");
     pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-input-0]").type("7");
@@ -128,7 +128,7 @@ describe("Search page", () => {
 
   it("flags a blank destination and shows no links without one", () => {
     visitSearch();
-    cy.get("[data-cy=search-destination-input]").type("   ");
+    cy.get("[data-cy=search-destination-input]").type("   {esc}");
     cy.get("[data-cy=search-destination-error]").should("be.visible");
     cy.get("[data-cy^=provider-link-]").should("not.exist");
     cy.get("[data-cy=provider-links-need-destination]").should("be.visible");
@@ -357,7 +357,7 @@ describe("Search page", () => {
   it("encodes special characters in the destination", () => {
     visitSearch();
     cy.get("[data-cy=search-destination-input]").type(
-      "São Paulo / Centro & Sé",
+      "São Paulo / Centro & Sé{esc}",
     );
     pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=provider-link-booking]")
@@ -393,7 +393,7 @@ describe("Search page", () => {
       .invoke("get", "ss")
       .should("eq", "Lisbon, Portugal");
 
-    cy.get("[data-cy=search-destination-input]").clear().type("Porto");
+    cy.get("[data-cy=search-destination-input]").clear().type("Porto{esc}");
     linkUrl("booking")
       .its("searchParams")
       .invoke("get", "ss")
@@ -406,7 +406,7 @@ describe("Search page", () => {
 
   it("picks both dates on one two-month calendar on desktop", () => {
     visitSearch("desktop");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     cy.get(searchDates).click();
     cy.get("[data-cy=search-dates-input-calendar] [role=grid]").should(
       "have.length",
@@ -560,7 +560,7 @@ describe("Search page", () => {
 
     it("shows a provider-by-dates grid on wide screens", () => {
       visitSearch("desktop");
-      cy.get("[data-cy=search-destination-input]").type("Lisbon");
+      cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
       cy.get("[data-cy=provider-remove-airbnb]").click();
       pickDates(searchDates, checkIn, checkOut);
       addDates();

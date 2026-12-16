@@ -264,7 +264,7 @@ describe("New board from /research", () => {
       },
     });
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     cy.get("[data-cy=search-adults-input]").clear().type("3");
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-input-0]").type("8");

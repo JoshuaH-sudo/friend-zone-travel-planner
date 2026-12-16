@@ -898,14 +898,32 @@
     "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
     "pastePlaceholder": "Link oder Notiz in dieses Board einfügen",
     "search": {
-      "addToPlaces": "„{name}“ zu den Orten hinzufügen",
       "placeAdded": "{name} zu den Orten hinzugefügt",
-      "noPlaces": "Noch keine Orte: Gib ein Reiseziel ein, um eines hinzuzufügen",
       "savedTo": "In {place} gespeichert",
       "saved": "Auf dem Board gespeichert",
       "savedTitlePlace": "In {place} gespeichert",
       "saveError": "Der Link konnte nicht gespeichert werden."
     },
     "planBoard": "Als Reise planen"
+  },
+  "places": {
+    "groups": {
+      "board": "Auf diesem Board",
+      "stop": "Reisestopps",
+      "recent": "Zuletzt",
+      "cities": "Städte"
+    },
+    "noMatches": "Keine passenden Orte. Du kannst deine Eingabe trotzdem verwenden.",
+    "addToBoard": "„{name}“ zu den Orten hinzufügen",
+    "listLabel": "Vorgeschlagene Orte",
+    "attribution": "Städtedaten: <link>GeoNames</link> (CC BY 4.0)"
+  },
+  "support": {
+    "dataSources": {
+      "title": "Datenquellen",
+      "description": "Ortsvorschläge und Flughafencodes stammen aus offenen Daten, die mit der App ausgeliefert werden. Was du eintippst, wird nirgendwohin gesendet.",
+      "geonames": "Städtenamen, Einwohnerzahlen und Lagen von <link>GeoNames</link>, lizenziert unter <licence>CC BY 4.0</licence>. Gefiltert auf Orte ab 25.000 Einwohnern.",
+      "ourairports": "Flughäfen von <link>OurAirports</link>, gemeinfrei. Danke an OurAirports und alle Mitwirkenden."
+    }
   }
 }

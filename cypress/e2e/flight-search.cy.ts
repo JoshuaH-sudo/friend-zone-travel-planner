@@ -77,7 +77,7 @@ describe("Flight search", () => {
 
   it("carries destination, travellers and dates across both tabs", () => {
     visitSearch();
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     pickDates(depart, back);
     cy.get("[data-cy=search-adults-input]").clear().type("3");
     cy.get("[data-cy=search-children-input]").clear().type("1");
@@ -94,7 +94,7 @@ describe("Flight search", () => {
     cy.get("[data-cy=search-adults-input]").should("have.value", "3");
     cy.get("[data-cy=search-child-age-input-0]").should("have.value", "7");
 
-    cy.get("[data-cy=search-destination-input]").clear().type("Porto");
+    cy.get("[data-cy=search-destination-input]").clear().type("Porto{esc}");
     cy.get("[data-cy=search-adults-input]").clear().type("4");
     cy.get("[data-cy=search-kind-stays]").click();
     cy.get("[data-cy=search-destination-input]").should("have.value", "Porto");
@@ -106,9 +106,9 @@ describe("Flight search", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
     // Potsdam has no airport of its own; Berlin's is the one near it.
-    cy.get("[data-cy=search-origin-input]").type("Potsdam");
+    cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
-    cy.get("[data-cy=search-destination-input]").type("Wien");
+    cy.get("[data-cy=search-destination-input]").type("Wien{esc}");
     cy.get("[data-cy=search-destinationCode-input]").should(
       "have.value",
       "VIE",
@@ -120,8 +120,8 @@ describe("Flight search", () => {
     cy.get("[data-cy=search-kind-flights]").click();
     // Neither town has an airport, and both are too small to fill one in
     // from the name alone.
-    cy.get("[data-cy=search-origin-input]").type("Óbidos");
-    cy.get("[data-cy=search-destination-input]").type("Nazaré");
+    cy.get("[data-cy=search-origin-input]").type("Óbidos{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Nazaré{esc}");
     pickDates(depart, back);
     cy.get("[data-cy=search-destinationCode-note]").should("exist");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "");
@@ -180,8 +180,8 @@ describe("Flight search", () => {
   it("searches one way with a single departure date", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-origin-input]").type("LHR");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon (LIS)");
+    cy.get("[data-cy=search-origin-input]").type("LHR{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon (LIS){esc}");
     cy.get("[data-cy=search-trip-type-select]").select("oneWay");
     cy.get("[data-cy=search-departure-input]").type(depart);
 
@@ -207,8 +207,8 @@ describe("Flight search", () => {
   it("fills airport codes from the places", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-origin-input]").type("London");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
     cy.get("[data-cy=search-destinationCode-input]").should(
       "have.value",
@@ -243,10 +243,10 @@ describe("Flight search", () => {
   it("keeps a code the user typed until they clear it", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-origin-input]").type("London");
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
     cy.get("[data-cy=search-originCode-input]").clear().type("STN");
-    cy.get("[data-cy=search-origin-input]").clear().type("Paris");
+    cy.get("[data-cy=search-origin-input]").clear().type("Paris{esc}");
     // Long enough for the place to settle and be matched.
     cy.wait(600);
     cy.get("[data-cy=search-originCode-input]").should("have.value", "STN");
@@ -261,7 +261,7 @@ describe("Flight search", () => {
   it("suggests airports for a misspelt place", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-destination-input]").type("Lisbn");
+    cy.get("[data-cy=search-destination-input]").type("Lisbn{esc}");
     cy.get("[data-cy=search-destinationCode-note]").should(
       "contain",
       "Choose an airport for Lisbn",
@@ -299,7 +299,7 @@ describe("Flight search", () => {
     );
 
     // Typing another place replaces it.
-    cy.get("[data-cy=search-origin-input]").clear().type("Berlin");
+    cy.get("[data-cy=search-origin-input]").clear().type("Berlin{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
 
     cy.visit("/settings");
@@ -319,8 +319,8 @@ describe("Flight search", () => {
   it("keeps its own favourite and removed providers", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();
-    cy.get("[data-cy=search-origin-input]").type("London");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     cy.get("[data-cy=provider-remove-expedia-flights]").click();
     cy.get("[data-cy=provider-link-expedia-flights]").should("not.exist");
     cy.get("[data-cy=search-kind-stays]").click();
