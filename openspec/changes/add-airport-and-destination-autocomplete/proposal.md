@@ -4,7 +4,7 @@
 
 On the Flights tab, Skyscanner, Kayak and Momondo only get a link once the user has typed a 3-letter code for both the origin and the destination. Most people don't know that Porto is OPO or that "all London airports" is LON, so these three providers usually show "needs codes". The place fields are also plain text: there are no suggestions, not even for the places the user has already put on a board, and a typo or a German name ("Lissabon") goes straight to the providers.
 
-Both problems can be fixed on the device, with no account and no server, by bundling two open datasets: OurAirports (public domain) for airports, and the GeoNames `cities15000` list (CC BY 4.0) for city names and coordinates.
+Both problems can be fixed on the device, with no account and no server, by bundling two open datasets: OurAirports (public domain) for airports, and the GeoNames city list (CC BY 4.0) for city names and coordinates.
 
 ## What Changes
 
@@ -34,7 +34,7 @@ Both problems can be fixed on the device, with no account and no server, by bund
 - **Flight links**: `lib/flight-links/search.ts` keeps `airportCode()` as it is. The auto-picked code arrives through the existing `originCode`/`destinationCode` fields, so no provider changes.
 - **Translations**: new `places.*` keys and new `search.flights.*` keys, in both `messages/en.json` and `messages/de.json`.
 - **Tests**: `package.json` gets a `test:unit` script (`bun test lib`). There's a new `cypress/e2e/place-autocomplete.cy.ts`, `cypress/e2e/flight-search.cy.ts` is extended, and data fixtures go in `cypress/fixtures/places/`.
-- **Size**: about 70 KB (gzipped) when the Flights tab opens, about 80 KB on the first keystroke in a place field, and about 400 KB more in the background after that. The repository grows by about 2.5 MB of JSON.
+- **Size**: 84 KB (gzipped) when the Flights tab opens, about 140 KB (cities and regions) when a place field is first focused, and about 300 KB more in the background after that. The repository grows by about 1.4 MB of JSON.
 - **Dependencies**: none new. No database schema change.
 
 ## Out of Scope

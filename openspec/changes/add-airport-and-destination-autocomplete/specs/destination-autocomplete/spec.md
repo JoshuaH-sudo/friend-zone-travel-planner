@@ -37,7 +37,7 @@ Suggestions SHALL list the visitor's own matching places before any city: places
 - **THEN** the option to add "Sintra" to the board is still shown
 
 ### Requirement: City list matching
-City suggestions SHALL come from a bundled list of cities with at least 15,000 inhabitants. Each city SHALL be matched on its name, its ASCII name and its English and German alternate names, ignoring case and accents. At most 8 cities SHALL be shown.
+City suggestions SHALL come from a bundled list of cities with at least 25,000 inhabitants. Each city SHALL be matched on its name, its ASCII name and its English and German alternate names, ignoring case and accents. At most 8 cities SHALL be shown.
 
 #### Scenario: German name
 - **WHEN** the visitor types "Lissabon"

@@ -28,8 +28,8 @@
 `scripts/build-places.ts` is a single Bun script (`bun scripts/build-places.ts`). Bun runs TypeScript directly and has `fetch` and gzip/zip support, so no dependency is needed. It:
 
 1. Downloads into `.cache/places/` (gitignored), skipping files already there, and uses `--refresh` to download them again:
-   - `https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv`, the GitHub mirror of ourairports.com, which is reachable from more networks. The script records the mirror's commit SHA, from the GitHub API, in `NOTICE.md`.
-   - `https://download.geonames.org/export/dump/cities15000.zip`, `admin1CodesASCII.txt` and `alternateNamesV2.zip`. The last one is large (about 180 MB compressed). It is read line by line and only kept for rows whose `geonameid` is in the city set and whose `isolanguage` is `en` or `de`, skipping historic, colloquial and short names.
+   - `https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv`, the GitHub mirror of ourairports.com, which is reachable from more networks. The script records the mirror's commit SHA in `NOTICE.md` (from the GitHub API, or `git ls-remote` when the API is rate-limited).
+   - `https://download.geonames.org/export/dump/cities15000.zip` (the smallest GeoNames extract that includes towns of 25,000), `admin1CodesASCII.txt` and `alternateNamesV2.zip`. The last one is large (about 180 MB compressed). It is read line by line and only kept for rows whose `geonameid` is in the city set and whose `isolanguage` is `en` or `de`, skipping historic, colloquial and short names.
 2. Filters and writes the files in §2, then checks the city-code list (§3) against the airports and prints each file's row count and its raw and gzipped size.
 
 **The output is committed** to `public/data/places/`. The build and CI never contact GeoNames or OurAirports, which may be blocked, rate-limited or changed. A maintainer refreshes the data a few times a year and reviews the diff. Each file name carries a format version (`.v1`), so a format change can't be served from an old cache.
@@ -38,18 +38,18 @@
 
 ### 2. JSON formats and sizes
 
-All files are arrays of rows (arrays, not objects), so key names aren't repeated about 30,000 times. Coordinates are rounded to 4 decimals (about 11 m).
+All files are arrays of rows (arrays, not objects), so key names aren't repeated about 30,000 times. Coordinates are rounded to 2 decimals (about 1 km), which is plenty for finding the nearest airport.
 
 **`airports.v1.json`**: `{ "source": {...}, "rows": [[iata, name, municipality, isoCountry, size, lat, lng], ...] }`
 - Keeps only rows with `type` of `large_airport` or `medium_airport`, a non-empty 3-letter `iata_code`, and `scheduled_service = yes`. `size` is `1` (large) or `2` (medium).
-- Example: `["LIS","Humberto Delgado Airport","Lisbon","PT",1,38.7813,-9.1359]`.
-- Estimate: 3,000–3,500 rows, about 200 KB raw, about 70 KB gzipped.
+- Example: `["LIS","Lisbon Humberto Delgado Airport","Lisbon","PT",1,38.78,-9.14]`.
+- Measured (December 2026): 3,244 rows, 221 KB raw, 84 KB gzipped.
 
-**`cities-core.v1.json`** (population ≥ 100,000) and **`cities-rest.v1.json`** (15,000–99,999): `{ "rows": [[id, name, ascii, cc, admin1, population, lat, lng, alt], ...] }`
-- `ascii` is `0` when it is the same as `name`. `alt` is a list of distinct English and German names, without the main name or the ASCII name (Lisbon: `["Lissabon"]`). It is left out when empty.
-- Example: `[2267057,"Lisbon",0,"PT","14",517802,38.7167,-9.1333,["Lissabon"]]`.
-- Estimate: core is about 4,500 rows, about 250 KB raw, about 80 KB gzipped. Rest is about 28,000 rows, about 1.3 MB raw, about 400 KB gzipped. Together they are about 480 KB gzipped, at the top of the 300–500 KB budget.
-- **Trimming:** the two-tier split is the trim. Big cities arrive in one small request, and smaller towns follow. If the measured total is over 550 KB gzipped, the script raises the cut-off for `rest` from 15,000 to 25,000 (about 18,000 rows). The `--min-population` flag sets it.
+**`cities-core.v1.json`** (population ≥ 100,000) and **`cities-rest.v1.json`** (25,000–99,999): `{ "source": {...}, "rows": [[name, ascii, cc, admin1, population, lat, lng, alt], ...] }`
+- `ascii` is `0` when it is the same as `name`. `population` is rounded to 2 significant figures, since it only orders results. There's no GeoNames id: nothing needs one, and it cost about 16% of the size. `alt` is a list of distinct English and German names, without the main name or the ASCII name (Lisbon: `["Lissabon"]`). It is left out when empty.
+- Example: `["Lisbon",0,"PT","14",520000,38.73,-9.15,["Lissabon"]]`. At most 4 alternate names are kept per city, preferred names first.
+- Measured (December 2026): core is 6,328 rows, 310 KB raw, 119 KB gzipped. Rest is 16,592 rows, 783 KB raw, 304 KB gzipped. Together they are about 420 KB gzipped.
+- **Trimming:** the first build, with 15,000 as the cut-off, 4-decimal coordinates, exact populations and ids, came to 950 KB gzipped (28,000 rows in `rest`). Dropping the id, rounding, and raising the cut-off to 25,000 gave the sizes above. Big cities still arrive in one small request, and smaller towns follow. The `--min-population` flag sets the cut-off, and the script warns when the city total goes over 550 KB gzipped.
 
 **`admin1.v1.json`**: `{ "PT.14": "Lisbon", "US.NY": "New York", ... }`, about 3,900 entries and about 40 KB gzipped. Loaded with the core cities. It's used only to tell same-named places apart ("Portland, Oregon" vs "Portland, Maine").
 
@@ -67,11 +67,11 @@ export const CITY_CODES: Record<string, { name: string; cc: string; airports: st
   NYC: { name: "New York", cc: "US", airports: ["JFK", "LGA", "EWR"] },
   PAR: { name: "Paris", cc: "FR", airports: ["CDG", "ORY", "BVA"] },
   // TYO, MIL, ROM, WAS, CHI, STO, OSA, SEL, BJS, SAO, BUE, MOW,
-  // YTO, YMQ, BER, RIO, JKT, BKK, SHA, IST, REK, ...
+  // YTO, RIO, JKT, REK, SPK
 };
 ```
 
-Each code has its member airports and the country, which tells London, GB apart from London, Ontario. The build script warns when a member airport is missing from `airports.v1.json`. A city code is preferred whenever a place matches two or more of its airports. It is shown as "London – all airports (LON)".
+Each code also has `names` (English, German and local spellings, such as "Mailand" or "Peking"). Codes that are also an airport's own code (IST, BKK, SHA, OSL, HOU) and cities left with one scheduled airport (BER, YMQ) aren't listed, because they can't mean "all airports". Each code has its member airports and the country, which tells London, GB apart from London, Ontario. The build script warns when a member airport is missing from `airports.v1.json`. A city code is preferred whenever a place matches two or more of its airports. It is shown as "London – all airports (LON)".
 
 *Alternative:* working out groups from airports' `municipality`. Rejected because the municipality field is unreliable (Gatwick is "Crawley" in some exports, Newark is "Newark"), and providers accept only the official IATA metropolitan codes.
 
@@ -124,11 +124,11 @@ Two fields that aren't validated are added to `TravelSearchValues`: `originCodeS
 
 ### 6. Where coordinates live
 
-`originPlace` and `destinationPlace` are added to the form values. Each is `undefined` or `{ label: string; name: string; cc: string; lat: number; lng: number; geonameId?: number }`.
+`originPlace` and `destinationPlace` are added to the form values. Each is `undefined` or `{ label: string; name: string; cc: string; lat: number; lng: number }`.
 - They are set when the user picks a city, or one of their own places that has coordinates.
 - They are cleared as soon as the field text no longer equals `label`. If the user edits "Lisbon, Portugal" into something else, the coordinates no longer describe it.
 - The shared stays destination uses the same `destinationPlace`, so picking "Lisbon, Portugal" on Stays also gives the Flights tab its coordinates. Stays links keep sending the display name as text, and "Lisbon, Portugal" already works on every stays provider.
-- Recent places are stored in localStorage `fzt-recent-places`: up to 8 entries of `{ label, name, cc, lat, lng, geonameId?, usedAt }`, newest first. An entry is added when a picked place is used for 2 seconds, or when a provider link is opened. They aren't part of the data export, like the other search-page preferences.
+- Recent places are stored in localStorage `fzt-recent-places`: up to 8 entries of `{ label, name, cc, lat, lng }`, newest first. An entry is added when the user picks a city. They aren't part of the data export, like the other search-page preferences.
 - **Board places don't get coordinates in this change.** It would mean bumping `boardSchema` from version 0 to 1 with a migration strategy, and changing how boards are exported. A board place's name is looked up in the city list when it's used instead (tier 1, best population), which covers almost every board place. This can be revisited if wrong guesses show up.
 - **Trip stops** have no coordinates either. If `fzt-geocode-cache-v1` (from `MapTab`) has an entry for a stop's name, it's used. Otherwise the stop is looked up by name like a board place.
 
@@ -168,7 +168,7 @@ Cypress covers the UI with `cy.intercept("/data/places/*")` fixtures, so the tes
 - [A city code or airport becomes out of date] → The data is refreshed by a script and the diff is reviewed, and the city-code list is checked against the airports on every build. A wrong auto code is shown with its airport name and can be replaced in one step.
 - [A "nearest airport" choice is reasonable but not what the user wanted (for example, Faro vs Lisbon for the Algarve)] → Only a confident result is filled. Otherwise the user chooses, and the choice sticks as manual.
 - [About 500 KB of city data on a slow connection] → The two tiers keep the first results to about 80 KB, and the rest loads when the browser is idle. There's a population cut-off option if the measured size is too large.
-- [The repository grows by about 2.5 MB] → It's only rewritten on a data refresh.
+- [The repository grows by about 1.4 MB] → It's only rewritten on a data refresh.
 - [GeoNames attribution is missed] → It's in the dropdown footer, on the support page and in `NOTICE.md`, and a Cypress test checks the footer.
 - [Same-named cities (Portland, Valencia, San José)] → They are ranked by population, the admin1 and country are shown, and a ", Country" suffix filters them.
 

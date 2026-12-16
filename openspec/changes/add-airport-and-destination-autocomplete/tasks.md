@@ -4,9 +4,9 @@ The project has no unit test runner today. This change adds `bun test` (built in
 
 ## 1. Data build
 
-- [ ] 1.1 Add `.cache/` to `.gitignore` and write `scripts/build-places.ts` (design §1–2): download into `.cache/places/` from the OurAirports GitHub mirror and GeoNames; filter the airports; build the core and rest city tiers with en/de alternate names and `admin1`; and write `public/data/places/*.v1.json` and `NOTICE.md`. Verify with `bun scripts/build-places.ts`: it prints the row counts and the raw and gzipped sizes, and the totals are within the design's budget (raise `--min-population` if the gzipped city total is over 550 KB). Spot-check LIS, OPO, LHR, Sintra and "Lissabon" in the output with `grep`.
-- [ ] 1.2 Add `lib/places/city-codes.ts` (design §3) and make the build script warn about missing member airports. Verify that a build prints no warnings, or that each warning is fixed or accepted.
-- [ ] 1.3 Commit the generated files. Verify that `git diff --stat` shows only `public/data/places/` and the script, and that the repository grows by about 2.5 MB at most.
+- [x] 1.1 Add `.cache/` to `.gitignore` and write `scripts/build-places.ts` (design §1–2): download into `.cache/places/` from the OurAirports GitHub mirror and GeoNames; filter the airports; build the core and rest city tiers with en/de alternate names and `admin1`; and write `public/data/places/*.v1.json` and `NOTICE.md`. Verify with `bun scripts/build-places.ts`: it prints the row counts and the raw and gzipped sizes, and the totals are within the design's budget (raise `--min-population` if the gzipped city total is over 550 KB; it was, so the default is now 25,000). Spot-check LIS, OPO, LHR, Sintra and "Lissabon" in the output with `grep`.
+- [x] 1.2 Add `lib/places/city-codes.ts` (design §3) and make the build script warn about missing member airports. Verify that a build prints no warnings, or that each warning is fixed or accepted.
+- [x] 1.3 Commit the generated files. Verify that `git diff --stat` shows only `public/data/places/` and the script, and that the repository grows by about 1.4 MB.
 
 ## 2. Matcher (pure)
 
