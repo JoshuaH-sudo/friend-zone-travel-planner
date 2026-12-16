@@ -1,6 +1,6 @@
 # Tasks
 
-The project has no unit test runner today. This change adds `bun test` (built into Bun, no new dependency) for the pure matcher in `lib/places/` only (design §10). UI behaviour is checked with Cypress (`npm run cy:run:e2e -- --spec <file>`), and types with `npx tsc --noEmit`. Every new string goes into both `messages/en.json` and `messages/de.json`.
+The project has no unit test runner today. This change adds `bun test` (built into Bun, no new dependency) for the pure matcher in `lib/places/` only (design §10). UI behaviour is checked with Cypress (`npm run cy:run:e2e -- --spec <file>`), and types with `npx tsc --noEmit`. The Bun-only files (`scripts/` and `*.test.ts`) are left out of `tsconfig.json`, because the project has no Bun type package and adding `@types/bun` would put Bun's globals into the app's types. `npm run lint` crashes on every file (an `eslint-plugin-react` incompatibility that predates this change), so it can't be used to verify tasks. Every new string goes into both `messages/en.json` and `messages/de.json`.
 
 ## 1. Data build
 
@@ -10,10 +10,10 @@ The project has no unit test runner today. This change adds `bun test` (built in
 
 ## 2. Matcher (pure)
 
-- [ ] 2.1 Add the `"test:unit": "bun test lib"` script and `lib/places/normalise.ts` (accents, case, `ß`, punctuation, and a trailing ", Country" through `Intl.DisplayNames` for en/de). Verify with `bun test lib/places/normalise.test.ts` ("São Paulo", "Lisbon, Portugal", "Lissabon, Portugal", "Köln", "Portland, Maine" with no country split) and `npx tsc --noEmit`.
-- [ ] 2.2 Add `lib/places/match.ts` `searchCities()` and the own-places matcher (tiers, population order, country filter, at most 8, own places first with duplicates hidden). Verify with `bun test lib/places/match.test.ts` using fixture rows: "Par" → Paris before Paraná, "Lissabon", "Sao Paulo", "Portland, United States", "Lisbn" is tier 4 only.
-- [ ] 2.3 Add `lib/places/airports.ts` `resolveAirport()` (design §4: codes, a picked city's distance rule, free text, city-code preference). Verify with `bun test lib/places/airports.test.ts` covering every row of the design's worked-examples table: London → LON, New York → NYC, Porto → OPO, Sintra picked and typed → LIS, "Lisbon, Portugal" → LIS, "Lisbn" → no code, "Grandma's cabin" → nothing, Frankfurt → suggestions FRA and HHN.
-- [ ] 2.4 Add `lib/places/load.ts` (one fetch per file, module-level promises, index built once, a retry after a failure) and `lib/places/recent.ts` (`fzt-recent-places`, max 8, every storage call in try/catch). Verify with `npx tsc --noEmit` and `bun test lib/places/recent.test.ts` (dedupe, order, cap, broken JSON in storage).
+- [x] 2.1 Add the `"test:unit": "bun test lib"` script and `lib/places/normalise.ts` (accents, case, `ß`, punctuation, and a trailing ", Country" through `Intl.DisplayNames` for en/de). Verify with `bun test lib/places/normalise.test.ts` ("São Paulo", "Lisbon, Portugal", "Lissabon, Portugal", "Köln", "Portland, Maine" with no country split) and `npx tsc --noEmit`.
+- [x] 2.2 Add `lib/places/match.ts` `searchCities()` and the own-places matcher (tiers, population order, country filter, at most 8, own places first with duplicates hidden). Verify with `bun test lib/places/match.test.ts` using fixture rows: "Par" → Paris before Paraná, "Lissabon", "Sao Paulo", "Portland, United States", "Lisbn" is tier 4 only.
+- [x] 2.3 Add `lib/places/airports.ts` `resolveAirport()` (design §4: codes, a picked city's distance rule, free text, city-code preference). Verify with `bun test lib/places/airports.test.ts` covering every row of the design's worked-examples table: London → LON, New York → NYC, Porto → OPO, Sintra picked and typed → LIS, "Lisbon, Portugal" → LIS, "Lisbn" → no code, "Grandma's cabin" → nothing, Frankfurt → suggestions FRA and HHN.
+- [x] 2.4 Add `lib/places/load.ts` (one fetch per file, module-level promises, index built once, a retry after a failure) and `lib/places/recent.ts` (`fzt-recent-places`, max 8, every storage call in try/catch). Verify with `npx tsc --noEmit` and `bun test lib/places/recent.test.ts` (dedupe, order, cap, broken JSON in storage).
 
 ## 3. Place autocomplete UI
 

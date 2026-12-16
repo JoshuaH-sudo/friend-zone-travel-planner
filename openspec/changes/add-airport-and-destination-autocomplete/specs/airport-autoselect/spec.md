@@ -76,14 +76,14 @@ When a place matches several airports that don't share a city code, the app SHAL
 
 #### Scenario: Two airports, no city code
 - **WHEN** the visitor types "Frankfurt" in the To field
-- **THEN** the To code stays empty, and the code picker offers "Frankfurt am Main (FRA)" and "Frankfurt-Hahn (HHN)"
+- **THEN** the To code stays empty, and the code picker offers "Frankfurt Main (FRA)" and "Frankfurt-Hahn (HHN)"
 
 ### Requirement: Code picker
-The code field beside From and To SHALL be a picker. It SHALL list the matching city code first, as "<city> – all airports (<code>)", followed by its airports, as "<airport name> (<code>)". The visitor SHALL still be able to type any 3-letter code, which is checked as before.
+The code field beside From and To SHALL be a picker. It SHALL list the matching city code first, as "<city> – all airports (<code>)", followed by its airports, as "<airport name> (<code>)" with a trailing "Airport" or "International Airport" left out. The visitor SHALL still be able to type any 3-letter code, which is checked as before.
 
 #### Scenario: Options for London
 - **WHEN** the From field is "London" and the visitor opens the From code picker
-- **THEN** the first option is "London – all airports (LON)", followed by options including "Heathrow (LHR)" and "Gatwick (LGW)"
+- **THEN** the first option is "London – all airports (LON)", followed by options including "London Heathrow (LHR)" and "London Gatwick (LGW)"
 
 #### Scenario: Typing a code
 - **WHEN** the visitor types "lcy" in the From code field
@@ -93,7 +93,7 @@ The code field beside From and To SHALL be a picker. It SHALL list the matching 
 A code the visitor typed or chose in the picker SHALL be kept as manual. A manual code SHALL NOT be changed when the place text changes. Clearing the code field SHALL make it automatic again. A code filled automatically SHALL be marked as automatic and show the name of the airport or city it stands for.
 
 #### Scenario: Manual code survives a place change
-- **WHEN** the visitor chooses "Gatwick (LGW)" for From and then changes the From field from "London" to "London, United Kingdom"
+- **WHEN** the visitor chooses "London Gatwick (LGW)" for From and then changes the From field from "London" to "London, United Kingdom"
 - **THEN** the From code is still "LGW" and is not marked as automatic
 
 #### Scenario: Clearing returns to automatic

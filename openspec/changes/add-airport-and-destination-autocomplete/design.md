@@ -92,7 +92,7 @@ The results are ordered by tier, then by population, highest first. The country 
 **Airport resolution** `resolveAirport(input, airports, cityCodes)` returns either `{ kind: "confident", code, label, reason }` or `{ kind: "suggestions", options }`. It works in this order:
 1. **A code already typed as the place or in brackets**: the same rule `airportCode()` uses. Confident.
 2. **Picked city with coordinates**: find large airports within 100 km and medium airports within 60 km, sorted by distance. If two or more belong to one city code, use the city code (confident). If there is exactly one, or the nearest is a large airport more than twice as close as the next, use it (confident). If there are several otherwise, give suggestions. If there are none, give suggestions from the nearest three within 250 km.
-3. **Free text**: match the normalised query against city-code names, airport `municipality`, and airport names, using tiers 1 to 3 only, plus the country filter. If a city code matches by name, or two or more matching airports share a city code, use the city code (confident). If exactly one airport matches, it's confident. With several, give suggestions. With none, and the city data loaded, treat the best tier 1 or tier 2 city as if it was picked (rule 2). Otherwise there's nothing.
+3. **Free text**: match the normalised query against city-code names, airport `municipality`, and airport names, using tiers 1 to 3 only, plus the country filter. If a city code matches by name, or two or more matching airports share a city code, use the city code (confident). If exactly one airport matches, it's confident. With several, give suggestions. With none, and the city data loaded, treat a city with exactly that name (tier 1, biggest first) as if it was picked (rule 2). A matching municipality wins over a matching airport name, so "Porto" is OPO and not "Salgado Filho Porto Alegre". Otherwise there's nothing.
 
 **Worked examples**
 
@@ -108,7 +108,7 @@ The results are ordered by tier, then by population, highest first. The country 
 | "Sintra" (typed, not picked) | LIS (auto) once cities are loaded | No airport match, so it falls back to the best tier 1 city (rule 3). |
 | "Lisbn" | Suggestion "Lisbon, Portugal", code left empty | Only a tier 4 typo match: never automatic. |
 | "Grandma's cabin" | No suggestions, no code | Free text is kept. Google Flights and Expedia use the text, and the other providers still show "needs codes". |
-| "Frankfurt" | Suggestions FRA, HHN | Two airports, no shared city code. The code stays empty until the user chooses. |
+| "Frankfurt" | Suggestions FRA, HHN | Both municipalities start with "Frankfurt" (FRA's is "Frankfurt am Main"), so it's a prefix match on two airports with no shared city code. The code stays empty until the user chooses. |
 
 ### 5. Auto vs manual codes
 
@@ -146,7 +146,7 @@ Two fields that aren't validated are added to `TravelSearchValues`: `originCodeS
 
 - **`components/places/PlaceCombobox.tsx`** is generalised from `DestinationCombobox`. It keeps the same keyboard and ARIA behaviour, which the board Cypress tests already cover. It takes `field` (`DestinationFieldProps`, plus `place` and `onPlaceChange`), `ownPlaces` (grouped as "On this board", "Trip stops" and "Recent"), and an optional `onCreate`. Below them it shows a "Cities" group from the matcher. Each city row shows "Lisbon" with "Lisbon, Portugal" muted beneath it, adding the admin1 name only when two results share a name and country. The list ends with the attribution footer (§9). `data-cy` stays `search-destination-input` / `destination-option` / `destination-create`, and the new attributes are `place-option-city` and `place-attribution`.
 - `/research` uses it for the stays destination (no `onCreate`) and the flight From field (`search-origin-input`). `BoardSearch` uses it with board places and `onCreate`. `DestinationCombobox.tsx` becomes a thin wrapper and is then removed.
-- **`components/places/AirportCodeCombobox.tsx`** replaces the 3-letter `Input` in `placeWithCode()`. It's built on `components/ui/combobox.tsx` (base-ui) if that supports free typing of a value that isn't in the list. If not, it's a second instance of the `PlaceCombobox` pattern. Options are the resolver's suggestions, with city codes first ("London – all airports (LON)", then "Heathrow (LHR)", "Gatwick (LGW)", …). Typing a code still works and is checked against `AIRPORT_CODE_REGEX` as it is today. The existing `data-cy="search-originCode-input"` stays on the input.
+- **`components/places/AirportCodeCombobox.tsx`** replaces the 3-letter `Input` in `placeWithCode()`. It's built on `components/ui/combobox.tsx` (base-ui) if that supports free typing of a value that isn't in the list. If not, it's a second instance of the `PlaceCombobox` pattern. Options are the resolver's suggestions, with city codes first ("London – all airports (LON)", then "London Heathrow (LHR)", "London Gatwick (LGW)", …). Typing a code still works and is checked against `AIRPORT_CODE_REGEX` as it is today. The existing `data-cy="search-originCode-input"` stays on the input.
 - The `codeHint` text changes to say codes are filled automatically when possible.
 
 ### 9. Attribution

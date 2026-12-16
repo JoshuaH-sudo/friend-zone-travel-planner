@@ -10,7 +10,8 @@
     "prepare": "husky",
     "cy:open": "cypress open",
     "cy:run": "cypress run",
-    "cy:run:e2e": "cypress run --e2e"
+    "cy:run:e2e": "cypress run --e2e",
+    "test:unit": "bun test lib"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",

@@ -19,12 +19,14 @@ export type AirportRow = [
 ];
 
 /**
- * `[name, asciiName | 0, cc, admin1, population, lat, lng, alt?]` where
- * `0` means the ASCII name equals the name, `population` is rounded to two
- * significant figures, and `alt` lists English and German alternate names.
+ * `[name, asciiName | 0, cc, admin1, population, lat, lng, alt?, de?]`
+ * where `0` means the ASCII name equals the name, `population` is rounded
+ * to two significant figures, `alt` lists other English and German names,
+ * and `de` is the name to show in German when it differs ("Lissabon").
  */
 export type CityRow =
   | [string, string | 0, string, string, number, number, number]
+  | [string, string | 0, string, string, number, number, number, string[]]
   | [
       string,
       string | 0,
@@ -34,6 +36,7 @@ export type CityRow =
       number,
       number,
       string[],
+      string,
     ];
 
 export type AirportsFile = {
@@ -61,6 +64,8 @@ export type Airport = {
 
 export type City = {
   name: string;
+  /** The German name, when it differs from `name`. */
+  de?: string;
   /** Every name the city is matched on: name, ASCII name, alternates. */
   names: string[];
   cc: string;
@@ -90,8 +95,10 @@ export function decodeAirport(row: AirportRow): Airport {
 export function decodeCity(row: CityRow): City {
   const [name, ascii, cc, admin1, population, lat, lng] = row;
   const alt = row.length > 7 ? (row[7] as string[]) : [];
+  const de = row.length > 8 ? (row[8] as string) : undefined;
   const names = [name];
   if (ascii) names.push(ascii);
+  if (de) names.push(de);
   names.push(...alt);
-  return { name, names, cc, admin1, population, lat, lng };
+  return { name, de, names, cc, admin1, population, lat, lng };
 }
