@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { Compass, Plus, MapPin, Building2, Lock, Settings2 } from "lucide-react";
+import {
+  Compass,
+  Plus,
+  MapPin,
+  Building2,
+  Lock,
+  Settings2,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
   Dialog,
@@ -22,6 +29,7 @@ import {
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CorgiHead } from "@/components/brand/Corgi";
 import { useSettings } from "@/lib/SettingsProvider";
 import { dateFormats, DateFormat } from "@/lib/rxdb-schema";
 
@@ -120,12 +128,21 @@ export function TutorialDialog() {
   const { icon: StepIcon } = currentStep;
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) dismiss(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) dismiss();
+      }}
+    >
       <DialogContent>
         <div className="flex justify-center">
-          <div className="bg-primary/10 text-primary flex items-center justify-center rounded-full p-4">
-            <StepIcon className="size-8" />
-          </div>
+          {step === 0 ? (
+            <CorgiHead className="size-20" />
+          ) : (
+            <div className="bg-primary-muted text-primary flex items-center justify-center rounded-full p-4">
+              <StepIcon className="size-8" />
+            </div>
+          )}
         </div>
 
         {currentStep.kind === "info" ? (
@@ -136,38 +153,57 @@ export function TutorialDialog() {
         ) : (
           <DialogHeader className="text-center">
             <DialogTitle>{t("steps.setup.title")}</DialogTitle>
-            <DialogDescription>{t("steps.setup.description")}</DialogDescription>
+            <DialogDescription>
+              {t("steps.setup.description")}
+            </DialogDescription>
           </DialogHeader>
         )}
 
         {currentStep.kind === "setup" && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">{t("steps.setup.currency")}</span>
+              <span className="text-sm font-medium">
+                {t("steps.setup.currency")}
+              </span>
               <CurrencySelect
                 name="tutorialCurrency"
                 value={defaultCurrency}
-                onValueChange={(v) => { if (v) setDefaultCurrency(v); }}
+                onValueChange={(v) => {
+                  if (v) setDefaultCurrency(v);
+                }}
                 currencies="all"
               />
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">{t("steps.setup.theme")}</span>
-              <Select value={theme ?? "system"} onValueChange={(v) => v && setTheme(v)}>
+              <span className="text-sm font-medium">
+                {t("steps.setup.theme")}
+              </span>
+              <Select
+                value={theme ?? "system"}
+                onValueChange={(v) => v && setTheme(v)}
+              >
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="system">{t("steps.setup.themeSystem")}</SelectItem>
-                  <SelectItem value="light">{t("steps.setup.themeLight")}</SelectItem>
-                  <SelectItem value="dark">{t("steps.setup.themeDark")}</SelectItem>
+                  <SelectItem value="system">
+                    {t("steps.setup.themeSystem")}
+                  </SelectItem>
+                  <SelectItem value="light">
+                    {t("steps.setup.themeLight")}
+                  </SelectItem>
+                  <SelectItem value="dark">
+                    {t("steps.setup.themeDark")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">{t("steps.setup.dateFormat")}</span>
+              <span className="text-sm font-medium">
+                {t("steps.setup.dateFormat")}
+              </span>
               <Select
                 value={dateFormat}
                 onValueChange={(v) => v && setDateFormat(v as DateFormat)}
@@ -177,13 +213,15 @@ export function TutorialDialog() {
                 </SelectTrigger>
                 <SelectContent>
                   {dateFormats.map((fmt) => (
-                    <SelectItem key={fmt} value={fmt}>{fmt}</SelectItem>
+                    <SelectItem key={fmt} value={fmt}>
+                      {fmt}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="border-t pt-3 flex flex-col gap-3">
+            <div className="flex flex-col gap-3 border-t pt-3">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -192,7 +230,7 @@ export function TutorialDialog() {
                   onChange={(e) => setAnalyticsConsent(e.target.checked)}
                 />
                 <div>
-                  <p className="text-sm font-medium leading-none">
+                  <p className="text-sm leading-none font-medium">
                     {t("steps.setup.analyticsConsent")}
                   </p>
                   <p className="text-muted-foreground mt-1 text-xs">
@@ -209,7 +247,7 @@ export function TutorialDialog() {
                   onChange={(e) => setCookiesConsent(e.target.checked)}
                 />
                 <div>
-                  <p className="text-sm font-medium leading-none">
+                  <p className="text-sm leading-none font-medium">
                     {t("steps.setup.cookiesConsent")}
                   </p>
                   <p className="text-muted-foreground mt-1 text-xs">

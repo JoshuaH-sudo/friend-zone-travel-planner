@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutorialDialog } from "@/components/TutorialDialog";
+import { CorgiRunner } from "@/components/brand/Corgi";
 import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { BoardCard } from "@/components/library/BoardCard";
 import { SaveBox } from "@/components/library/SaveBox";
@@ -52,14 +53,18 @@ export default function LibraryPage() {
   }, [items]);
 
   const kinds = KIND_ORDER.filter((kind) => items.some((i) => i.kind === kind));
-  const activeFilter = filter !== "all" && kinds.includes(filter) ? filter : "all";
+  const activeFilter =
+    filter !== "all" && kinds.includes(filter) ? filter : "all";
   const recent = items
     .filter((i) => activeFilter === "all" || i.kind === activeFilter)
     .slice(0, RECENT_LIMIT);
   const firstVisit = boards.length === 0 && items.length === 0;
 
   return (
-    <div className="container flex max-w-6xl flex-col gap-8 py-6 sm:py-8" data-cy="library">
+    <div
+      className="container flex max-w-6xl flex-col gap-8 py-6 sm:py-8"
+      data-cy="library"
+    >
       <TutorialDialog />
       <h1 className="sr-only">{t("title")}</h1>
       <SaveBox boards={boards} />
@@ -69,7 +74,13 @@ export default function LibraryPage() {
           className="bg-card flex flex-col items-center gap-3 rounded-3xl border border-dashed p-10 text-center"
           data-cy="library-empty"
         >
-          <h2 className="font-serif text-2xl font-semibold">{t("emptyTitle")}</h2>
+          <CorgiRunner className="h-24 w-auto" />
+          <p className="text-accent text-xs font-semibold tracking-[0.12em] uppercase">
+            {t("tagline")}
+          </p>
+          <h2 className="font-serif text-2xl font-semibold">
+            {t("emptyTitle")}
+          </h2>
           <p className="text-muted-foreground max-w-md">{t("empty")}</p>
           <Button onClick={createBoard} data-cy="library-first-board">
             <Plus data-icon="inline-start" />
@@ -78,9 +89,15 @@ export default function LibraryPage() {
         </section>
       ) : (
         <>
-          <section aria-labelledby="library-boards" className="flex flex-col gap-3.5">
+          <section
+            aria-labelledby="library-boards"
+            className="flex flex-col gap-3.5"
+          >
             <div className="flex items-baseline justify-between gap-4">
-              <h2 id="library-boards" className="font-serif text-[26px] font-semibold">
+              <h2
+                id="library-boards"
+                className="font-serif text-[26px] font-semibold"
+              >
                 {t("boards")}
               </h2>
               <button
@@ -93,12 +110,15 @@ export default function LibraryPage() {
               </button>
             </div>
             {boards.length === 0 ? (
-              <p className="text-muted-foreground text-sm" data-cy="library-no-boards">
+              <p
+                className="text-muted-foreground text-sm"
+                data-cy="library-no-boards"
+              >
                 {t("noBoards")}
               </p>
             ) : (
               <div
-                className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]"
+                className="grid [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))] gap-3.5"
                 data-cy="library-board-cards"
               >
                 {boards.map((board) => (
@@ -115,7 +135,10 @@ export default function LibraryPage() {
             )}
           </section>
 
-          <section aria-labelledby="library-recent" className="flex flex-col gap-3.5">
+          <section
+            aria-labelledby="library-recent"
+            className="flex flex-col gap-3.5"
+          >
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="library-recent"
@@ -146,7 +169,9 @@ export default function LibraryPage() {
                         )}
                         data-cy={`library-filter-${kind}`}
                       >
-                        {kind === "all" ? tr("filterAll") : tr(`sections.${kind}`)}
+                        {kind === "all"
+                          ? tr("filterAll")
+                          : tr(`sections.${kind}`)}
                       </button>
                     );
                   })}
@@ -154,15 +179,19 @@ export default function LibraryPage() {
               )}
             </div>
             {recent.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("nothingSaved")}</p>
+              <p className="text-muted-foreground text-sm">
+                {t("nothingSaved")}
+              </p>
             ) : (
               <div
-                className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]"
+                className="grid [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))] gap-3.5"
                 data-cy="library-recent"
               >
                 {recent.map((item) => {
                   const board = boards.find((b) => b.id === item.boardId);
-                  const place = board?.places.find((p) => p.id === item.placeId);
+                  const place = board?.places.find(
+                    (p) => p.id === item.placeId,
+                  );
                   return (
                     <ItemTile
                       key={item.id}
@@ -170,7 +199,9 @@ export default function LibraryPage() {
                       unsorted={!board}
                       where={
                         board
-                          ? [board.name, place?.name].filter(Boolean).join(" · ")
+                          ? [board.name, place?.name]
+                              .filter(Boolean)
+                              .join(" · ")
                           : t("inboxNotSorted")
                       }
                       onOpen={() =>
@@ -184,7 +215,6 @@ export default function LibraryPage() {
           </section>
         </>
       )}
-
     </div>
   );
 }

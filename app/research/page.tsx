@@ -34,7 +34,7 @@ export default async function ResearchPage() {
 
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
-      <section className="from-primary/95 to-accent/90 shadow-elegant relative overflow-hidden rounded-3xl bg-linear-to-br p-8 text-white sm:p-10">
+      <section className="gradient-hero shadow-elegant relative overflow-hidden rounded-3xl p-8 text-white sm:p-10">
         <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-white/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-24 size-56 rounded-full bg-black/10 blur-3xl" />
         <div className="relative flex flex-col gap-4">

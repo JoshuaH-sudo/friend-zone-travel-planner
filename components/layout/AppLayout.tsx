@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
+import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useCreateBoard } from "@/components/boards/useCreateBoard";
@@ -30,17 +31,11 @@ function Logo({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("header");
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/favicon.png"
-        alt={t("logoAlt")}
-        className="size-9 shrink-0 antialiased"
+      <CorgiPin
+        className="h-9 w-auto shrink-0"
+        title={compact ? t("logoAlt") : undefined}
       />
-      {!compact && (
-        <span className="text-foreground font-semibold">
-          Friend Zone <em className="font-serif font-medium">travel</em>
-        </span>
-      )}
+      {!compact && <Wordmark className="text-xl" />}
     </Link>
   );
 }

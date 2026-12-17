@@ -65,7 +65,7 @@ export default async function SupportPage() {
   };
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
-      <section className="from-primary/95 to-accent/90 shadow-elegant relative overflow-hidden rounded-3xl bg-linear-to-br p-8 text-white sm:p-10">
+      <section className="gradient-hero shadow-elegant relative overflow-hidden rounded-3xl p-8 text-white sm:p-10">
         <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-white/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-24 size-56 rounded-full bg-black/10 blur-3xl" />
         <div className="relative flex flex-col gap-4">
@@ -73,7 +73,7 @@ export default async function SupportPage() {
             App Support
           </Badge>
           <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Friend Zone Travel Planner Support
+            Corgiroam Support
           </h1>
           <p className="max-w-2xl text-sm text-white/90 sm:text-base">
             Need help planning trips, restoring a backup, or reporting a bug?
@@ -126,7 +126,7 @@ export default async function SupportPage() {
             <CardTitle>Compatibility</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>Friend Zone Travel Planner is designed for modern devices.</p>
+            <p>Corgiroam is designed for modern devices.</p>
             <p>
               For the best experience, keep the OS and app updated to the
               latest available versions.

@@ -9,6 +9,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: "Fredoka", "Inter", system-ui, sans-serif;
+  --color-corgi: var(--corgi-fur);
+  --color-teal: var(--teal);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,78 +52,90 @@
 }
 
 :root {
-  --background: hsl(40 33% 97%);
-  --foreground: hsl(200 25% 12%);
+  /* Corgiroam brand: cream ground, night-navy ink, corgi orange, lagoon teal. */
+  --background: hsl(33 100% 97%);
+  --foreground: hsl(223 37% 19%);
   --card: hsl(0 0% 100%);
-  --card-foreground: hsl(200 25% 12%);
+  --card-foreground: hsl(223 37% 19%);
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(200 25% 12%);
-  --primary: hsl(150 30% 28%);
-  --primary-foreground: hsl(36 33% 97%);
-  --primary-muted: hsl(152 22% 90%);
-  --secondary: hsl(40 25% 92%);
-  --secondary-foreground: hsl(200 25% 12%);
-  --muted: hsl(40 20% 94%);
-  --muted-foreground: hsl(200 10% 40%);
-  --accent: hsl(14 65% 55%);
-  --accent-foreground: hsl(40 33% 97%);
+  --popover-foreground: hsl(223 37% 19%);
+  --primary: hsl(223 37% 19%);
+  --primary-foreground: hsl(33 100% 97%);
+  --primary-muted: hsl(30 100% 94%);
+  --secondary: hsl(30 55% 92%);
+  --secondary-foreground: hsl(223 37% 19%);
+  --muted: hsl(32 50% 94%);
+  --muted-foreground: hsl(222 17% 35%);
+  --accent: hsl(22 75% 40%);
+  --accent-foreground: hsl(33 100% 97%);
   --destructive: hsl(0 70% 45%);
-  --border: hsl(40 15% 88%);
-  --input: hsl(40 15% 88%);
-  --ring: hsl(150 30% 28%);
-  --chart-1: hsl(150 32% 35%);
-  --chart-2: hsl(150 36% 45%);
-  --chart-3: hsl(14 65% 55%);
-  --chart-4: hsl(25 70% 60%);
-  --chart-5: hsl(40 28% 70%);
+  --border: hsl(30 35% 86%);
+  --input: hsl(30 35% 86%);
+  --ring: hsl(223 37% 19%);
+  --chart-1: hsl(223 37% 19%);
+  --chart-2: hsl(177 46% 34%);
+  --chart-3: hsl(25 79% 57%);
+  --chart-4: hsl(25 80% 81%);
+  --chart-5: hsl(32 40% 70%);
   --radius: 1rem;
-  --gradient-hero: linear-gradient(135deg, hsl(150 30% 28%), hsl(150 35% 42%));
-  --gradient-warm: linear-gradient(135deg, hsl(14 65% 55%), hsl(25 70% 60%));
-  --shadow-soft: 0 4px 20px -8px hsl(200 25% 12% / 0.12);
-  --shadow-elegant: 0 10px 40px -12px hsl(150 30% 28% / 0.25);
-  --sidebar: oklch(0.985 0.002 247.839);
-  --sidebar-foreground: oklch(0.13 0.028 261.692);
-  --sidebar-primary: oklch(0.65 0.18 132);
-  --sidebar-primary-foreground: oklch(0.99 0.03 121);
-  --sidebar-accent: oklch(0.65 0.18 132);
-  --sidebar-accent-foreground: oklch(0.99 0.03 121);
-  --sidebar-border: oklch(0.928 0.006 264.531);
-  --sidebar-ring: oklch(0.707 0.022 261.325);
+  --gradient-hero: linear-gradient(135deg, hsl(223 37% 19%), hsl(177 46% 34%));
+  --gradient-warm: linear-gradient(135deg, hsl(25 79% 57%), hsl(28 85% 68%));
+  --shadow-soft: 0 4px 20px -8px hsl(223 37% 19% / 0.12);
+  --shadow-elegant: 0 10px 40px -12px hsl(223 37% 19% / 0.25);
+  --sidebar: hsl(32 60% 95%);
+  --sidebar-foreground: hsl(223 37% 19%);
+  --sidebar-primary: hsl(223 37% 19%);
+  --sidebar-primary-foreground: hsl(33 100% 97%);
+  --sidebar-accent: hsl(30 100% 94%);
+  --sidebar-accent-foreground: hsl(223 37% 19%);
+  --sidebar-border: hsl(30 35% 86%);
+  --sidebar-ring: hsl(223 37% 19%);
+  /* The mascot. */
+  --corgi-fur: #e8833a;
+  --corgi-ear: #f6c9a8;
+  --corgi-blaze: #ffffff;
+  --corgi-ink: #1f2a44;
+  --teal: hsl(177 46% 34%);
 }
 
 .dark {
-  --background: hsl(200 25% 8%);
-  --foreground: hsl(40 25% 92%);
-  --card: hsl(200 22% 11%);
-  --card-foreground: hsl(40 25% 92%);
-  --popover: hsl(200 22% 11%);
-  --popover-foreground: hsl(40 25% 92%);
-  --primary: hsl(150 35% 50%);
-  --primary-foreground: hsl(200 25% 8%);
-  --primary-muted: hsl(150 35% 50% / 20%);
-  --secondary: hsl(200 15% 16%);
-  --secondary-foreground: hsl(40 25% 92%);
-  --muted: hsl(200 15% 16%);
-  --muted-foreground: hsl(40 10% 65%);
-  --accent: hsl(14 70% 60%);
-  --accent-foreground: hsl(200 25% 8%);
+  --background: hsl(223 38% 9%);
+  --foreground: hsl(33 60% 94%);
+  --card: hsl(223 32% 13%);
+  --card-foreground: hsl(33 60% 94%);
+  --popover: hsl(223 32% 13%);
+  --popover-foreground: hsl(33 60% 94%);
+  --primary: hsl(25 79% 60%);
+  --primary-foreground: hsl(223 38% 9%);
+  --primary-muted: hsl(25 79% 60% / 18%);
+  --secondary: hsl(223 25% 18%);
+  --secondary-foreground: hsl(33 60% 94%);
+  --muted: hsl(223 25% 18%);
+  --muted-foreground: hsl(30 15% 70%);
+  --accent: hsl(25 85% 66%);
+  --accent-foreground: hsl(223 38% 9%);
   --destructive: hsl(0 70% 55%);
-  --border: hsl(200 15% 20%);
-  --input: hsl(200 15% 20%);
-  --ring: hsl(150 35% 50%);
-  --chart-1: hsl(150 35% 58%);
-  --chart-2: hsl(150 38% 64%);
-  --chart-3: hsl(14 70% 66%);
-  --chart-4: hsl(25 70% 68%);
-  --chart-5: hsl(40 25% 72%);
-  --sidebar: oklch(0.21 0.034 264.665);
-  --sidebar-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-primary: oklch(0.85 0.21 129);
-  --sidebar-primary-foreground: oklch(0.27 0.07 132);
-  --sidebar-accent: oklch(0.77 0.20 131);
-  --sidebar-accent-foreground: oklch(0.27 0.07 132);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --border: hsl(223 22% 22%);
+  --input: hsl(223 22% 22%);
+  --ring: hsl(25 79% 60%);
+  --chart-1: hsl(25 79% 60%);
+  --chart-2: hsl(177 40% 55%);
+  --chart-3: hsl(33 60% 85%);
+  --chart-4: hsl(25 80% 81%);
+  --chart-5: hsl(223 20% 55%);
+  --gradient-hero: linear-gradient(135deg, hsl(223 37% 19%), hsl(177 46% 30%));
+  --shadow-elegant: 0 10px 40px -12px hsl(0 0% 0% / 0.5);
+  --sidebar: hsl(223 34% 11%);
+  --sidebar-foreground: hsl(33 60% 94%);
+  --sidebar-primary: hsl(25 79% 60%);
+  --sidebar-primary-foreground: hsl(223 38% 9%);
+  --sidebar-accent: hsl(25 79% 60% / 18%);
+  --sidebar-accent-foreground: hsl(33 60% 94%);
+  --sidebar-border: hsl(223 22% 22%);
+  --sidebar-ring: hsl(25 79% 60%);
+  --corgi-blaze: #fff7ee;
+  --corgi-ink: #fff7ee;
+  --teal: hsl(177 40% 55%);
 }
 
 @layer base {
@@ -146,8 +161,10 @@
   .shadow-elegant {
     box-shadow: var(--shadow-elegant);
   }
+  /* Headings use the brand's rounded display face. The class name is kept so
+     existing headings pick it up. */
   .font-serif {
-    font-family: "Fraunces", Georgia, serif;
+    font-family: "Fredoka", "Inter", system-ui, sans-serif;
   }
   .animate-fade-in {
     animation: fade-in 0.4s ease-out;

@@ -146,7 +146,7 @@ export async function exportTripToIcal(
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Friend Zone Travel Planner//EN",
+    "PRODID:-//Corgiroam//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-TIMEZONE:${timezone}`,
