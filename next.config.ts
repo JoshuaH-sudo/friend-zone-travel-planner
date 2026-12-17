@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
         destination: "/app",
         permanent: false,
       },
+      // The native app opens its WebView at `/?native=true&theme=…`.
+      {
+        source: "/",
+        has: [{ type: "query", key: "native", value: "true" }],
+        destination: "/app",
+        permanent: false,
+      },
       { source: "/search", destination: "/app/research", permanent: true },
       ...moved.map((page) => ({
         source: `/${page}`,

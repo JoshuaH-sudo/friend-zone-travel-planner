@@ -59,6 +59,7 @@ All `href`s, `router.push/replace` calls and `AppLayout` nav entries use it. `Ap
 
 ```ts
 { source: "/", has: [{ type: "query", key: "import" }], destination: "/app", permanent: false },
+{ source: "/", has: [{ type: "query", key: "native", value: "true" }], destination: "/app", permanent: false },
 { source: "/search", destination: "/app/research", permanent: true },
 { source: "/research", destination: "/app/research", permanent: true },
 { source: "/trips", destination: "/app/trips", permanent: true },

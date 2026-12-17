@@ -39,6 +39,13 @@ New share links SHALL point to `/app?import=<payload>`. Share links made before 
 - **WHEN** the user opens a trip share link of the form `/?import=…`
 - **THEN** the import prompt shows under `/app`, and after confirming the trip opens at `/app/trip/<id>`
 
+### Requirement: Native app opens the app
+Requests to `/` with the query `native=true`, which the native app's WebView uses, SHALL redirect to `/app`, keeping the query string.
+
+#### Scenario: Native launch
+- **WHEN** the native app opens `/?native=true&theme=dark`
+- **THEN** it is redirected to `/app?native=true&theme=dark` and shows the Library
+
 ### Requirement: App shell only inside the app
 The local database, settings, import listener and app navigation SHALL load only on `/app` pages. Theme and locale SHALL be shared by the marketing page and the app.
 

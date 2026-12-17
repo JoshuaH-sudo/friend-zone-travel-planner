@@ -68,6 +68,13 @@ describe("Marketing home page", () => {
     });
   });
 
+  it("sends the native app's WebView to /app", () => {
+    cy.request({ url: "/?native=true&theme=dark", followRedirect: false }).then((res) => {
+      expect(res.status).to.eq(307);
+      expect(res.redirectedToUrl).to.match(/\/app\?native=true&theme=dark$/);
+    });
+  });
+
   it("imports an old share link under /app", () => {
     const now = Date.now();
     const bundle = {
