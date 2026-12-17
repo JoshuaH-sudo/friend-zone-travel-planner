@@ -96,6 +96,10 @@ export const showColumns = () => {
 export const openBoard = (name: string) => {
   cy.contains("[data-cy=nav-board]", name).click();
   cy.location("pathname").should("match", /^\/board\//);
+  // The pathname check alone also passes on the board being left; switching
+  // views before the new board has mounted would replace its URL and cancel
+  // the navigation.
+  cy.get("[data-cy=board-title]").should("have.text", name);
   showColumns();
 };
 
