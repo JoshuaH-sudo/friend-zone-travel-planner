@@ -84,6 +84,11 @@ export default function SettingsPage() {
       return;
     }
 
+    if (isExporting || isImporting || isResetting) {
+      event.target.value = "";
+      return;
+    }
+
     if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
       setStatusMessage(t("backup.status.importFailedFileTooLarge"));
       event.target.value = "";
@@ -350,6 +355,7 @@ export default function SettingsPage() {
               accept="application/json,.json"
               className="hidden"
               onChange={handleImportFile}
+              disabled={isExporting || isImporting || isResetting}
             />
           </div>
           {statusMessage ? (

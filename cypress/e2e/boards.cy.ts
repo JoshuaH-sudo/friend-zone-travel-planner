@@ -415,6 +415,9 @@ describe("Boards", () => {
         expect(data.data.savedItems[0].boardId).to.eq(data.data.boards[0].id);
         cy.contains("button", "Delete All Data").click();
         cy.get("[role=alertdialog]").contains("button", "Delete all data").click();
+        // Wait for the whole reset to finish, not just the boards removal:
+        // an import that overlaps it gets wiped or has its status overwritten.
+        cy.contains("All app data deleted.").should("be.visible");
         cy.get("[data-cy=nav-board]").should("not.exist");
         importFile(data);
       });
