@@ -10,7 +10,7 @@ Ticket: CRT-12. Style reference: the 21st.dev "footer-section" component (brand 
 
 - A new shared **site footer** component in `components/layout/SiteFooter.tsx`, usable by the app layout and by the marketing page that CRT-13 adds. It has:
   - a **brand block**: the corgi pin, the wordmark, a one-line tagline and the existing "Your data lives only on this device" note;
-  - **link columns**: *Product* (Library, Inbox, Trips, Research), *Support* (Help & FAQ → `/support`, Contact → `/contact`, Settings) and *Legal* (Terms of service → `/terms`, Privacy policy → `/privacy`);
+  - **link columns**: _Product_ (Library, Inbox, Trips, Research), _Support_ (Help & FAQ → `/support`, Contact → `/contact`, Settings) and _Legal_ (Terms of service → `/terms`, Privacy policy → `/privacy`);
   - a **bottom bar**: "© {year} {app name}. All rights reserved." and the Terms and Privacy links again.
 - The footer replaces the current one-line footer on wide screens and phones. On phones it sits above the bottom navigation, as the current footer does.
 - Three new public, top-level routes, so they stay put when CRT-13 moves the app under `/app`:
@@ -23,10 +23,12 @@ Ticket: CRT-12. Style reference: the 21st.dev "footer-section" component (brand 
 ## Capabilities
 
 ### New Capabilities
+
 - `site-footer`: The shared footer, its links and its layout on wide and narrow screens.
 - `legal-and-contact-pages`: The `/terms`, `/privacy` and `/contact` routes and their placeholder content.
 
 ### Modified Capabilities
+
 <!-- None: no existing spec in openspec/specs/ covers the layout or the support page. -->
 
 ## Out of scope
