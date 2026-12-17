@@ -196,12 +196,13 @@
     "tabOverview": "Overview",
     "tabResearch": "Research",
     "tabItinerary": "Itinerary",
-    "tabMap": "Map",
+    "tabRoutes": "Routes",
     "tabBudget": "Budget",
     "deleteTripTitle": "Delete this trip?",
     "deleteTripDescription": "This will remove the trip and all linked stops/items.",
     "deleteTripCancel": "Cancel",
-    "deleteTripConfirm": "Delete trip"
+    "deleteTripConfirm": "Delete trip",
+    "routesEmpty": "Add stops or save options in Research to see routes."
   },
   "tripNameEditor": {
     "saveAriaLabel": "Save trip name",
@@ -454,9 +455,6 @@
   },
   "itineraryTab": {
     "noStops": "Add stops to build your itinerary."
-  },
-  "mapTab": {
-    "noStops": "Add stops to see them on the map."
   },
   "tripStartDateEditor": {
     "save": "Save",
@@ -959,7 +957,8 @@
     "views": {
       "research": "Research",
       "columns": "Places",
-      "compare": "Compare"
+      "compare": "Compare",
+      "routes": "Routes"
     },
     "columnsHint": "Grouped by place",
     "noPlacesHint": "Add places to compare them",
@@ -971,7 +970,8 @@
       "savedTitlePlace": "Saved to {place}",
       "saveError": "Couldn't save the link."
     },
-    "planBoard": "Plan as a trip"
+    "planBoard": "Plan as a trip",
+    "routesHint": "Ways your options join up"
   },
   "places": {
     "groups": {
@@ -992,6 +992,25 @@
       "geonames": "City names, populations and locations from <link>GeoNames</link>, licensed under <licence>CC BY 4.0</licence>. Filtered to places of 25,000 people or more.",
       "ourairports": "Airports from <link>OurAirports</link>, in the public domain. Thanks to OurAirports and its contributors."
     }
+  },
+  "routes": {
+    "title": "{count, plural, one {# route} other {# routes}}",
+    "planned": "Planned order",
+    "booked": "Booked",
+    "showAll": "Show all",
+    "hideAll": "Hide all",
+    "empty": "Save stays with dates and flights between your places to see the routes they make.",
+    "cheapest": "Cheapest",
+    "from": "from {amount}",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "more": "Showing the best {shown} of {total} routes.",
+    "moreCapped": "Showing the best {shown} routes; there are more.",
+    "untitled": "Untitled",
+    "mapUnavailable": "The map can't be shown in this browser. The routes are listed here.",
+    "notOnMap": "Not on the map: {places}",
+    "notOnRoute": "Not on a route (no dates, or a start or end that isn’t one of your places):",
+    "expand": "Show the whole list",
+    "collapse": "Show more of the map"
   },
   "footer": {
     "tagline": "Collect ideas, compare places and plan trips with your friends.",

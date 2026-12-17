@@ -76,10 +76,6 @@ export default async function RootLayout({
           rel="stylesheet"
         />
         <link
-          rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        />
-        <link
           rel="icon"
           href="/favicon.png"
           type="image/png"

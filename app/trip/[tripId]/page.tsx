@@ -18,7 +18,7 @@ import { TripStartDateEditor } from "./components/trip-header/TripStartDateEdito
 import { TripStartLocationEditor } from "./components/trip-header/TripStartLocationEditor";
 import { OverviewTab } from "./components/tabs/OverviewTab";
 import { ItineraryTab } from "./components/tabs/ItineraryTab";
-import { MapTab } from "./components/tabs/MapTab";
+import { TripRoutes } from "@/components/routes/TripRoutes";
 import { BudgetTab } from "./components/tabs/BudgetTab";
 import { ResearchTab } from "./components/research/ResearchTab";
 import { useSavedItems } from "./components/research/useSavedItems";
@@ -66,7 +66,7 @@ import posthog from "posthog-js";
 import { shiftDateTimeByDays } from "./components/utils/tripDateUtils";
 import { BannerColorPicker } from "@/components/BannerColorPicker";
 
-const TAB_IDS = ["overview", "research", "itinerary", "map", "budget"] as const;
+const TAB_IDS = ["overview", "research", "itinerary", "routes", "budget"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 export default function TripPage() {
@@ -80,7 +80,9 @@ export default function TripPage() {
   const tripId = params.tripId as string;
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<TabId>(() => {
-    const requested = searchParams.get("tab");
+    // The Routes tab replaced the Map tab; old ?tab=map links open it.
+    const param = searchParams.get("tab");
+    const requested = param === "map" ? "routes" : param;
     return TAB_IDS.includes(requested as TabId)
       ? (requested as TabId)
       : "overview";
@@ -500,7 +502,9 @@ export default function TripPage() {
               )}
             </TabsTrigger>
             <TabsTrigger value="itinerary">{t("tabItinerary")}</TabsTrigger>
-            <TabsTrigger value="map">{t("tabMap")}</TabsTrigger>
+            <TabsTrigger value="routes" data-cy="routes-tab-trigger">
+              {t("tabRoutes")}
+            </TabsTrigger>
             <TabsTrigger value="budget">{t("tabBudget")}</TabsTrigger>
           </TabsList>
 
@@ -532,8 +536,20 @@ export default function TripPage() {
               expenses={expenses}
             />
           </TabsContent>
-          <TabsContent value="map">
-            <MapTab stops={stops} />
+          <TabsContent value="routes">
+            {stops.length === 0 && savedItems.length === 0 ? (
+              <p className="text-muted-foreground rounded-2xl border border-dashed p-8 text-center">
+                {t("routesEmpty")}
+              </p>
+            ) : (
+              <TripRoutes
+                trip={trip}
+                stops={stops}
+                accommodationsByStop={accommodationsByStop}
+                transportsByStop={transportsByStop}
+                savedItems={savedItems}
+              />
+            )}
           </TabsContent>
           <TabsContent value="budget">
             <div className="flex flex-col gap-4">
