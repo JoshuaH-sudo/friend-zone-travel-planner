@@ -23,6 +23,18 @@
     "board": {
       "title": "Board",
       "description": "Vergleiche Orte und Optionen für deine nächste Reise."
+    },
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "description": "Die Bedingungen für die Nutzung von Corgi Trip. Platzhaltertext bis zur Veröffentlichung der endgültigen Bedingungen."
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "description": "Wie Corgi Trip mit deinen Daten umgeht: Reisen bleiben auf deinem Gerät, Analysen sind optional."
+    },
+    "contact": {
+      "title": "Kontakt",
+      "description": "Kontaktiere das Corgi-Trip-Team für Support, Fehlermeldungen und Datenschutzanfragen."
     }
   },
   "layout": {
@@ -585,7 +597,8 @@
     "tabs": {
       "label": "Suchen nach",
       "stays": "Unterkünfte",
-      "flights": "Flüge"
+      "flights": "Flüge",
+      "trains": "Züge"
     },
     "flights": {
       "origin": "Von",
@@ -626,6 +639,31 @@
         "metroOption": "{city} – alle Flughäfen",
         "listLabel": "Flughäfen",
         "noResults": "Keine passenden Flughäfen."
+      }
+    },
+    "trains": {
+      "origin": "Von",
+      "originPlaceholder": "z. B. Berlin",
+      "destination": "Nach",
+      "destinationPlaceholder": "z. B. München",
+      "tripType": "Reise",
+      "return": "Hin und zurück",
+      "oneWay": "Nur Hinfahrt",
+      "dates": "Reisedaten",
+      "departure": "Hinfahrt",
+      "datesPlaceholder": "Hinfahrt – Rückfahrt",
+      "departurePlaceholder": "Datum wählen",
+      "railClass": "Klasse",
+      "classes": {
+        "second": "2. Klasse",
+        "first": "1. Klasse"
+      },
+      "passengersNote": "Orte, Reisende und Reisedaten werden mit der Unterkunfts- und Flugsuche geteilt.",
+      "providersNote": "Die Deutsche Bahn öffnet mit deinem Datum, deiner Klasse und den Erwachsenen. Die anderen Seiten öffnen die Strecke, dort wählst du das Datum.",
+      "needPlaces": "Gib Start- und Zielort ein, um fertige Suchen zu öffnen.",
+      "needBothPlaces": "braucht beide Orte",
+      "errors": {
+        "originRequired": "Gib deinen Startort ein."
       }
     }
   },
@@ -973,5 +1011,177 @@
     "notOnRoute": "Auf keiner Route (ohne Datum, oder Start oder Ziel ist keiner deiner Orte):",
     "expand": "Ganze Liste zeigen",
     "collapse": "Mehr von der Karte zeigen"
+  },
+  "footer": {
+    "tagline": "Sammle Ideen, vergleiche Orte und plane Reisen mit deinen Freunden.",
+    "nav": "Fußzeile",
+    "logoLabel": "Startseite",
+    "columns": {
+      "product": "Produkt",
+      "support": "Hilfe",
+      "legal": "Rechtliches"
+    },
+    "links": {
+      "library": "Bibliothek",
+      "inbox": "Eingang",
+      "trips": "Reisen",
+      "research": "Recherche",
+      "help": "Hilfe & FAQ",
+      "contact": "Kontakt",
+      "settings": "Einstellungen",
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutz"
+    }
+  },
+  "legal": {
+    "lastUpdated": "Zuletzt aktualisiert: {date}",
+    "placeholderTitle": "Platzhalterdokument",
+    "placeholderBody": "Dieser Text ist ein Platzhalter und keine Rechtsberatung. Er wird vor dem Start durch das endgültige Dokument ersetzt.",
+    "contents": "Auf dieser Seite",
+    "questions": "Fragen zu diesem Dokument? <link>Kontaktiere uns</link>.",
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "intro": "Diese Bedingungen erklären die Regeln für die Nutzung von Corgi Trip. Mit der Nutzung der App stimmst du ihnen zu.",
+      "updated": "17. Dezember 2026",
+      "sections": [
+        {
+          "id": "using",
+          "title": "Nutzung der App",
+          "body": [
+            "Corgi Trip ist ein kostenloses Werkzeug, um Reiseideen zu sammeln und Reisen mit Freunden zu planen. Du kannst es ohne Konto nutzen.",
+            "Bitte nutze die App rechtmäßig und versuche nicht, sie oder die verlinkten Dienste zu stören oder zu missbrauchen."
+          ]
+        },
+        {
+          "id": "content",
+          "title": "Deine Inhalte und Daten",
+          "body": [
+            "Die Links, Notizen und Reisen, die du speicherst, gehören dir. Sie werden auf deinem Gerät gespeichert, und du bist selbst für Sicherungen über „App-Daten exportieren“ in den Einstellungen verantwortlich.",
+            "Wenn du eine Reise oder ein Board als Link teilst, kann jede Person mit diesem Link sehen, was du geteilt hast."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "Websites und Anbieter Dritter",
+          "body": [
+            "Die App verlinkt auf Buchungsseiten, Fluggesellschaften und andere Anbieter. Wir betreiben diese Seiten nicht und sind nicht für ihre Inhalte, Preise oder Verfügbarkeit verantwortlich. Buchungen erfolgen direkt beim Anbieter zu dessen Bedingungen."
+          ]
+        },
+        {
+          "id": "affiliate",
+          "title": "Affiliate-Links",
+          "body": [
+            "Einige Links zu Anbietern sind Affiliate-Links. Wenn du darüber buchst, erhalten wir eventuell eine Provision, ohne dass für dich Mehrkosten entstehen. Das ändert weder deinen Preis noch die Reihenfolge der Ergebnisse."
+          ]
+        },
+        {
+          "id": "warranty",
+          "title": "Keine Gewährleistung",
+          "body": [
+            "Die App wird „wie besehen“ bereitgestellt. Preise, Wechselkurse und Reisedetails in der App sind Schätzungen und können veraltet sein. Prüfe die Angaben vor der Buchung immer beim Anbieter."
+          ]
+        },
+        {
+          "id": "liability",
+          "title": "Haftungsbeschränkung",
+          "body": [
+            "Soweit gesetzlich zulässig, haften wir nicht für Schäden aus der Nutzung der App, einschließlich verlorener Daten oder Entscheidungen auf Grundlage der angezeigten Informationen."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Änderungen dieser Bedingungen",
+          "body": [
+            "Wir können diese Bedingungen aktualisieren. Das Datum oben auf dieser Seite zeigt die letzte Änderung."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "intro": "Corgi Trip ist so gebaut, dass deine Reisepläne bei dir bleiben. Diese Erklärung beschreibt, welche Daten die App verarbeitet und welche Wahl du hast.",
+      "updated": "17. Dezember 2026",
+      "sections": [
+        {
+          "id": "on-device",
+          "title": "Deine Reisen bleiben auf deinem Gerät",
+          "body": [
+            "Deine Boards, gespeicherten Einträge und Reisen werden in deinem Browser oder in der App auf deinem Gerät gespeichert. Es gibt kein Konto, und wir laden deine Reisen nicht auf einen Server hoch.",
+            "Orts- und Flughafenvorschläge stammen aus Daten, die in der App enthalten sind. Was du eintippst, wird also nirgendwohin gesendet."
+          ]
+        },
+        {
+          "id": "analytics",
+          "title": "Analysen und Cookies",
+          "body": [
+            "Mit deiner Zustimmung sendet die App anonyme Nutzungsereignisse, damit wir verstehen, welche Funktionen genutzt werden, und Fehler finden. Du kannst deine Auswahl zu Analysen und Cookies jederzeit in den Einstellungen ändern.",
+            "Die App speichert einige Einstellungen, etwa Design und Sprache, auf deinem Gerät."
+          ]
+        },
+        {
+          "id": "sharing",
+          "title": "Links teilen",
+          "body": [
+            "Wenn du eine Reise oder ein Board teilst, steckt der Inhalt im Link selbst. Jede Person mit dem Link kann ihn öffnen, teile ihn also nur mit Menschen, denen du vertraust."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "Links zu anderen Websites",
+          "body": [
+            "Wenn du einen Anbieter wie eine Buchungsseite öffnest, gilt dessen eigene Datenschutzerklärung. Affiliate-Links können dem Anbieter mitteilen, dass du von Corgi Trip kommst."
+          ]
+        },
+        {
+          "id": "your-data",
+          "title": "Daten exportieren und löschen",
+          "body": [
+            "Du kannst alle deine Daten in den Einstellungen exportieren. Zum Löschen entferne die App-Daten in deinem Browser oder deinstalliere die App. Da wir keine Kopie haben, können wir gelöschte Daten nicht wiederherstellen."
+          ]
+        },
+        {
+          "id": "children",
+          "title": "Kinder",
+          "body": [
+            "Die App richtet sich nicht an Kinder unter 16 Jahren, und wir erheben wissentlich keine Daten von ihnen."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Änderungen dieser Erklärung",
+          "body": [
+            "Wir können diese Erklärung aktualisieren. Das Datum oben auf dieser Seite zeigt die letzte Änderung."
+          ]
+        }
+      ]
+    }
+  },
+  "contact": {
+    "badge": "Kontakt",
+    "title": "Schreib uns",
+    "intro": "Wir lesen jede Nachricht. Die meisten Fragen beantworten wir innerhalb weniger Werktage.",
+    "emailLabel": "E-Mail senden",
+    "general": {
+      "title": "Hilfe und Fragen",
+      "body": "Fragen zur Nutzung der App, zu Sicherungen oder zu Funktionen, die du dir wünschst.",
+      "subject": "Frage zu Corgi Trip"
+    },
+    "bugs": {
+      "title": "Fehler melden",
+      "body": "Etwas funktioniert nicht? Beschreibe, was du erwartet hast und was stattdessen passiert ist. Bitte gib an:",
+      "items": [
+        "die Seite, auf der du warst, und die Schritte zum Nachstellen",
+        "dein Gerät und deine Browser- oder App-Version",
+        "einen Screenshot, wenn möglich"
+      ],
+      "subject": "Fehlermeldung"
+    },
+    "privacy": {
+      "title": "Datenschutzanfragen",
+      "body": "Fragen zu deinen Daten oder zu dieser Erklärung. Deine Reisen bleiben auf deinem Gerät, wir haben also nie eine Kopie davon.",
+      "subject": "Datenschutzanfrage",
+      "policyLink": "Datenschutzerklärung lesen"
+    },
+    "faq": "Suchst du eine schnelle Antwort? <link>Hilfe und FAQ lesen</link>."
   }
 }

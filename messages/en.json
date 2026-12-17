@@ -23,6 +23,18 @@
     "board": {
       "title": "Board",
       "description": "Compare places and options for your next trip."
+    },
+    "terms": {
+      "title": "Terms of service",
+      "description": "The terms for using Corgi Trip. Placeholder text until the final terms are published."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "How Corgi Trip handles your data: trips stay on your device, analytics are optional."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "Get in touch with the Corgi Trip team for support, bug reports and privacy requests."
     }
   },
   "layout": {
@@ -585,7 +597,8 @@
     "tabs": {
       "label": "Search for",
       "stays": "Stays",
-      "flights": "Flights"
+      "flights": "Flights",
+      "trains": "Trains"
     },
     "flights": {
       "origin": "From",
@@ -626,6 +639,31 @@
         "metroOption": "{city} – all airports",
         "listLabel": "Airports",
         "noResults": "No airports match."
+      }
+    },
+    "trains": {
+      "origin": "From",
+      "originPlaceholder": "e.g. Berlin",
+      "destination": "To",
+      "destinationPlaceholder": "e.g. Munich",
+      "tripType": "Trip",
+      "return": "Return",
+      "oneWay": "One way",
+      "dates": "Dates",
+      "departure": "Departure",
+      "datesPlaceholder": "Outward – return",
+      "departurePlaceholder": "Pick a date",
+      "railClass": "Class",
+      "classes": {
+        "second": "2nd class",
+        "first": "1st class"
+      },
+      "passengersNote": "Places, travellers and dates are shared with the stays and flights searches.",
+      "providersNote": "Deutsche Bahn opens with your date, class and adults. The other sites open on the route, where you pick the date.",
+      "needPlaces": "Enter where you're travelling from and to, to open prefilled searches.",
+      "needBothPlaces": "needs both places",
+      "errors": {
+        "originRequired": "Enter where you're travelling from."
       }
     }
   },
@@ -973,5 +1011,177 @@
     "notOnRoute": "Not on a route (no dates, or a start or end that isn’t one of your places):",
     "expand": "Show the whole list",
     "collapse": "Show more of the map"
+  },
+  "footer": {
+    "tagline": "Collect ideas, compare places and plan trips with your friends.",
+    "nav": "Footer",
+    "logoLabel": "Home",
+    "columns": {
+      "product": "Product",
+      "support": "Support",
+      "legal": "Legal"
+    },
+    "links": {
+      "library": "Library",
+      "inbox": "Inbox",
+      "trips": "Trips",
+      "research": "Research",
+      "help": "Help & FAQ",
+      "contact": "Contact",
+      "settings": "Settings",
+      "terms": "Terms of service",
+      "privacy": "Privacy policy"
+    }
+  },
+  "legal": {
+    "lastUpdated": "Last updated: {date}",
+    "placeholderTitle": "Placeholder document",
+    "placeholderBody": "This text is a placeholder and not legal advice. It will be replaced by the final document before launch.",
+    "contents": "On this page",
+    "questions": "Questions about this document? <link>Contact us</link>.",
+    "terms": {
+      "title": "Terms of service",
+      "intro": "These terms explain the rules for using Corgi Trip. By using the app you agree to them.",
+      "updated": "17 December 2026",
+      "sections": [
+        {
+          "id": "using",
+          "title": "Using the app",
+          "body": [
+            "Corgi Trip is a free tool for collecting travel ideas and planning trips with friends. You can use it without an account.",
+            "Please use the app lawfully and do not try to disrupt it or misuse the services it links to."
+          ]
+        },
+        {
+          "id": "content",
+          "title": "Your content and data",
+          "body": [
+            "The links, notes and trips you save belong to you. They are stored on your device, and you are responsible for keeping backups with Export App Data in Settings.",
+            "When you share a trip or board as a link, anyone with that link can see what you shared."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "Third-party sites and providers",
+          "body": [
+            "The app links to booking sites, airlines and other providers. We do not run those sites and are not responsible for their content, prices or availability. Bookings are made directly with the provider under their terms."
+          ]
+        },
+        {
+          "id": "affiliate",
+          "title": "Affiliate links",
+          "body": [
+            "Some links to providers are affiliate links. If you book through one, we may earn a commission at no extra cost to you. It does not change the price you pay or the order of results."
+          ]
+        },
+        {
+          "id": "warranty",
+          "title": "No warranty",
+          "body": [
+            "The app is provided \"as is\". Prices, exchange rates and travel details shown in the app are estimates and may be out of date. Always check the details with the provider before you book."
+          ]
+        },
+        {
+          "id": "liability",
+          "title": "Limitation of liability",
+          "body": [
+            "To the extent the law allows, we are not liable for losses from using the app, including lost data or decisions made using information shown in it."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Changes to these terms",
+          "body": [
+            "We may update these terms. The date at the top of this page shows when they last changed."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "Corgi Trip is built so your travel plans stay with you. This policy explains what data the app handles and your choices.",
+      "updated": "17 December 2026",
+      "sections": [
+        {
+          "id": "on-device",
+          "title": "Your trips stay on your device",
+          "body": [
+            "Your boards, saved items and trips are stored in your browser or the app on your device. There is no account, and we do not upload your trips to a server.",
+            "Place and airport suggestions come from data bundled with the app, so what you type is not sent anywhere."
+          ]
+        },
+        {
+          "id": "analytics",
+          "title": "Analytics and cookies",
+          "body": [
+            "With your consent, the app sends anonymous usage events to help us understand which features are used and to find errors. You can change your analytics and cookie choices in Settings at any time.",
+            "The app stores a few preferences, such as theme and language, on your device."
+          ]
+        },
+        {
+          "id": "sharing",
+          "title": "Sharing links",
+          "body": [
+            "When you share a trip or board, its content is packed into the link itself. Anyone with the link can open it, so share it only with people you trust."
+          ]
+        },
+        {
+          "id": "third-parties",
+          "title": "Links to other sites",
+          "body": [
+            "When you open a provider such as a booking site, that site's own privacy policy applies. Affiliate links may tell the provider that you came from Corgi Trip."
+          ]
+        },
+        {
+          "id": "your-data",
+          "title": "Exporting and deleting your data",
+          "body": [
+            "You can export all your data from Settings. To delete it, clear the app's data in your browser or uninstall the app. Because we do not hold a copy, we cannot restore data you delete."
+          ]
+        },
+        {
+          "id": "children",
+          "title": "Children",
+          "body": [
+            "The app is not aimed at children under 16, and we do not knowingly collect their data."
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Changes to this policy",
+          "body": [
+            "We may update this policy. The date at the top of this page shows when it last changed."
+          ]
+        }
+      ]
+    }
+  },
+  "contact": {
+    "badge": "Contact",
+    "title": "Get in touch",
+    "intro": "We read every message. Most questions are answered within a few working days.",
+    "emailLabel": "Email us",
+    "general": {
+      "title": "Help and questions",
+      "body": "Questions about using the app, backups or a feature you would like to see.",
+      "subject": "Question about Corgi Trip"
+    },
+    "bugs": {
+      "title": "Report a bug",
+      "body": "Something not working? Tell us what you expected and what happened instead. Please include:",
+      "items": [
+        "the page you were on and the steps to repeat it",
+        "your device and browser or app version",
+        "a screenshot, if you can"
+      ],
+      "subject": "Bug report"
+    },
+    "privacy": {
+      "title": "Privacy requests",
+      "body": "Questions about your data or this policy. Your trips stay on your device, so we never hold a copy of them.",
+      "subject": "Privacy request",
+      "policyLink": "Read the privacy policy"
+    },
+    "faq": "Looking for a quick answer? <link>Read the help and FAQ</link>."
   }
 }

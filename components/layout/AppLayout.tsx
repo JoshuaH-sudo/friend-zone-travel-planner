@@ -24,6 +24,7 @@ import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { useAllItems, useBoards } from "@/components/research/hooks";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 const SIDEBAR_COLLAPSED_KEY = "sidebar-collapsed";
 
@@ -64,7 +65,6 @@ const isActive = (pathname: string, href: string) =>
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations("header");
-  const tLayout = useTranslations("layout");
   const db = useDatabase();
   const boards = useBoards(db);
   const counts = useCounts();
@@ -85,13 +85,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     });
   };
 
-  const footer = (
-    <footer className="mt-12 border-t">
-      <div className="text-muted-foreground container py-6 text-center text-xs">
-        {tLayout("dataPrivacy")}
-      </div>
-    </footer>
-  );
+  const footer = <SiteFooter />;
 
   const inboxCount = counts.inbox > 0 && (
     <span
