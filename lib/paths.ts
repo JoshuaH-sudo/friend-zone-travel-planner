@@ -3,7 +3,7 @@
  * lives under `/app` (its pages are in the `app/app/` folder, because the
  * App Router folder is itself called `app`).
  */
-export const routes = {
+export const paths = {
   home: "/",
   // Public pages outside the app.
   contact: "/contact",

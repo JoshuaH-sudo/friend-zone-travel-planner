@@ -34,7 +34,7 @@ Linear: CRT-13 "Create marketing / home page".
 
   The database, settings, import listener and the app's sidebar/bottom bar wrap only `/app`; the marketing page loads none of them, so it is light and indexable.
 - **Old links keep working.** Permanent redirects from each old path (including `/search`) to its `/app` path. Share links made before this change (`/?import=…`) redirect to `/app?import=…`, and new share links use `/app?import=…`.
-- **One place for paths.** A small `lib/routes.ts` builds every internal app path (`routes.trip(id)`, `routes.board(id)`, …) and every internal link, `router.push` and redirect uses it.
+- **One place for paths.** A small `lib/paths.ts` builds every internal app path (`paths.trip(id)`, `paths.board(id)`, …) and every internal link, `router.push` and redirect uses it.
 - **i18n.** A new `marketing` message namespace in `messages/en.json` and `messages/de.json`, and page metadata for `/`. The locale stays cookie/Accept-Language based; there are no locale-prefixed routes to move.
 - **SEO.** `sitemap.ts` and `robots.ts` list `/` and the `/app` paths; `/app/trip/` and `/app/board/` stay out of the index.
 - **Tests.** Every Cypress spec and support helper visits and asserts the `/app` paths; a new `marketing.cy.ts` covers the page, both calls to action, the redirects and an old share link.
@@ -58,7 +58,7 @@ Linear: CRT-13 "Create marketing / home page".
 
 ## Impact
 
-- New: `app/(marketing)/page.tsx` and `app/(marketing)/layout.tsx`, `components/marketing/*`, new SVGs in `components/brand/`, `lib/routes.ts`, `cypress/e2e/marketing.cy.ts`.
+- New: `app/(marketing)/page.tsx` and `app/(marketing)/layout.tsx`, `components/marketing/*`, new SVGs in `components/brand/`, `lib/paths.ts`, `cypress/e2e/marketing.cy.ts`.
 - Moved: every page under `app/` except `layout.tsx`, `globals.css`, `global-error.tsx`, `robots.ts`, `sitemap.ts` and the favicon moves to `app/app/…`; a new `app/app/layout.tsx` holds the providers and `AppLayout` that `app/layout.tsx` holds today.
 - Changed: `app/layout.tsx`, `next.config.ts` (redirects), `lib/share.ts`, `components/ImportListener.tsx`, `components/layout/AppLayout.tsx`, `components/library/BoardCard.tsx`, `components/boards/*`, board/trip/trips/settings/support pages, `messages/en.json`, `messages/de.json`, `app/sitemap.ts`, `app/robots.ts`, all Cypress specs and `cypress/support/*`.
 - Sibling tickets in flight (CRT-12 footer + legal routes, CRT-9 train form in research, CRT-8 route tab map) touch files that move here. Whichever merges second rebases its paths onto `/app/…`; this change merges `origin/main` before its PR and moves any new pages they added.

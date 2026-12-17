@@ -8,7 +8,7 @@ import posthog from "posthog-js";
 import { generateRandomBannerColor } from "@/lib/banner-color";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { newBoard } from "@/lib/boards";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 /**
  * Create a board straight away with default values (a temporary name and one
@@ -31,7 +31,7 @@ export function useCreateBoard() {
       });
       await db.boards.insert(created);
       posthog.capture("board_created", { place_count: 0, from_search: false });
-      router.push(routes.board(created.id));
+      router.push(paths.board(created.id));
     } catch (error) {
       console.error(error);
       toast.error(t("saveError"));

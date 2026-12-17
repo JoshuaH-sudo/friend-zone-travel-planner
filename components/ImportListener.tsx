@@ -7,7 +7,7 @@ import { decodeShareLink, importShared } from "@/lib/share";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 export function ImportListener() {
   const db = useDatabase();
@@ -68,8 +68,8 @@ export function ImportListener() {
               setPendingImport(null);
               router.replace(
                 imported.kind === "board"
-                  ? routes.board(imported.id)
-                  : routes.trip(imported.id),
+                  ? paths.board(imported.id)
+                  : paths.trip(imported.id),
               );
             } catch (error) {
               console.error(error);

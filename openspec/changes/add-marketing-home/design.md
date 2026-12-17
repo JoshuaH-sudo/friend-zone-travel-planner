@@ -38,10 +38,10 @@ The `(marketing)` group keeps the marketing layout away from the app without cha
 
 `app/layout.tsx` keeps `ThemeProvider` and `NextIntlClientProvider` so both sides share theme and locale. The `Toaster` stays in `AppLayout`.
 
-### 2. `lib/routes.ts`
+### 2. `lib/paths.ts`
 
 ```ts
-export const routes = {
+export const paths = {
   home: "/",
   contact: "/contact",
   terms: "/terms",
@@ -74,13 +74,13 @@ All `href`s, `router.push/replace` calls and `AppLayout` nav entries use it. `Ap
 { source: "/trip/:id", destination: "/app/trip/:id", permanent: true },
 ```
 
-Next.js keeps the query string on redirects, so `/?import=x` lands on `/app?import=x` and `/trip/1?tab=research` keeps its tab. The `/?import` redirect is temporary (307) because `/` without the query is a real page. `lib/share.ts` writes new links as `/app?import=…`; `ImportListener` routes to `routes.board(id)` / `routes.trip(id)`.
+Next.js keeps the query string on redirects, so `/?import=x` lands on `/app?import=x` and `/trip/1?tab=research` keeps its tab. The `/?import` redirect is temporary (307) because `/` without the query is a real page. `lib/share.ts` writes new links as `/app?import=…`; `ImportListener` routes to `paths.board(id)` / `paths.trip(id)`.
 
 ### 4. Marketing page structure
 
 - Server components only, except the top bar's mobile menu toggle (a small client component) — or a `<details>` disclosure if that is enough. Copy from `getTranslations("marketing")`.
 - Sections are components in `components/marketing/`: `MarketingHeader`, `Hero`, `PromiseStrip`, `Features`, `HowItWorks`, `ProductPreview`, `Faq`, `FinalCta`, `MarketingFooter`. Each section has an `id` for anchor links and a `data-cy`.
-- Both calls to action are `<Link href={routes.app}>` styled with the existing `Button` variants (`buttonVariants`), with `data-cy="cta-hero"` and `data-cy="cta-final"`.
+- Both calls to action are `<Link href={paths.app}>` styled with the existing `Button` variants (`buttonVariants`), with `data-cy="cta-hero"` and `data-cy="cta-final"`.
 - Layout: max width container, generous spacing, cream/navy sections alternating via existing tokens; the hero reuses `HeroBackdrop`-style gradient. Mobile-first, no horizontal scroll at 360px.
 - Motion is limited to a gentle float on the hero corgi and paw trail, disabled under `prefers-reduced-motion`.
 
@@ -100,7 +100,7 @@ Cypress specs replace hard-coded paths (`cy.visit("/")` meaning the Library beco
 
 - [Big file move conflicts with sibling tickets] → Moves are `git mv` in a single commit so git tracks renames; before the PR, `origin/main` is merged and any new pages from CRT-8/9/12 are moved too.
 - [Installed PWA / home-screen shortcuts pointing at `/`] → They now land on the marketing page; "Open the app" is one click. A start URL, if a manifest is added later, should be `/app`.
-- [`app/app` folder name is confusing] → Documented in `lib/routes.ts` and this design.
+- [`app/app` folder name is confusing] → Documented in `lib/paths.ts` and this design.
 - [Marketing page without the database means no Tutorial dialog there] → Correct: the tutorial shows on `/app` as today.
 
 ## Migration Plan

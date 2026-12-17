@@ -25,7 +25,7 @@ import {
   PawTrail,
   RouteLine,
 } from "@/components/brand/CorgiScenes";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import { ctaClass } from "./cta";
 
@@ -84,7 +84,7 @@ export async function Hero() {
           </h1>
           <p className="text-muted-foreground max-w-xl text-lg">{t("lead")}</p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href={routes.app} className={ctaClass.primary} data-cy="cta-hero">
+            <Link href={paths.app} className={ctaClass.primary} data-cy="cta-hero">
               {t("cta")}
               <ArrowRight className="size-5" aria-hidden />
             </Link>
@@ -398,7 +398,7 @@ export async function FinalCta() {
               {t("title")}
             </h2>
             <p className="max-w-lg text-white/85 sm:text-lg">{t("lead")}</p>
-            <Link href={routes.app} className={ctaClass.primary} data-cy="cta-final">
+            <Link href={paths.app} className={ctaClass.primary} data-cy="cta-final">
               {t("cta")}
               <ArrowRight className="size-5" aria-hidden />
             </Link>

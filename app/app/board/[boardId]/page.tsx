@@ -50,11 +50,12 @@ import { ItemPanel, type ItemPanelActions } from "./components/ItemPanel";
 import { PlanTripDialog } from "./components/PlanTripDialog";
 import { BoardSearch } from "./components/BoardSearch";
 import { BoardHeader } from "./components/BoardHeader";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
+import { BoardRoutes } from "@/components/routes/BoardRoutes";
 
-type View = "research" | "columns" | "compare";
+type View = "research" | "columns" | "compare" | "routes";
 
-const VIEWS: View[] = ["research", "columns", "compare"];
+const VIEWS: View[] = ["research", "columns", "compare", "routes"];
 
 /** The dashed "+ Add a place" column. */
 function AddPlace({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
@@ -176,7 +177,7 @@ export default function BoardPage() {
       <div className="container flex flex-col items-start gap-4 py-12" data-cy="board-missing">
         <h1 className="font-heading text-3xl font-semibold">{t("missingTitle")}</h1>
         <p className="text-muted-foreground">{t("missing")}</p>
-        <Link href={routes.app} className="text-primary underline">
+        <Link href={paths.app} className="text-primary underline">
           {t("backToLibrary")}
         </Link>
       </div>
@@ -415,7 +416,7 @@ export default function BoardPage() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <Link
-            href={routes.app}
+            href={paths.app}
             className="text-primary mb-2 inline-flex items-center gap-1.5 text-sm"
           >
             <ArrowLeft className="size-4" aria-hidden />
@@ -430,7 +431,7 @@ export default function BoardPage() {
           </Button>
           {trip ? (
             <Link
-              href={`${routes.trip(trip.id)}?tab=research`}
+              href={`${paths.trip(trip.id)}?tab=research`}
               className="bg-primary-muted text-primary inline-flex h-9 items-center gap-1.5 rounded-4xl px-4 text-sm font-medium"
               data-cy="board-trip-link"
             >
@@ -465,7 +466,7 @@ export default function BoardPage() {
             cancelLabel={tForm("cancel")}
             onConfirm={async () => {
               await deleteBoard(db, board.id);
-              router.push(routes.app);
+              router.push(paths.app);
             }}
           />
         </div>
@@ -497,7 +498,11 @@ export default function BoardPage() {
         {view !== "research" && (
           <>
             <p className="text-muted-foreground hidden text-sm xl:block">
-              {places.length > 0 ? t("columnsHint") : t("noPlacesHint")}
+              {view === "routes"
+                ? t("routesHint")
+                : places.length > 0
+                  ? t("columnsHint")
+                  : t("noPlacesHint")}
             </p>
             <div className="lg:ml-auto lg:w-[420px]">
               <PasteBar onSave={save} placeholder={t("pastePlaceholder")} />
@@ -508,6 +513,27 @@ export default function BoardPage() {
 
       {view === "research" ? (
         <BoardSearch board={board} items={items} />
+      ) : view === "routes" ? (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <BoardRoutes
+              board={board}
+              items={items}
+              toDefault={toDefault}
+              currency={currency}
+              onSelectItem={setSelectedId}
+            />
+          </div>
+          {selected && panelActions && (
+            <ItemPanel
+              item={selected}
+              board={board}
+              boards={boards}
+              actions={panelActions}
+              onClose={() => setSelectedId(undefined)}
+            />
+          )}
+        </div>
       ) : view === "compare" && places.length > 0 ? (
         <CompareView
           rows={compareOf(board, items, toDefault)}

@@ -1,19 +1,19 @@
 import type { MetadataRoute } from "next";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 type Entry = [path: string, priority: number, frequency?: "monthly" | "yearly"];
 
 const PAGES: Entry[] = [
-  [routes.home, 1],
-  [routes.app, 0.9],
-  [routes.trips, 0.6],
-  [routes.research, 0.8],
-  [routes.inbox, 0.5],
-  [routes.settings, 0.4],
-  [routes.support, 0.6],
-  [routes.contact, 0.5, "yearly"],
-  [routes.terms, 0.3, "yearly"],
-  [routes.privacy, 0.3, "yearly"],
+  [paths.home, 1],
+  [paths.app, 0.9],
+  [paths.trips, 0.6],
+  [paths.research, 0.8],
+  [paths.inbox, 0.5],
+  [paths.settings, 0.4],
+  [paths.support, 0.6],
+  [paths.contact, 0.5, "yearly"],
+  [paths.terms, 0.3, "yearly"],
+  [paths.privacy, 0.3, "yearly"],
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

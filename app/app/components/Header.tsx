@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Settings02Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 function Header() {
   const pathname = usePathname();
@@ -84,7 +84,7 @@ function Header() {
             )}
           </Button>
           <Link
-            href={routes.settings}
+            href={paths.settings}
             aria-label={t("settings")}
             className={cn(
               buttonVariants({ variant: "ghost", size: "icon-sm" }),

@@ -4,10 +4,10 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:unit`
 
 ## 1. Move the app under `/app`
 
-- [x] 1.1 Add `lib/routes.ts`.
+- [x] 1.1 Add `lib/paths.ts`.
 - [x] 1.2 `git mv` every app page and its components/layouts to `app/app/…` (Library `page.tsx`, `trips`, `inbox`, `board`, `trip`, `research`, `settings`, `support`, `components/Header.tsx`).
 - [x] 1.3 Split `app/layout.tsx`: keep html, fonts, intl and theme; move `DatabaseProvider`, `SettingsProvider`, `ImportListener` and `AppLayout` to `app/app/layout.tsx`.
-- [x] 1.4 Replace every internal path (links, `router.push/replace`, `AppLayout` nav and `isActive`, `BoardCard`, board/trip/trips pages, boards hooks, `ImportListener`) with `routes`.
+- [x] 1.4 Replace every internal path (links, `router.push/replace`, `AppLayout` nav and `isActive`, `BoardCard`, board/trip/trips pages, boards hooks, `ImportListener`) with `paths`.
 - [x] 1.5 Share links: `lib/share.ts` writes `/app?import=…`.
 - [x] 1.6 Redirects in `next.config.ts` for old paths and `/?import=`.
 - [x] 1.7 Update `sitemap.ts` and `robots.ts`.

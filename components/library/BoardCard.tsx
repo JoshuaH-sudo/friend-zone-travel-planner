@@ -10,7 +10,7 @@ import type {
 import { KIND_ORDER, placeSummaryOf, type ToDefault } from "@/lib/saved-items/sort";
 import { useMoney } from "@/app/app/board/[boardId]/components/PlaceSummary";
 import { cn } from "@/lib/utils";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 /**
  * A board in the Library: name, places (up to 3, then a count), item counts
@@ -61,7 +61,7 @@ export function BoardCard({
 
   return (
     <Link
-      href={routes.board(board.id)}
+      href={paths.board(board.id)}
       className="bg-card hover:shadow-soft focus-visible:ring-ring/50 flex flex-col gap-2.5 rounded-2xl border p-4 transition-shadow outline-none focus-visible:ring-[3px]"
       data-cy="board-card"
       data-id={board.id}

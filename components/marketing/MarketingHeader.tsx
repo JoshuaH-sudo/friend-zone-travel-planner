@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Menu } from "lucide-react";
 import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 import { ctaClass } from "./cta";
 
 /**
@@ -27,7 +27,7 @@ export async function MarketingHeader() {
       </a>
       <div className="container flex h-16 items-center gap-4">
         <Link
-          href={routes.home}
+          href={paths.home}
           className="flex items-center gap-2"
           aria-label="Corgi Trip"
         >
@@ -49,7 +49,7 @@ export async function MarketingHeader() {
           ))}
         </nav>
         <Link
-          href={routes.app}
+          href={paths.app}
           className={`${ctaClass.small} ml-auto md:ml-0`}
           data-cy="cta-header"
         >

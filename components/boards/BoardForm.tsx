@@ -27,7 +27,7 @@ import {
   TRIP_START_LOCATION_MAX_LENGTH,
   type BoardDocument,
 } from "@/lib/rxdb-schema";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 type Draft = {
   name: string;
@@ -133,7 +133,7 @@ export function BoardForm({
         from_search: Boolean(initial),
       });
       onOpenChange(false);
-      router.push(routes.board(created.id));
+      router.push(paths.board(created.id));
     } catch (error) {
       console.error(error);
       toast.error(t("saveError"));

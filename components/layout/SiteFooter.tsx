@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
 import { footerColumns, legalLinks } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { routes } from "@/lib/routes";
+import { paths } from "@/lib/paths";
 
 const linkClass =
   "text-foreground/80 hover:text-accent-strong focus-visible:ring-ring/50 rounded-sm underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none";
@@ -29,7 +29,7 @@ export function SiteFooter({ className }: { className?: string }) {
         <div className="grid gap-10 md:grid-cols-[2fr_3fr]">
           <div className="flex max-w-sm flex-col gap-4" data-cy="footer-brand">
             <Link
-              href={routes.home}
+              href={paths.home}
               className="flex w-fit items-center gap-2"
               aria-label={`${appName} – ${t("logoLabel")}`}
             >
