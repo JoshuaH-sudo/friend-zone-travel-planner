@@ -773,6 +773,74 @@ describe("Saved stays", () => {
     summary();
   });
 
+  it("saves the search's destination and airports with a link", () => {
+    visit("mobile");
+    pickDates(searchDates, `${year}-06-10`, `${year}-06-17`);
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+    cy.get("[data-cy=search-destination-input]").type("Wien{esc}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "VIE");
+
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    cy.get("[data-cy=flight-summary-outbound]").should(
+      "contain.text",
+      "Potsdam (BER) → Wien (VIE)",
+    );
+    cy.get("[data-cy=flight-summary-return]").should(
+      "contain.text",
+      "Wien (VIE) → Potsdam (BER)",
+    );
+    paste(bookingUrl);
+
+    // Both links went to Wien, which they can now be grouped by.
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get('[data-cy=saved-stay-group][data-destination="Wien"]')
+      .find("[data-cy=saved-stay-card]")
+      .should("have.length", 2);
+
+    // The flight's form starts from the search's airports.
+    cy.get("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+    cy.get("[data-cy=flight-outbound-fromPlace]").should("have.value", "Potsdam");
+    cy.get("[data-cy=flight-outbound-from]").should("have.value", "BER");
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Wien");
+    cy.get("[data-cy=flight-outbound-to]").should("have.value", "VIE");
+    cy.get("[data-cy=flight-return-fromPlace]").should("have.value", "Wien");
+    cy.get("[data-cy=flight-return-from]").should("have.value", "VIE");
+    cy.get("[data-cy=flight-outbound-toPlace]").clear().type("Bratislava{esc}");
+    cy.get("[data-cy=flight-outbound-to]").clear().type("BTS{esc}");
+    cy.get("[data-cy=saved-stay-edit-destination]")
+      .should("have.value", "Wien")
+      .clear()
+      .type("Bratislava");
+    cy.get("[data-cy=saved-stay-save]").click();
+
+    cy.reload();
+    cy.get('[data-cy=saved-stay-group][data-destination="Bratislava"]')
+      .find("[data-cy=flight-summary-outbound]")
+      .should("contain.text", "Potsdam (BER) → Bratislava (BTS)");
+    cy.get('[data-cy=saved-stay-group][data-destination="Wien"]')
+      .find("[data-cy=saved-stay-card]")
+      .should("have.length", 1);
+  });
+
+  it("groups links without a destination apart", () => {
+    visit("mobile");
+    paste(airbnbUrl);
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
+    paste(bookingUrl);
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get('[data-cy=saved-stay-group][data-destination="Lisbon"]').should(
+      "contain.text",
+      "booking.com",
+    );
+    cy.get('[data-cy=saved-stay-group][data-destination="No destination"]')
+      .should("contain.text", "airbnb.com");
+  });
+
   it("flags an arrival before the departure", () => {
     visit("mobile");
     paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");

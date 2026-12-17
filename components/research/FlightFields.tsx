@@ -10,6 +10,21 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { parseStoredDateTime } from "@/lib/datetime-utils";
+import { useCallback, useMemo, useState } from "react";
+import type { OwnPlace } from "@/lib/places/match";
+import type { BoardPlace } from "@/lib/rxdb-schema";
+import { useAirportData, type AirportData } from "@/lib/places/useAirportData";
+import type { PlaceRef } from "@/lib/places/types";
+import {
+  PlaceCombobox,
+  type PlaceName,
+} from "@/components/places/PlaceCombobox";
+import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
+import { AirportCodeCombobox } from "@/app/research/components/AirportCodeCombobox";
+import {
+  useAirportAutofill,
+  type CodeState,
+} from "@/app/research/components/useAirportAutofill";
 import { cn } from "@/lib/utils";
 import {
   STOP_CHOICES,
@@ -44,26 +59,42 @@ function useDurationLabel() {
 }
 
 /**
- * Departure and arrival times, each with its time zone, and stops for the
- * outbound flight and, for a round trip, the return. The duration is worked
- * out as the times change.
+ * Airports, departure and arrival times (each with its time zone) and stops
+ * for the outbound flight and, for a round trip, the return. The duration
+ * is worked out as the times change.
  */
 export function FlightFields({
   idPrefix,
   value,
   onChange,
+  places = [],
 }: {
   /** Prefix for the inputs' ids, unique on the page. */
   idPrefix: string;
+  /**
+   * The board's places, suggested first in From and To as in the search
+   * form; a place's saved airport code comes with it.
+   */
+  places?: BoardPlace[];
   value: FlightDraft;
   onChange: (draft: FlightDraft) => void;
 }) {
   const t = useTranslations("research.flight");
+  // Airport codes can be typed before (or without) the list loading.
+  const airports = useAirportData();
 
   const setTrip = (hasReturn: boolean) => {
     const back = value.return;
-    // A blank return starts in the outbound's zones, swapped.
-    const blank = !back.depart && !back.arrive && back.stops === "";
+    // A blank return flies the outbound's way back: airports and zones
+    // swapped.
+    const blank =
+      !back.fromPlace &&
+      !back.from &&
+      !back.toPlace &&
+      !back.to &&
+      !back.depart &&
+      !back.arrive &&
+      back.stops === "";
     onChange({
       ...value,
       hasReturn,
@@ -71,6 +102,10 @@ export function FlightFields({
         hasReturn && blank
           ? {
               ...back,
+              fromPlace: value.outbound.toPlace,
+              from: value.outbound.to,
+              toPlace: value.outbound.fromPlace,
+              to: value.outbound.from,
               departZone: value.outbound.arriveZone,
               arriveZone: value.outbound.departZone,
             }
@@ -108,6 +143,8 @@ export function FlightFields({
       <LegFields
         idPrefix={idPrefix}
         direction="outbound"
+        airports={airports}
+        places={places}
         leg={value.outbound}
         onChange={(outbound) => onChange({ ...value, outbound })}
       />
@@ -115,6 +152,8 @@ export function FlightFields({
         <LegFields
           idPrefix={idPrefix}
           direction="return"
+          airports={airports}
+          places={places}
           leg={value.return}
           onChange={(back) => onChange({ ...value, return: back })}
         />
@@ -126,11 +165,15 @@ export function FlightFields({
 function LegFields({
   idPrefix,
   direction,
+  airports,
+  places,
   leg,
   onChange,
 }: {
   idPrefix: string;
   direction: Direction;
+  airports: AirportData | null;
+  places: BoardPlace[];
   leg: LegDraft;
   onChange: (leg: LegDraft) => void;
 }) {
@@ -174,6 +217,25 @@ function LegFields({
   return (
     <fieldset className="space-y-2 rounded-lg border p-3" data-cy={cy("leg")}>
       <legend className="px-1 text-sm font-medium">{t(direction)}</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {(["from", "to"] as const).map((which) => {
+          const place = which === "from" ? "fromPlace" : "toPlace";
+          return (
+            <PlaceCodeField
+              key={which}
+              which={which}
+              id={id(which)}
+              cy={cy(which)}
+              airports={airports}
+              places={places}
+              place={leg[place]}
+              code={leg[which]}
+              onPlaceChange={set(place)}
+              onCodeChange={set(which)}
+            />
+          );
+        })}
+      </div>
       {time("depart")}
       {time("arrive")}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -219,6 +281,124 @@ function LegFields({
         </p>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * A place with its airport code, as in the search form: the place offers
+ * the board's places, the user's trip stops and cities, and fills the code
+ * in (a board place's saved one, else the nearest airport) until the user
+ * types one.
+ */
+function PlaceCodeField({
+  which,
+  id,
+  cy,
+  airports,
+  places,
+  place,
+  code,
+  onPlaceChange,
+  onCodeChange,
+}: {
+  which: "from" | "to";
+  id: string;
+  cy: string;
+  airports: AirportData | null;
+  places: BoardPlace[];
+  place: string;
+  code: string;
+  onPlaceChange: (place: string) => void;
+  onCodeChange: (code: string) => void;
+}) {
+  const t = useTranslations("research.flight");
+  const tripStops = useTripStopPlaces();
+  const ownPlaces = useMemo<OwnPlace[]>(
+    () => [
+      ...places.map((p): OwnPlace => ({ group: "board", label: p.name })),
+      ...tripStops,
+    ],
+    [places, tripStops],
+  );
+  const savedCodeFor = useCallback(
+    (name: string) => {
+      const wanted = name.trim().toLowerCase();
+      return places.find((p) => p.name.trim().toLowerCase() === wanted)
+        ?.airportCode;
+    },
+    [places],
+  );
+  const name: PlaceName = which === "from" ? "origin" : "destination";
+  const [picked, setPicked] = useState<PlaceRef>();
+  // A saved code stays while its place does; a new place (or a blank
+  // code) fills the code in from the nearest airport.
+  const [state, setState] = useState<CodeState>(() =>
+    code
+      ? { source: "place", forPlace: place.trim() }
+      : { source: "auto", forPlace: "" },
+  );
+  const match = useAirportAutofill({
+    index: airports,
+    place,
+    picked,
+    code,
+    state,
+    setCode: (next, nextState) => {
+      setState(nextState);
+      if (next !== code) onCodeChange(next);
+    },
+    savedCodeFor,
+  });
+  const label = t(which);
+
+  return (
+    <div className="col-span-2 flex items-start gap-2">
+      <div className="min-w-0 flex-1 space-y-1">
+        <Label htmlFor={`${id}-place`} className="text-xs">
+          {label}
+        </Label>
+        <PlaceCombobox
+          field={{
+            name,
+            id: `${id}-place`,
+            value: place,
+            onChange: onPlaceChange,
+            onBlur: () => {},
+            invalid: false,
+            placeholder: t("placePlaceholder"),
+            "data-cy": `${cy}Place`,
+            required: false,
+          }}
+          place={picked}
+          onPlaceChange={setPicked}
+          ownPlaces={ownPlaces}
+        />
+      </div>
+      <div className="w-20 shrink-0 space-y-1">
+        <Label htmlFor={id} className="text-xs">
+          {t("code")}
+        </Label>
+        <AirportCodeCombobox
+          id={id}
+          className="w-full"
+          index={airports?.airports ?? null}
+          suggestions={match?.options ?? []}
+          value={code}
+          onChange={(next) => {
+            onCodeChange(next.toUpperCase());
+            setState({ source: "manual", forPlace: place.trim() });
+          }}
+          onBlur={() => {
+            // A box left empty goes back to filling itself in.
+            if (!code.trim())
+              setState({ source: "auto", forPlace: place.trim() });
+          }}
+          placeholder={t("airportPlaceholder")}
+          aria-label={t(which === "from" ? "fromAirport" : "toAirport")}
+          data-cy={cy}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -280,14 +460,31 @@ export function FlightSummary({
   return (
     <div className={cn("space-y-0.5", className)} data-cy="flight-summary">
       {legs.map(([direction, leg]) => {
+        // "Potsdam (BER)"; cards short on room show just the code.
+        const end = (place?: string, code?: string) =>
+          compact
+            ? (code ?? place ?? "?")
+            : place && code
+              ? `${place} (${code})`
+              : (place ?? code ?? "?");
+        const route =
+          leg.from || leg.to || leg.fromPlace || leg.toPlace
+            ? `${end(leg.fromPlace, leg.from)} → ${end(leg.toPlace, leg.to)}`
+            : undefined;
         const parts = [
           legs.length > 1 || !compact ? t(direction) : undefined,
+          route,
           compact ? undefined : times(leg),
           durationLabel(leg),
           leg.stops !== undefined ? stopsLabel(leg.stops) : undefined,
         ].filter(Boolean);
-        // Compact cards skip a leg with no duration or stops to show.
-        if (compact && !durationLabel(leg) && leg.stops === undefined) {
+        // Compact cards skip a leg with nothing but its name to show.
+        if (
+          compact &&
+          !route &&
+          !durationLabel(leg) &&
+          leg.stops === undefined
+        ) {
           return null;
         }
         return (

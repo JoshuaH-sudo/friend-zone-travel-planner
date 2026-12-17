@@ -93,6 +93,12 @@ export type SavedItemPriceBasis = (typeof SAVED_ITEM_PRICE_BASES)[number];
  * or a bare date) in their own IANA time zone, as the airline shows them.
  */
 export type FlightLeg = {
+  /** The places flown from and to, as searched, e.g. "Potsdam". */
+  fromPlace?: string;
+  toPlace?: string;
+  /** Their IATA airport or city codes, e.g. "BER" or "LON". */
+  from?: string;
+  to?: string;
   depart?: string;
   departZone?: string;
   arrive?: string;
@@ -494,6 +500,10 @@ export const expenseSchema: RxJsonSchema<ExpenseDocument> = {
 const flightLegSchema = {
   type: "object",
   properties: {
+    fromPlace: { type: "string", maxLength: 100 },
+    toPlace: { type: "string", maxLength: 100 },
+    from: { type: "string", minLength: 3, maxLength: 3 },
+    to: { type: "string", minLength: 3, maxLength: 3 },
     depart: { type: "string", maxLength: 20 },
     departZone: { type: "string", maxLength: 64 },
     arrive: { type: "string", maxLength: 20 },
@@ -503,7 +513,7 @@ const flightLegSchema = {
 } as const;
 
 export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
-  version: 2,
+  version: 1,
   primaryKey: "id",
   type: "object",
   properties: {

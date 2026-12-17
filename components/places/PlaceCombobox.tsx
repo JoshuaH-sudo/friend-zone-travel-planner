@@ -39,6 +39,10 @@ export type PlaceFieldProps = {
   onBlur: () => void;
   invalid: boolean;
   placeholder: string;
+  /** Test id of the input; `search-<name>-input` unless given. */
+  "data-cy"?: string;
+  /** Whether the field must be filled in; it must unless `false`. */
+  required?: boolean;
 };
 
 /** Most suggestions of each kind. */
@@ -202,8 +206,8 @@ export function PlaceCombobox({
           showList && options[active] ? `${listId}-${active}` : undefined
         }
         autoComplete="off"
-        required
-        aria-required
+        required={field.required ?? true}
+        aria-required={field.required ?? true}
         placeholder={field.placeholder}
         aria-invalid={field.invalid ? true : undefined}
         className="pl-9"
@@ -229,7 +233,7 @@ export function PlaceCombobox({
           field.onBlur();
         }}
         onKeyDown={onKeyDown}
-        data-cy={`search-${field.name}-input`}
+        data-cy={field["data-cy"] ?? `search-${field.name}-input`}
         data-place={place ? `${place.lat},${place.lng}` : undefined}
       />
       {showList && (

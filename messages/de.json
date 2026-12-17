@@ -521,7 +521,8 @@
         "price": "Preis",
         "notes": "Notizen",
         "priceBasis": "Preis gilt",
-        "dates": "Reisedaten"
+        "dates": "Reisedaten",
+        "destination": "Reiseziel"
       },
       "count": "{count, plural, one {# Link} other {# Links}}",
       "pricePlaceholder": "120",
@@ -550,7 +551,9 @@
       "noPrices": "Noch keine Preise eingetragen",
       "noStays": "Noch nichts gespeichert",
       "cheapestNight": "Günstigster Preis pro Nacht",
-      "cheapestTotal": "Günstigster Gesamtpreis"
+      "cheapestTotal": "Günstigster Gesamtpreis",
+      "destinationPlaceholder": "z. B. Lissabon",
+      "noDestination": "Kein Reiseziel"
     },
     "providers": {
       "empty": "Keine Anbieter in deiner Liste. Füge die entfernten unten wieder hinzu.",
@@ -748,7 +751,14 @@
       "durationValue": "{hours} Std. {minutes} Min.",
       "durationNeedsTimes": "Beide Zeiten angeben, um die Dauer zu sehen",
       "arrivalBeforeDeparture": "Ankunft liegt vor dem Abflug: Zeiten und Zeitzonen prüfen.",
-      "nextDay": "+{count}"
+      "nextDay": "+{count}",
+      "from": "Von",
+      "to": "Nach",
+      "airportPlaceholder": "FRA",
+      "fromAirport": "Abflughafen",
+      "toAirport": "Zielflughafen",
+      "placePlaceholder": "Stadt oder Ort",
+      "code": "Code"
     }
   },
   "library": {

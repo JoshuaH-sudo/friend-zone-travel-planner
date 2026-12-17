@@ -12,6 +12,15 @@ export const STOP_CHOICES = [0, 1, 2, 3] as const;
 
 const DATE_OR_DATETIME = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/** An IATA airport or city code, e.g. "LHR" or "LON". */
+const AIRPORT = /^[A-Z]{3}$/;
+
+/** `value` as an airport code ("lhr " -> "LHR"), or undefined. */
+export function airportCode(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const code = value.trim().toUpperCase();
+  return AIRPORT.test(code) ? code : undefined;
+}
 
 /** Whether `zone` is an IANA time zone this browser knows. */
 export function isTimeZone(zone: unknown): zone is string {
@@ -97,7 +106,13 @@ function cleanLeg(value: unknown): FlightLeg | undefined {
   const v = value as Record<string, unknown>;
   const time = (x: unknown) =>
     typeof x === "string" && DATE_OR_DATETIME.test(x) ? x : undefined;
+  const place = (x: unknown) =>
+    typeof x === "string" && x.trim() ? x.trim().slice(0, 100) : undefined;
   const leg: FlightLeg = {
+    fromPlace: place(v.fromPlace),
+    toPlace: place(v.toPlace),
+    from: airportCode(v.from),
+    to: airportCode(v.to),
     depart: time(v.depart),
     departZone: isTimeZone(v.departZone) ? v.departZone : undefined,
     arrive: time(v.arrive),
@@ -114,7 +129,15 @@ function cleanLeg(value: unknown): FlightLeg | undefined {
     if (leg[key] === undefined) delete leg[key];
   }
   // Zones alone say nothing about the flight.
-  return leg.depart || leg.arrive || leg.stops !== undefined ? leg : undefined;
+  return leg.fromPlace ||
+    leg.toPlace ||
+    leg.from ||
+    leg.to ||
+    leg.depart ||
+    leg.arrive ||
+    leg.stops !== undefined
+    ? leg
+    : undefined;
 }
 
 /** Flight details as kept, from anything (e.g. stored JSON). */
@@ -144,9 +167,51 @@ export function flightDates(flight: FlightDetails | undefined): {
   };
 }
 
+/**
+ * The flight a link saved from a search starts with: the search's places
+ * and their airports, leaving on its dates, and coming back the other way
+ * for a round trip.
+ * Undefined when the search gives nothing to go on.
+ */
+export function flightFromSearch(
+  search: {
+    origin?: string;
+    destination?: string;
+    originCode?: string;
+    destinationCode?: string;
+    roundTrip?: boolean;
+  },
+  dates: { checkIn?: string; checkOut?: string } = {},
+): FlightDetails | undefined {
+  const ends = {
+    fromPlace: search.origin,
+    from: search.originCode,
+    toPlace: search.destination,
+    to: search.destinationCode,
+  };
+  const back = {
+    fromPlace: ends.toPlace,
+    from: ends.to,
+    toPlace: ends.fromPlace,
+    to: ends.from,
+  };
+  return cleanFlight({
+    outbound: { ...ends, depart: dates.checkIn },
+    return: search.roundTrip ? { ...back, depart: dates.checkOut } : undefined,
+  });
+}
+
 /** One leg as the form edits it: every field as typed, "" when unset. */
 export type LegDraft = Record<
-  "depart" | "departZone" | "arrive" | "arriveZone" | "stops",
+  | "fromPlace"
+  | "from"
+  | "toPlace"
+  | "to"
+  | "depart"
+  | "departZone"
+  | "arrive"
+  | "arriveZone"
+  | "stops",
   string
 >;
 
@@ -161,6 +226,10 @@ function legDraft(
   zones: [string, string],
 ): LegDraft {
   return {
+    fromPlace: leg?.fromPlace ?? "",
+    from: leg?.from ?? "",
+    toPlace: leg?.toPlace ?? "",
+    to: leg?.to ?? "",
     depart: leg?.depart ?? "",
     departZone: leg?.departZone ?? zones[0],
     arrive: leg?.arrive ?? "",

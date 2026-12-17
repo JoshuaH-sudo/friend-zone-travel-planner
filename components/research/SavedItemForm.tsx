@@ -338,6 +338,7 @@ export function SavedItemForm({
               {draft.kind === "flight" && (
                 <FlightFields
                   idPrefix={id("flight")}
+                  places={board?.places}
                   value={draft.flight}
                   onChange={(flight) => set("flight", flight)}
                 />

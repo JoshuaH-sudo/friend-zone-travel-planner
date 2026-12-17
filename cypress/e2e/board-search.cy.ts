@@ -105,6 +105,43 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-stay-card]").should("have.length", 3);
   });
 
+  it("saves a flight link with the search's airports → shown on the board", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+    chooseDestination("Lisbon");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    pasteLink("https://www.skyscanner.de/transport/flights/ber/lis/");
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]")
+      .find("[data-cy=flight-summary-outbound]")
+      .should("contain.text", "Potsdam (BER) → Lisbon (LIS)");
+
+    // The flight's form offers the board's places, as the search does.
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]")
+      .find("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Lisbon").clear();
+    cy.get("[data-cy=destination-option]").should("contain", "Lisbon").and("contain", "Porto");
+    cy.contains("[data-cy=destination-option]", "Porto").click();
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Porto");
+    cy.get("[data-cy=flight-outbound-to]").should("have.value", "OPO");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=flight-summary-outbound]").should(
+      "contain.text",
+      "Potsdam (BER) → Porto (OPO)",
+    );
+
+    showColumns();
+    // Column cards are short on room: just the codes.
+    column("Lisbon")
+      .find("[data-cy=board-item][data-kind=flight] [data-cy=flight-summary]")
+      .should("contain.text", "BER → OPO");
+  });
+
   it("edits and removes a saved link → the board item changes too", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();

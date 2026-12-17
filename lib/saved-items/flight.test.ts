@@ -5,6 +5,7 @@ import {
   flightDates,
   flightDraft,
   flightFromDraft,
+  flightFromSearch,
   legMinutes,
   zonedTimeToUtc,
 } from "./flight";
@@ -182,5 +183,67 @@ describe("flight drafts", () => {
 
   test("a blank form saves no flight", () => {
     expect(flightFromDraft(flightDraft(undefined, "UTC"))).toBeUndefined();
+  });
+});
+
+describe("airports", () => {
+  test("are kept as upper-case codes; bad ones are dropped", () => {
+    expect(cleanFlight({ outbound: { from: "lhr", to: "JFKX" } })).toEqual({
+      outbound: { from: "LHR" },
+    });
+  });
+
+  test("a round-trip search flies back the other way on its dates", () => {
+    expect(
+      flightFromSearch(
+        {
+          origin: "London",
+          originCode: "LHR",
+          destination: " Lisbon ",
+          destinationCode: "lis",
+          roundTrip: true,
+        },
+        { checkIn: "2027-06-10", checkOut: "2027-06-17" },
+      ),
+    ).toEqual({
+      outbound: {
+        fromPlace: "London",
+        from: "LHR",
+        toPlace: "Lisbon",
+        to: "LIS",
+        depart: "2027-06-10",
+      },
+      return: {
+        fromPlace: "Lisbon",
+        from: "LIS",
+        toPlace: "London",
+        to: "LHR",
+        depart: "2027-06-17",
+      },
+    });
+  });
+
+  test("a place without an airport is kept", () => {
+    expect(
+      flightFromSearch({ destination: "Óbidos", roundTrip: false }),
+    ).toEqual({ outbound: { toPlace: "Óbidos" } });
+  });
+
+  test("a one-way search has no return", () => {
+    expect(
+      flightFromSearch({ destinationCode: "LIS", roundTrip: false }, {}),
+    ).toEqual({ outbound: { to: "LIS" } });
+  });
+
+  test("a search with nothing gives no flight", () => {
+    expect(flightFromSearch({ roundTrip: true })).toBeUndefined();
+  });
+
+  test("survive the form", () => {
+    const flight = { outbound: { from: "LHR", to: "LIS" } };
+    // The form's default zones are kept with the airports.
+    expect(flightFromDraft(flightDraft(flight, "UTC"))).toEqual({
+      outbound: { ...flight.outbound, departZone: "UTC", arriveZone: "UTC" },
+    });
   });
 });

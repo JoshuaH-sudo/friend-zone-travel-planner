@@ -521,7 +521,8 @@
         "price": "Price",
         "notes": "Notes",
         "priceBasis": "Price is",
-        "dates": "Dates"
+        "dates": "Dates",
+        "destination": "Destination"
       },
       "count": "{count, plural, one {# link} other {# links}}",
       "pricePlaceholder": "120",
@@ -550,7 +551,9 @@
       "noPrices": "No prices added yet",
       "noStays": "Nothing saved yet",
       "cheapestNight": "Cheapest per night",
-      "cheapestTotal": "Cheapest total"
+      "cheapestTotal": "Cheapest total",
+      "destinationPlaceholder": "e.g. Lisbon",
+      "noDestination": "No destination"
     },
     "providers": {
       "empty": "No providers in your list. Add the removed ones back below.",
@@ -748,7 +751,14 @@
       "durationValue": "{hours}h {minutes}m",
       "durationNeedsTimes": "Set both times to see the duration",
       "arrivalBeforeDeparture": "Arrives before it departs: check the times and time zones.",
-      "nextDay": "+{count}"
+      "nextDay": "+{count}",
+      "from": "From",
+      "to": "To",
+      "airportPlaceholder": "LHR",
+      "fromAirport": "From airport",
+      "toAirport": "To airport",
+      "placePlaceholder": "City or town",
+      "code": "Code"
     }
   },
   "library": {

@@ -50,7 +50,7 @@ import { PlaceCombobox, type PlaceName } from "@/components/places/PlaceCombobox
 import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
 import { AirportCodeCombobox, useAirportLabel } from "./AirportCodeCombobox";
 import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
-import { useSearchDates } from "./SearchDatesContext";
+import { useSearchDates, useSearchPlaces } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
 import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
@@ -290,6 +290,25 @@ export function TravelSearchForm({
 
   // Links are rebuilt on every change from whatever is currently valid.
   const values = watch();
+
+  // New saved links take the search's destination and airports.
+  const { setPlaces } = useSearchPlaces();
+  const validCode = (code?: string) =>
+    code && AIRPORT_CODE_REGEX.test(code.trim()) ? code.trim().toUpperCase() : undefined;
+  const placesOrigin = values.origin?.trim() || undefined;
+  const placesDestination = values.destination?.trim() || undefined;
+  const placesFrom = validCode(values.originCode);
+  const placesTo = validCode(values.destinationCode);
+  const roundTrip = values.tripType !== "oneWay";
+  useEffect(() => {
+    setPlaces({
+      origin: placesOrigin,
+      destination: placesDestination,
+      originCode: placesFrom,
+      destinationCode: placesTo,
+      roundTrip,
+    });
+  }, [setPlaces, placesOrigin, placesDestination, placesFrom, placesTo, roundTrip]);
 
   const originMatch = useAirportAutofill({
     index: airports,

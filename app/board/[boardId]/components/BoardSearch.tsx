@@ -29,7 +29,7 @@ import {
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
-import { flightDates } from "@/lib/saved-items/flight";
+import { flightDates, flightFromSearch } from "@/lib/saved-items/flight";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
@@ -93,7 +93,13 @@ function useBoardStays(
       { key: "", name: tb("noPlace") },
     ],
     destinationOf: (stay) => placeOf.get(stay.id) ?? "",
-    add: (input, dates = {}) => {
+    // Boards group by destination unless changed; kept apart from /research.
+    places: board.places,
+    grouping: {
+      storageKey: "fzt-saved-stays-group:board",
+      initial: "destination",
+    },
+    add: (input, dates = {}, places) => {
       const url = parseStayUrl(input);
       if (!url) return "invalid";
       // A link is kept once per place.
@@ -110,6 +116,19 @@ function useBoardStays(
       if (dates.checkIn && dates.checkOut) {
         item.startDate = dates.checkIn;
         item.endDate = dates.checkOut;
+      }
+      // A flight takes the search's airports, leaving on its dates.
+      const flight =
+        item.kind === "flight" && places
+          ? flightFromSearch(places, dates)
+          : undefined;
+      if (flight) {
+        item.flight = flight;
+        const times = flightDates(flight);
+        item.startDate = times.start;
+        item.endDate = times.end;
+        if (!item.startDate) delete item.startDate;
+        if (!item.endDate) delete item.endDate;
       }
       db.savedItems
         .insert(item)
