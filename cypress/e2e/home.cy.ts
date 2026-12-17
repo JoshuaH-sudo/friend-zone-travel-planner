@@ -13,7 +13,7 @@ describe("Home page", () => {
     }).as("exchangeRates");
 
     // Prevent tutorial dialog from showing during tests.
-    cy.visit("/trips", {
+    cy.visit("/app/trips", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -67,12 +67,12 @@ describe("Home page", () => {
 
     it("creates a trip with a name → navigates to the new trip page", () => {
       createTripFromDialog("My Test Trip");
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
     });
 
     it("creates a trip with name and first stop → navigates to trip page", () => {
       createTripFromDialog("Road Trip 66", { firstStop: "Chicago" });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
     });
 
     it("closes create-trip dialog → pressing Escape dismisses modal", () => {
@@ -84,7 +84,7 @@ describe("Home page", () => {
 
     it("creates trip with blank name → uses default New Trip title", () => {
       createTripFromDialog("");
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.contains("New Trip").should("be.visible");
     });
 
@@ -93,7 +93,7 @@ describe("Home page", () => {
         startLocation: "Lisbon",
         startDate: "2026-05-10",
       });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.contains("Date & Place Trip").should("be.visible");
     });
   });
@@ -119,14 +119,14 @@ describe("Home page", () => {
 
     it("search filters by trip name → only matching cards remain", () => {
       createTripFromDialog("Alpha Adventure", { firstStop: "Paris" });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.go("back");
-      cy.url().should("eq", `${Cypress.config("baseUrl")}/trips`);
+      cy.url().should("eq", `${Cypress.config("baseUrl")}/app/trips`);
 
       createTripFromDialog("Beta Break", { firstStop: "Berlin" });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.go("back");
-      cy.url().should("eq", `${Cypress.config("baseUrl")}/trips`);
+      cy.url().should("eq", `${Cypress.config("baseUrl")}/app/trips`);
 
       cy.get("[data-cy=search-input]").clear().type("Alpha");
       cy.contains("Alpha Adventure").should("be.visible");
@@ -146,9 +146,9 @@ describe("Home page", () => {
 
     it("trip cards have stable data attributes → data-trip-id present", () => {
       createTripFromDialog("Card Check Trip", { firstStop: "Madrid" });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.go("back");
-      cy.url().should("eq", `${Cypress.config("baseUrl")}/trips`);
+      cy.url().should("eq", `${Cypress.config("baseUrl")}/app/trips`);
 
       cy.get("[data-cy=trip-card]")
         .first()
@@ -157,12 +157,12 @@ describe("Home page", () => {
 
     it("clicking a trip card → navigates to the trip detail page", () => {
       createTripFromDialog("Clickable Trip", { firstStop: "Oslo" });
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.go("back");
-      cy.url().should("eq", `${Cypress.config("baseUrl")}/trips`);
+      cy.url().should("eq", `${Cypress.config("baseUrl")}/app/trips`);
 
       cy.get("[data-cy=trip-card]").first().click();
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
     });
   });
 });

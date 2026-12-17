@@ -47,7 +47,7 @@ describe("Search page", () => {
     // Mobile renders native date inputs, which Cypress can type into.
     if (viewport === "mobile") cy.viewport(375, 900);
     else cy.viewport(1280, 900);
-    cy.visit("/research", {
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -423,13 +423,13 @@ describe("Search page", () => {
 
   it("is reachable from the header navigation", () => {
     cy.clearAppStorage();
-    cy.visit("/", {
+    cy.visit("/app", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
     });
     cy.get("[data-cy=nav-research-link]").click();
-    cy.location("pathname").should("eq", "/research");
+    cy.location("pathname").should("eq", "/app/research");
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
   });
 
@@ -645,7 +645,7 @@ describe("Saved stays", () => {
     // Mobile renders native date and currency inputs Cypress can fill in.
     if (viewport === "mobile") cy.viewport(375, 900);
     else cy.viewport(1280, 900);
-    cy.visit("/research", {
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
