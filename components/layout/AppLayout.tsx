@@ -146,7 +146,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <nav
           aria-label={t("mainNav")}
           className={cn(
-            "bg-secondary/60 sticky top-0 flex h-screen shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto border-r py-5 transition-[width] duration-200",
+            "bg-sidebar sticky top-0 flex h-screen shrink-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto border-r py-5 transition-[width] duration-200",
             collapsed ? "w-[68px] px-2.5" : "w-[250px] px-3.5",
           )}
           data-cy="sidebar"
