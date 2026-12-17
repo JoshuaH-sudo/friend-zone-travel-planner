@@ -729,7 +729,27 @@
       "cancel": "Cancel",
       "booked": "Added to the itinerary and marked as booked."
     },
-    "sectionCount": "{kind, select, stay {{count, plural, one {# stay} other {# stays}}} flight {{count, plural, one {# flight} other {# flights}}} train {{count, plural, one {# train} other {# trains}}} activity {{count, plural, one {# activity} other {# activities}}} link {{count, plural, one {# link} other {# links}}} other {{count, plural, one {# note} other {# notes}}}}"
+    "sectionCount": "{kind, select, stay {{count, plural, one {# stay} other {# stays}}} flight {{count, plural, one {# flight} other {# flights}}} train {{count, plural, one {# train} other {# trains}}} activity {{count, plural, one {# activity} other {# activities}}} link {{count, plural, one {# link} other {# links}}} other {{count, plural, one {# note} other {# notes}}}}",
+    "flight": {
+      "outbound": "Outbound",
+      "return": "Return",
+      "tripType": "Trip",
+      "oneWay": "One way",
+      "roundTrip": "Return",
+      "departure": "Departs",
+      "arrival": "Arrives",
+      "departureZone": "Departure time zone",
+      "arrivalZone": "Arrival time zone",
+      "stops": "Stops",
+      "stopsUnset": "Not set",
+      "stopsCount": "{count, plural, =0 {Direct} one {# stop} other {# stops}}",
+      "stopsMore": "{count}+ stops",
+      "duration": "Duration",
+      "durationValue": "{hours}h {minutes}m",
+      "durationNeedsTimes": "Set both times to see the duration",
+      "arrivalBeforeDeparture": "Arrives before it departs: check the times and time zones.",
+      "nextDay": "+{count}"
+    }
   },
   "library": {
     "title": "Library",

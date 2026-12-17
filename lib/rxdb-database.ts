@@ -174,6 +174,8 @@ async function createDatabase(): Promise<MyDatabase> {
       migrationStrategies: {
         // v0 → v1: tripId becomes optional; boardId and placeId are new.
         1: (oldDoc) => oldDoc,
+        // v1 → v2: flights may have flight details.
+        2: (oldDoc) => oldDoc,
       },
     },
     boards: {

@@ -377,6 +377,55 @@ describe("Trip research", () => {
       item("Casa do Largo").should("have.attr", "data-status", "shortlisted");
     });
 
+    it("keeps a flight's legs, and books its outbound leg", () => {
+      openResearch();
+      paste(skyscanner);
+      item("skyscanner").find("[data-cy=saved-item-edit]").click();
+      cy.get("[data-cy=saved-item-form]").within(() => {
+        cy.get("[data-cy=flight-outbound-depart] input").type(
+          `${may(10)}T22:15`,
+        );
+        cy.get("[data-cy=flight-outbound-arrive] input").type(
+          `${may(11)}T15:30`,
+        );
+      });
+      const zone = (field: string, name: string) => {
+        cy.get(`[data-cy=saved-item-form] [data-cy=${field}] button`).click();
+        cy.get("[role=dialog]").last().find("input").type(name);
+        cy.get("[role=dialog]").last().contains("button", name).click();
+      };
+      zone("flight-outbound-depart-zone", "Europe/Berlin");
+      zone("flight-outbound-arrive-zone", "Asia/Tokyo");
+      cy.get("[data-cy=flight-outbound-duration]").should(
+        "contain.text",
+        "10h 15m",
+      );
+      cy.get("[data-cy=flight-outbound-stops]").select("2 stops");
+      cy.get("[data-cy=saved-item-form-save]").click();
+      cy.get("[data-cy=saved-item-form]").should("not.exist");
+
+      item("skyscanner")
+        .find("[data-cy=flight-summary-outbound]")
+        .should("contain.text", "10h 15m")
+        .and("contain.text", "2 stops")
+        .and("contain.text", "+1");
+      // Editing again shows what was saved.
+      item("skyscanner").find("[data-cy=saved-item-edit]").click();
+      cy.get("[data-cy=flight-outbound-depart] input").should(
+        "have.value",
+        `${may(10)}T22:15`,
+      );
+      cy.get("[data-cy=flight-outbound-stops]")
+        .find("option:selected")
+        .should("have.text", "2 stops");
+      cy.contains("[data-cy=saved-item-form] button", "Cancel").click();
+
+      setStatus("skyscanner", "booked");
+      cy.get("[data-cy=book-item-dialog]").within(() => {
+        cy.contains("button", "Add journey and mark booked").should("exist");
+      });
+    });
+
     it("leaves the status alone when the booking is cancelled", () => {
       openResearch();
       casaDoLargo();

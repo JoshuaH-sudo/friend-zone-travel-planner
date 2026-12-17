@@ -729,7 +729,27 @@
       "cancel": "Abbrechen",
       "booked": "Zum Reiseplan hinzugefügt und als gebucht markiert."
     },
-    "sectionCount": "{kind, select, stay {{count, plural, one {# Unterkunft} other {# Unterkünfte}}} flight {{count, plural, one {# Flug} other {# Flüge}}} train {{count, plural, one {# Zug} other {# Züge}}} activity {{count, plural, one {# Aktivität} other {# Aktivitäten}}} link {{count, plural, one {# Link} other {# Links}}} other {{count, plural, one {# Notiz} other {# Notizen}}}}"
+    "sectionCount": "{kind, select, stay {{count, plural, one {# Unterkunft} other {# Unterkünfte}}} flight {{count, plural, one {# Flug} other {# Flüge}}} train {{count, plural, one {# Zug} other {# Züge}}} activity {{count, plural, one {# Aktivität} other {# Aktivitäten}}} link {{count, plural, one {# Link} other {# Links}}} other {{count, plural, one {# Notiz} other {# Notizen}}}}",
+    "flight": {
+      "outbound": "Hinflug",
+      "return": "Rückflug",
+      "tripType": "Reise",
+      "oneWay": "Nur Hinflug",
+      "roundTrip": "Hin und zurück",
+      "departure": "Abflug",
+      "arrival": "Ankunft",
+      "departureZone": "Zeitzone Abflug",
+      "arrivalZone": "Zeitzone Ankunft",
+      "stops": "Zwischenstopps",
+      "stopsUnset": "Nicht angegeben",
+      "stopsCount": "{count, plural, =0 {Direkt} one {# Stopp} other {# Stopps}}",
+      "stopsMore": "{count}+ Stopps",
+      "duration": "Dauer",
+      "durationValue": "{hours} Std. {minutes} Min.",
+      "durationNeedsTimes": "Beide Zeiten angeben, um die Dauer zu sehen",
+      "arrivalBeforeDeparture": "Ankunft liegt vor dem Abflug: Zeiten und Zeitzonen prüfen.",
+      "nextDay": "+{count}"
+    }
   },
   "library": {
     "title": "Bibliothek",

@@ -23,7 +23,14 @@ import {
 import { useSettings } from "@/lib/SettingsProvider";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { placeOf } from "@/lib/saved-items/place";
+import {
+  flightDates,
+  flightDraft,
+  flightFromDraft,
+  type FlightDraft,
+} from "@/lib/saved-items/flight";
 import { useBoards } from "./hooks";
+import { FlightFields } from "./FlightFields";
 import type {
   SavedItemDocument,
   SavedItemKind,
@@ -43,6 +50,7 @@ export type SavedItemChanges = Pick<
   | "endDate"
   | "boardId"
   | "placeId"
+  | "flight"
 >;
 
 const LINK_KINDS: Exclude<SavedItemKind, "note">[] = [
@@ -86,6 +94,8 @@ type Draft = {
   boardId: string;
   /** "" for no place. */
   placeId: string;
+  /** Flights only: times, zones and stops of each leg. */
+  flight: FlightDraft;
 };
 
 export function SavedItemForm({
@@ -100,7 +110,7 @@ export function SavedItemForm({
   onSave: (changes: SavedItemChanges) => Promise<void>;
 }) {
   const t = useTranslations("research");
-  const { defaultCurrency } = useSettings();
+  const { defaultCurrency, timezone } = useSettings();
   const boards = useBoards(useDatabase());
   const [draft, setDraft] = useState<Draft>(() => {
     const dates = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
@@ -115,6 +125,10 @@ export function SavedItemForm({
       end: dates.end,
       boardId: item.boardId ?? "",
       placeId: item.placeId ?? "",
+      flight: flightDraft(item.flight, timezone, {
+        start: item.startDate,
+        end: item.endDate,
+      }),
     };
   });
   const board = boards.find((b) => b.id === draft.boardId);
@@ -134,6 +148,11 @@ export function SavedItemForm({
           : basesFor(kind)[0],
         start: dates.start,
         end: dates.end,
+        // A flight starts from the dates the other kind had.
+        flight:
+          kind === "flight" && d.kind !== "flight"
+            ? flightDraft(undefined, timezone, { start: d.start, end: d.end })
+            : d.flight,
       };
     });
 
@@ -167,6 +186,25 @@ export function SavedItemForm({
       Number.isFinite(number) && number >= 0
         ? Math.round(number * 100) / 100
         : undefined;
+    if (draft.kind === "flight") {
+      const flight = flightFromDraft(draft.flight);
+      const dates = flightDates(flight);
+      await onSave({
+        kind: "flight",
+        name: text(draft.name),
+        notes: text(draft.notes),
+        price,
+        currency:
+          price !== undefined ? draft.currency || defaultCurrency : undefined,
+        priceBasis: price !== undefined ? draft.priceBasis : undefined,
+        startDate: dates.start,
+        endDate: dates.end,
+        flight,
+        ...where,
+      });
+      onOpenChange(false);
+      return;
+    }
     // A stay's check-out has to be after check-in; an arrival after departure.
     const end =
       draft.end && (!draft.start || draft.end > draft.start)
@@ -181,6 +219,7 @@ export function SavedItemForm({
       priceBasis: price !== undefined ? draft.priceBasis : undefined,
       startDate: text(draft.start),
       endDate: draft.kind === "activity" ? undefined : end,
+      flight: undefined,
       ...where,
     });
     onOpenChange(false);
@@ -296,7 +335,14 @@ export function SavedItemForm({
                   />
                 </div>
               )}
-              {(draft.kind === "flight" || draft.kind === "train") && (
+              {draft.kind === "flight" && (
+                <FlightFields
+                  idPrefix={id("flight")}
+                  value={draft.flight}
+                  onChange={(flight) => set("flight", flight)}
+                />
+              )}
+              {draft.kind === "train" && (
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <div className="space-y-1">
                     <Label htmlFor={id("departure")}>

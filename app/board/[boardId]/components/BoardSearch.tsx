@@ -29,12 +29,15 @@ import {
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
+import { flightDates } from "@/lib/saved-items/flight";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
   return {
     id: item.id,
     url: item.url,
+    // Items with a link are never notes.
+    kind: item.kind === "note" ? "link" : item.kind,
     platform: item.platform ?? new URL(item.url).hostname,
     name: item.name,
     price: item.price,
@@ -46,9 +49,11 @@ function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
         : item.priceBasis === "night"
           ? "night"
           : "total",
-    checkIn: item.startDate,
-    checkOut: item.endDate,
+    // A flight's dates carry times; the list groups by day.
+    checkIn: item.flight ? item.startDate?.slice(0, 10) : item.startDate,
+    checkOut: item.flight ? item.endDate?.slice(0, 10) : item.endDate,
     notes: item.notes,
+    flight: item.flight,
   };
 }
 
@@ -127,14 +132,17 @@ function useBoardStays(
     edit: (id, edited) => {
       // Blank fields are removed, not saved as "" (a blank name hid the link).
       const details = cleanStayDetails(edited);
+      // A flight keeps its times in its dates.
+      const times = flightDates(details.flight);
       void patchSavedItem(db, id, {
         name: details.name,
         price: details.price,
         currency: details.currency,
         priceBasis: details.priceBasis,
-        startDate: details.checkIn,
-        endDate: details.checkOut,
+        startDate: times.start ?? details.checkIn,
+        endDate: times.end ?? details.checkOut,
         notes: details.notes,
+        flight: details.flight,
       });
     },
     remove: (id) => {

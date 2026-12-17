@@ -88,6 +88,22 @@ export type SavedItemStatus = (typeof SAVED_ITEM_STATUSES)[number];
 export const SAVED_ITEM_PRICE_BASES = ["night", "total", "person"] as const;
 export type SavedItemPriceBasis = (typeof SAVED_ITEM_PRICE_BASES)[number];
 
+/**
+ * One direction of a saved flight. Times are wall-clock ("YYYY-MM-DDTHH:MM",
+ * or a bare date) in their own IANA time zone, as the airline shows them.
+ */
+export type FlightLeg = {
+  depart?: string;
+  departZone?: string;
+  arrive?: string;
+  arriveZone?: string;
+  /** 0 for a direct flight. */
+  stops?: number;
+};
+
+/** A saved flight's legs; one way has no return. */
+export type FlightDetails = { outbound: FlightLeg; return?: FlightLeg };
+
 /** A link or note the user is still deciding on. */
 export type SavedItemDocument = {
   id: string;
@@ -108,9 +124,14 @@ export type SavedItemDocument = {
   price?: number;
   currency?: Currency;
   priceBasis?: SavedItemPriceBasis;
-  /** "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". */
+  /**
+   * "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". For a flight with `flight` set, the
+   * outbound departure and the return's departure (or the arrival).
+   */
   startDate?: string;
   endDate?: string;
+  /** Flights only: times, time zones and stops of each leg. */
+  flight?: FlightDetails;
   /** The accommodation or transport created when the item was booked. */
   bookedRef?: { collection: "accommodations" | "transports"; id: string };
   createdAt: number;
@@ -470,8 +491,19 @@ export const expenseSchema: RxJsonSchema<ExpenseDocument> = {
   indexes: ["tripId"],
 };
 
+const flightLegSchema = {
+  type: "object",
+  properties: {
+    depart: { type: "string", maxLength: 20 },
+    departZone: { type: "string", maxLength: 64 },
+    arrive: { type: "string", maxLength: 20 },
+    arriveZone: { type: "string", maxLength: 64 },
+    stops: { type: "integer", minimum: 0, maximum: 9 },
+  },
+} as const;
+
 export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
-  version: 1,
+  version: 2,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -495,6 +527,11 @@ export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
     priceBasis: { type: "string", enum: [...SAVED_ITEM_PRICE_BASES] },
     startDate: { type: "string", maxLength: 20 },
     endDate: { type: "string", maxLength: 20 },
+    flight: {
+      type: "object",
+      properties: { outbound: flightLegSchema, return: flightLegSchema },
+      required: ["outbound"],
+    },
     bookedRef: {
       type: "object",
       properties: {

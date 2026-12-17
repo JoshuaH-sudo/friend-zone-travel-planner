@@ -28,12 +28,23 @@ import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  FlightFields,
+  FlightSummary,
+} from "@/components/research/FlightFields";
+import {
+  flightDates,
+  flightDraft,
+  flightFromDraft,
+  type FlightDraft,
+} from "@/lib/saved-items/flight";
 import { useSearchDates } from "./SearchDatesContext";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
   compareOptions,
   groupByDates,
   groupByPlatform,
+  isStayLike,
   parseStayUrl,
   priceBreakdown,
   useSavedStays,
@@ -105,7 +116,11 @@ function StayPrice({ stay }: { stay: SavedStay }) {
   if (stay.price === undefined || !stay.currency) return null;
   const currency = stay.currency;
   const same = currency === defaultCurrency;
-  const { perNight, total } = priceBreakdown(stay);
+  // Flights, trains and activities have no nights: their price is a total.
+  const isStay = isStayLike(stay);
+  const { perNight, total } = isStay
+    ? priceBreakdown(stay)
+    : { perNight: undefined, total: stay.price };
   const shown = (amount: number) =>
     same
       ? money(amount, currency, locale)
@@ -145,7 +160,7 @@ function StayPrice({ stay }: { stay: SavedStay }) {
         >
           {t("enteredAs", {
             price: basisText(
-              stay.priceBasis ?? "night",
+              isStay ? (stay.priceBasis ?? "night") : "total",
               money(stay.price, currency, locale),
             ),
           })}
@@ -155,13 +170,18 @@ function StayPrice({ stay }: { stay: SavedStay }) {
   );
 }
 
-/** "10 – 14 Mar 2027 · 4 nights", or a single date when only one is set. */
+/**
+ * "10 – 14 Mar 2027 · 4 nights", or a single date when only one is set.
+ * Without `nights` (flights and the like) the count is left off.
+ */
 function StayDatesText({
   checkIn,
   checkOut,
+  nights = true,
 }: {
   checkIn?: string;
   checkOut?: string;
+  nights?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("search.savedStays");
@@ -174,9 +194,12 @@ function StayDatesText({
   });
   let text: string;
   if (start && end) {
-    text = `${format.formatRange(start, end)} · ${t("nights", {
-      count: differenceInCalendarDays(end, start),
-    })}`;
+    const range = format.formatRange(start, end);
+    text = nights
+      ? `${range} · ${t("nights", {
+          count: differenceInCalendarDays(end, start),
+        })}`
+      : range;
   } else if (start) {
     text = t("from", { date: format.format(start) });
   } else if (end) {
@@ -329,7 +352,9 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
         </p>
       ) : (
         <div className="flex flex-col gap-4" data-cy="saved-stays-list">
-          {validOptions.length >= 2 && <DateComparison stays={stays} />}
+          {validOptions.length >= 2 && (
+            <DateComparison stays={stays.filter(isStayLike)} />
+          )}
           <div
             role="radiogroup"
             aria-label={t("groupBy")}
@@ -581,7 +606,11 @@ function CheapestBadge({ label, cy }: { label: string; cy: string }) {
 type Draft = Record<
   "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes",
   string
-> & { priceBasis: PriceBasis };
+> & {
+  priceBasis: PriceBasis;
+  /** Flights only: times, zones and stops in place of the dates. */
+  flight: FlightDraft;
+};
 
 const emptyDraft: Draft = {
   name: "",
@@ -591,6 +620,7 @@ const emptyDraft: Draft = {
   checkIn: "",
   checkOut: "",
   notes: "",
+  flight: flightDraft(undefined, "UTC"),
 };
 
 function StayRow({
@@ -606,21 +636,32 @@ function StayRow({
   onRemove: () => void;
 }) {
   const t = useTranslations("search.savedStays");
-  const { defaultCurrency } = useSettings();
+  const tr = useTranslations("research");
+  const { defaultCurrency, timezone } = useSettings();
   const { dates } = useSearchDates();
   const [editing, setEditing] = useState(false);
+  const isStay = isStayLike(stay);
+  const isFlight = stay.kind === "flight";
   const [draft, setDraft] = useState<Draft>(emptyDraft);
 
   const startEditing = () => {
+    // A link saved before dates were chosen picks up the search's dates.
+    const checkIn =
+      stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? ""));
+    const checkOut =
+      stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? ""));
     setDraft({
       name: stay.name ?? "",
       price: stay.price?.toString() ?? "",
       currency: stay.currency ?? defaultCurrency,
-      priceBasis: stay.priceBasis ?? "night",
-      // A link saved before dates were chosen picks up the search's dates.
-      checkIn: stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? "")),
-      checkOut: stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? "")),
+      priceBasis: isStay ? (stay.priceBasis ?? "night") : "total",
+      checkIn,
+      checkOut,
       notes: stay.notes ?? "",
+      flight: flightDraft(stay.flight, timezone, {
+        start: checkIn || undefined,
+        end: checkOut || undefined,
+      }),
     });
     setEditing(true);
   };
@@ -628,6 +669,21 @@ function StayRow({
   const save = (event: FormEvent) => {
     event.preventDefault();
     const price = draft.price.trim() ? Number(draft.price) : undefined;
+    if (isFlight) {
+      // The list groups a flight by the days of its times.
+      const flight = flightFromDraft(draft.flight);
+      const times = flightDates(flight);
+      onEdit({
+        ...draft,
+        price:
+          price !== undefined && Number.isFinite(price) ? price : undefined,
+        checkIn: times.start?.slice(0, 10),
+        checkOut: times.end?.slice(0, 10),
+        flight,
+      });
+      setEditing(false);
+      return;
+    }
     const start = parseLocalDate(draft.checkIn);
     const end = parseLocalDate(draft.checkOut);
     onEdit({
@@ -635,6 +691,7 @@ function StayRow({
       price: price !== undefined && Number.isFinite(price) ? price : undefined,
       // Drop a check-out that isn't after check-in.
       checkOut: end && (!start || end > start) ? draft.checkOut : undefined,
+      flight: undefined,
     });
     setEditing(false);
   };
@@ -642,6 +699,16 @@ function StayRow({
   const id = (key: keyof Draft | "dates") => `stay-${stay.id}-${key}`;
   const change = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
+
+  const when = stay.flight ? (
+    <FlightSummary flight={stay.flight} />
+  ) : (
+    <StayDatesText
+      checkIn={stay.checkIn}
+      checkOut={stay.checkOut}
+      nights={isStay}
+    />
+  );
 
   return (
     <li className="p-3" data-cy="saved-stay-card">
@@ -673,6 +740,15 @@ function StayRow({
           )}
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
+              {!isStay && (
+                <span
+                  className="bg-muted text-muted-foreground inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                  data-cy="saved-stay-kind"
+                  data-kind={stay.kind}
+                >
+                  {tr(`kinds.${stay.kind}`)}
+                </span>
+              )}
               <StayPrice stay={stay} />
               {destination ? (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -685,10 +761,10 @@ function StayRow({
                       <span className="truncate">{destination}</span>
                     </span>
                   )}
-                  <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                  {when}
                 </div>
               ) : (
-                <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                when
               )}
               {stay.notes && (
                 <p
@@ -768,47 +844,59 @@ function StayRow({
                 />
               </div>
             </div>
-            <div
-              role="radiogroup"
-              aria-label={t("fields.priceBasis")}
-              className="bg-muted inline-flex rounded-full p-0.5"
-              data-cy="saved-stay-edit-basis"
-            >
-              {(["night", "total"] as const).map((basis) => (
-                <button
-                  key={basis}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.priceBasis === basis}
-                  onClick={() => setDraft((d) => ({ ...d, priceBasis: basis }))}
-                  className={cn(
-                    "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
-                    draft.priceBasis === basis
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                  data-cy={`saved-stay-edit-basis-${basis}`}
-                >
-                  {t(basis === "total" ? "basisTotal" : "basisNight")}
-                </button>
-              ))}
-            </div>
+            {isStay && (
+              <div
+                role="radiogroup"
+                aria-label={t("fields.priceBasis")}
+                className="bg-muted inline-flex rounded-full p-0.5"
+                data-cy="saved-stay-edit-basis"
+              >
+                {(["night", "total"] as const).map((basis) => (
+                  <button
+                    key={basis}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.priceBasis === basis}
+                    onClick={() =>
+                      setDraft((d) => ({ ...d, priceBasis: basis }))
+                    }
+                    className={cn(
+                      "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
+                      draft.priceBasis === basis
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    data-cy={`saved-stay-edit-basis-${basis}`}
+                  >
+                    {t(basis === "total" ? "basisTotal" : "basisNight")}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="space-y-1">
-            <Label htmlFor={id("dates")} className="text-xs">
-              {t("fields.dates")}
-            </Label>
-            <DateRangePicker
-              id={id("dates")}
-              from={draft.checkIn}
-              to={draft.checkOut}
-              onChange={({ from, to }) =>
-                setDraft((d) => ({ ...d, checkIn: from, checkOut: to }))
-              }
-              placeholder={t("datePlaceholder")}
-              data-cy="saved-stay-edit-dates"
+          {isFlight ? (
+            <FlightFields
+              idPrefix={id("flight")}
+              value={draft.flight}
+              onChange={(flight) => setDraft((d) => ({ ...d, flight }))}
             />
-          </div>
+          ) : (
+            <div className="space-y-1">
+              <Label htmlFor={id("dates")} className="text-xs">
+                {t("fields.dates")}
+              </Label>
+              <DateRangePicker
+                id={id("dates")}
+                from={draft.checkIn}
+                to={draft.checkOut}
+                onChange={({ from, to }) =>
+                  setDraft((d) => ({ ...d, checkIn: from, checkOut: to }))
+                }
+                placeholder={t("datePlaceholder")}
+                data-cy="saved-stay-edit-dates"
+              />
+            </div>
+          )}
           <div className="space-y-1">
             <Label htmlFor={id("notes")} className="text-xs">
               {t("fields.notes")}

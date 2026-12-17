@@ -40,7 +40,9 @@ export function platformOf(url: string): string {
   }
   if (SHORT_HOSTS[host]) return SHORT_HOSTS[host];
   if (host === "google.com" || host.startsWith("google.")) {
-    return new URL(url).pathname.startsWith("/travel") ? "Google Hotels" : host;
+    const path = new URL(url).pathname;
+    if (path.startsWith("/travel/flights")) return "Google Flights";
+    return path.startsWith("/travel") ? "Google Hotels" : host;
   }
   return BRANDS[host.split(".")[0]] ?? host;
 }

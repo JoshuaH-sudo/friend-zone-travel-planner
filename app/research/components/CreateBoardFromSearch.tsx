@@ -9,6 +9,7 @@ import { useDatabase } from "@/lib/DatabaseProvider";
 import { generateId } from "@/lib/rxdb-database";
 import type { BoardDocument, SavedItemDocument } from "@/lib/rxdb-schema";
 import { loadSavedStays, type SavedStay } from "./useSavedStays";
+import { flightDates } from "@/lib/saved-items/flight";
 
 /** A saved stay from /research as a board item in the board's first place. */
 function itemFromStay(stay: SavedStay, board: BoardDocument): SavedItemDocument {
@@ -19,13 +20,14 @@ function itemFromStay(stay: SavedStay, board: BoardDocument): SavedItemDocument 
     price: stay.price,
     currency: stay.price !== undefined ? stay.currency : undefined,
     priceBasis: stay.price !== undefined ? stay.priceBasis : undefined,
-    startDate: stay.checkIn,
-    endDate: stay.checkOut,
+    startDate: flightDates(stay.flight).start ?? stay.checkIn,
+    endDate: flightDates(stay.flight).end ?? stay.checkOut,
+    flight: stay.flight,
     placeId: board.places[0]?.id,
   };
   return {
     id: generateId(),
-    kind: "stay",
+    kind: stay.kind,
     status: "idea",
     url: stay.url,
     platform: stay.platform,

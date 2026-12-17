@@ -4,16 +4,33 @@ import { useCallback, useEffect, useState } from "react";
 import { nanoid } from "nanoid";
 import { parseStayUrl } from "@/lib/saved-stays/extract-url";
 import { platformOf } from "@/lib/saved-stays/platform";
+import { kindOf } from "@/lib/saved-items/kind";
+import { cleanFlight, type FlightDetails } from "@/lib/saved-items/flight";
+import type { SavedItemKind } from "@/lib/rxdb-schema";
 import { nightsOf, priceBreakdown } from "@/lib/saved-items/price";
 
 export { parseStayUrl, nightsOf, priceBreakdown };
 
 const STORAGE_KEY = "fzt-saved-stays";
 
+/** What a saved link is, from its host. */
+export type LinkKind = Exclude<SavedItemKind, "note">;
+
+/**
+ * Whether a saved link is priced by the night. Links from sites we don't
+ * know are likely small stays, so only flights, trains and activities
+ * lose the nights and per-night price.
+ */
+export function isStayLike(stay: Pick<SavedStay, "kind">): boolean {
+  return stay.kind === "stay" || stay.kind === "link";
+}
+
 export type SavedStay = {
   id: string;
   /** The link as pasted. */
   url: string;
+  /** Stay, flight, train, activity or plain link. */
+  kind: LinkKind;
   /** Platform it is grouped under, e.g. "Airbnb", or the host name. */
   platform: string;
   name?: string;
@@ -27,6 +44,8 @@ export type SavedStay = {
   checkIn?: string;
   checkOut?: string;
   notes?: string;
+  /** Flights only: times, zones and stops; check-in and -out are its days. */
+  flight?: FlightDetails;
 };
 
 export type PriceBasis = "night" | "total";
@@ -40,6 +59,7 @@ export type StayDetails = Pick<
   | "checkIn"
   | "checkOut"
   | "notes"
+  | "flight"
 >;
 
 export type StayGroup = { platform: string; stays: SavedStay[] };
@@ -76,6 +96,7 @@ export function cleanStayDetails(details: StayDetails): StayDetails {
     checkIn: date(details.checkIn),
     checkOut: date(details.checkOut),
     notes: text(details.notes),
+    flight: cleanFlight(details.flight),
   };
 }
 
@@ -129,6 +150,7 @@ export function loadSavedStays(): SavedStay[] {
         {
           id: s.id,
           url,
+          kind: kindOf(url),
           platform: platformOf(url),
           name: text(s.name),
           price: price !== undefined && currency ? price : undefined,
@@ -142,6 +164,7 @@ export function loadSavedStays(): SavedStay[] {
           checkIn: date(s.checkIn),
           checkOut: date(s.checkOut),
           notes: notes || undefined,
+          flight: cleanFlight(s.flight),
         },
       ];
     });
@@ -197,6 +220,7 @@ export function useSavedStays() {
         {
           id: nanoid(),
           url,
+          kind: kindOf(url),
           platform: platformOf(url),
           checkIn: date(dates.checkIn),
           checkOut: date(dates.checkOut),
