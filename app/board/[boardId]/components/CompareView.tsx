@@ -37,14 +37,14 @@ export function CompareView({
       cell: ({ summary, cheapest }) => (
         <div className="flex flex-col items-start gap-1">
           <span
-            className="font-serif text-2xl font-semibold"
+            className="font-heading text-2xl font-semibold"
             data-cy="compare-estimate"
           >
             {summary.estimate !== undefined ? show(summary.estimate) : "–"}
           </span>
           {cheapest && (
             <span
-              className="bg-accent/15 text-accent inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+              className="bg-accent/15 text-accent-strong inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
               data-cy="compare-cheapest"
             >
               <Trophy className="size-3" aria-hidden />
@@ -135,7 +135,7 @@ export function CompareView({
                   data-place={place.name}
                 >
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-serif text-xl font-semibold">
+                    <span className="font-heading text-xl font-semibold">
                       {place.name}
                     </span>
                     {place.id === leadingPlaceId && <LeadingBadge />}
@@ -171,7 +171,7 @@ export function CompareView({
         </table>
       </div>
       {missing && (
-        <p className="text-accent text-xs" data-cy="compare-missing">
+        <p className="text-accent-strong text-xs" data-cy="compare-missing">
           {missing}
         </p>
       )}

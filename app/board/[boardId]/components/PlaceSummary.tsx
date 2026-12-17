@@ -37,7 +37,7 @@ export function PlaceSummary({
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
         <dt className="text-muted-foreground self-center">{t("estimate")}</dt>
         <dd
-          className="text-right font-serif text-2xl font-semibold"
+          className="text-right font-heading text-2xl font-semibold"
           data-cy="place-summary-estimate"
         >
           {estimate !== undefined ? show(estimate) : "–"}
@@ -77,7 +77,7 @@ export function PlaceSummary({
         </dd>
       </dl>
       {missing.length > 0 && (
-        <p className="text-accent pt-2 text-xs" data-cy="place-summary-missing">
+        <p className="text-accent-strong pt-2 text-xs" data-cy="place-summary-missing">
           {missing.includes("dates") ? t("setStayDates") : t("setTravellers")}
         </p>
       )}

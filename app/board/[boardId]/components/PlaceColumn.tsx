@@ -131,7 +131,7 @@ export function PlaceColumn({
           </form>
         ) : (
           <h2
-            className="min-w-0 truncate font-serif text-2xl font-semibold"
+            className="min-w-0 truncate font-heading text-2xl font-semibold"
             data-cy="place-name"
           >
             {title}

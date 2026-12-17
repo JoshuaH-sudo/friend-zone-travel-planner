@@ -128,7 +128,7 @@ export default function SettingsPage() {
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
       <div className="flex flex-col gap-2">
-        <h2 className="font-serif text-4xl font-semibold">{t("title")}</h2>
+        <h2 className="font-heading text-4xl font-semibold">{t("title")}</h2>
         <p className="text-muted-foreground">
           {t("subtitle")}
         </p>

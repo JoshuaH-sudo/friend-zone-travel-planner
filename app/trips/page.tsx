@@ -183,10 +183,10 @@ export default function TripsPage() {
       <TutorialDialog />
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <section className="animate-fade-in flex flex-col gap-3">
-          <p className="text-accent text-2xs font-medium tracking-[0.2em] uppercase">
+          <p className="text-accent-strong text-2xs font-medium tracking-[0.2em] uppercase">
             {t("heroEyebrow")}
           </p>
-          <h1 className="font-serif text-4xl font-semibold">
+          <h1 className="font-heading text-4xl font-semibold">
             {t("heroTitle")}
           </h1>
           <p className="text-muted-foreground">{t("heroDescription")}</p>
@@ -319,7 +319,7 @@ export default function TripsPage() {
                 className="relative h-32 p-0"
                 style={{ background: card.trip.bannerColor ?? "var(--gradient-hero)" }}
               >
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--accent)/0.4),transparent_60%)]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,color-mix(in_oklab,var(--accent)_40%,transparent),transparent_60%)]" />
                 <span className="bg-background/90 text-foreground absolute top-3 right-3 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase">
                   {t(`filters.${card.status}`)}
                 </span>
@@ -329,7 +329,7 @@ export default function TripsPage() {
                 </div>
               </CardHeader>
               <CardContent className="p-5">
-                <CardTitle className="group-hover:text-primary font-serif text-2xl leading-tight font-semibold transition-colors">
+                <CardTitle className="group-hover:text-primary font-heading text-2xl leading-tight font-semibold transition-colors">
                   {card.trip.name}
                 </CardTitle>
                 <div className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">

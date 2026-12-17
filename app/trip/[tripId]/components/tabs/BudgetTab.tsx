@@ -187,7 +187,7 @@ export function BudgetTab({
 
       {Object.keys(totals.byCurrency).length > 0 && (
         <section className="rounded-2xl border p-4">
-          <h3 className="font-serif text-2xl">
+          <h3 className="font-heading text-2xl">
             {t("currencyBreakdownTitle")}
           </h3>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -204,7 +204,7 @@ export function BudgetTab({
       )}
 
       <section className="rounded-2xl border p-4">
-        <h3 className="font-serif text-2xl">
+        <h3 className="font-heading text-2xl">
           {t("categoryBreakdownTitle")}
         </h3>
         <div className="mt-2 flex flex-col gap-1 text-sm">
@@ -220,7 +220,7 @@ export function BudgetTab({
       </section>
 
       <section className="rounded-2xl border p-4">
-        <h3 className="font-serif text-2xl">{t("expenseBreakdownTitle")}</h3>
+        <h3 className="font-heading text-2xl">{t("expenseBreakdownTitle")}</h3>
         <div className="mt-2 flex flex-col gap-1 text-sm">
           <p>{t("food")}: ~{formatMoney(expensesByCategory.food, defaultCurrency)}</p>
           <p>{t("activity")}: ~{formatMoney(expensesByCategory.activity, defaultCurrency)}</p>
@@ -231,7 +231,7 @@ export function BudgetTab({
 
       {costByStop.length > 0 && (
         <section className="rounded-2xl border p-4">
-          <h3 className="font-serif text-2xl">{t("costByStopTitle")}</h3>
+          <h3 className="font-heading text-2xl">{t("costByStopTitle")}</h3>
           <div className="mt-2 flex flex-col gap-1 text-sm">
             {costByStop.map((entry) => (
               <p key={entry.stopId}>

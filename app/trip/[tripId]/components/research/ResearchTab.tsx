@@ -180,7 +180,7 @@ export function ResearchTab({
             {estimate.ids.length > 0 && (
               <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
                 <p
-                  className="font-serif text-2xl font-semibold"
+                  className="font-heading text-2xl font-semibold"
                   data-cy="research-estimate-total"
                 >
                   ~{" "}

@@ -173,7 +173,7 @@ export default function BoardPage() {
   if (board === null) {
     return (
       <div className="container flex flex-col items-start gap-4 py-12" data-cy="board-missing">
-        <h1 className="font-serif text-3xl font-semibold">{t("missingTitle")}</h1>
+        <h1 className="font-heading text-3xl font-semibold">{t("missingTitle")}</h1>
         <p className="text-muted-foreground">{t("missing")}</p>
         <Link href="/" className="text-primary underline">
           {t("backToLibrary")}

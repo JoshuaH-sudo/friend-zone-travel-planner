@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, Smartphone, Wrench } from "lucide-react";
+import { HeroBackdrop } from "@/components/brand/Corgi";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -65,15 +66,14 @@ export default async function SupportPage() {
   };
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
-      <section className="from-primary/95 to-accent/90 shadow-elegant relative overflow-hidden rounded-3xl bg-linear-to-br p-8 text-white sm:p-10">
-        <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-24 size-56 rounded-full bg-black/10 blur-3xl" />
-        <div className="relative flex flex-col gap-4">
+      <section className="gradient-hero shadow-elegant relative overflow-hidden rounded-3xl p-8 pb-12 text-white sm:p-10 sm:pb-14">
+        <HeroBackdrop />
+        <div className="relative flex flex-col gap-4 sm:pr-40">
           <Badge className="w-fit border-white/40 bg-white/10 text-white">
             App Support
           </Badge>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Friend Zone Travel Planner Support
+          <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
+            Corgi Trip Support
           </h1>
           <p className="max-w-2xl text-sm text-white/90 sm:text-base">
             Need help planning trips, restoring a backup, or reporting a bug?
@@ -126,7 +126,7 @@ export default async function SupportPage() {
             <CardTitle>Compatibility</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>Friend Zone Travel Planner is designed for modern devices.</p>
+            <p>Corgi Trip is designed for modern devices.</p>
             <p>
               For the best experience, keep the OS and app updated to the
               latest available versions.
@@ -136,7 +136,7 @@ export default async function SupportPage() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-serif text-2xl font-semibold">Frequently Asked Questions</h2>
+        <h2 className="font-heading text-2xl font-semibold">Frequently Asked Questions</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {faq.map((item) => (
             <Card key={item.question} className="rounded-2xl border">
@@ -152,7 +152,7 @@ export default async function SupportPage() {
       </section>
 
       <section className="flex flex-col gap-3" data-cy="support-data-sources">
-        <h2 className="font-serif text-2xl font-semibold">{ds("title")}</h2>
+        <h2 className="font-heading text-2xl font-semibold">{ds("title")}</h2>
         <p className="text-muted-foreground text-sm">{ds("description")}</p>
         <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
           <li>

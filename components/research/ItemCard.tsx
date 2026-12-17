@@ -143,7 +143,7 @@ export function ItemTile({
         <p
           className={cn(
             "text-xs",
-            unsorted ? "text-accent font-medium" : "text-muted-foreground",
+            unsorted ? "text-accent-strong font-medium" : "text-muted-foreground",
           )}
           data-cy="item-tile-where"
         >
@@ -246,7 +246,7 @@ export function ItemCard({
           )}
           {cheapest && (
             <span
-              className="bg-accent/15 text-accent inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+              className="bg-accent/15 text-accent-strong inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
               data-cy="saved-item-cheapest"
             >
               <Trophy className="size-3" aria-hidden />

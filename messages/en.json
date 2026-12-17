@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "title": "Friend Zone Travel Planner",
-    "titleTemplate": "%s | Friend Zone Travel Planner",
+    "title": "Corgi Trip",
+    "titleTemplate": "%s | Corgi Trip",
     "description": "Plan your trips with friends and keep all your travel details in one place.",
     "keywords": "travel planner, trip planner, itinerary, travel with friends, trip organizer",
     "settings": {
@@ -10,7 +10,7 @@
     },
     "support": {
       "title": "Support",
-      "description": "Get help with Friend Zone Travel Planner, including troubleshooting, data export, and privacy details."
+      "description": "Get help with Corgi Trip, including troubleshooting, data export, and privacy details."
     },
     "trip": {
       "title": "Trip Details",
@@ -26,12 +26,12 @@
     }
   },
   "layout": {
-    "footer": "© {year} Friend Zone Travel Planner. All rights reserved.",
+    "footer": "© {year} Corgi Trip. All rights reserved.",
     "dataPrivacy": "Your data lives only on this device. No account, no cloud."
   },
   "header": {
-    "title": "Friend Zone Travel Planner",
-    "logoAlt": "Friend Zone Travel Planner",
+    "title": "Corgi Trip",
+    "logoAlt": "Corgi Trip",
     "toggleTheme": "Toggle theme",
     "settings": "Settings",
     "trips": "Trips",
@@ -381,8 +381,8 @@
     "getStarted": "Get started",
     "steps": {
       "welcome": {
-        "title": "Welcome to Friend Zone Travel",
-        "description": "Plan, organise and share every stop, stay and journey with your friends — all in one place."
+        "title": "Welcome to Corgi Trip",
+        "description": "Save links, notes and ideas, compare places and dates, and book when you’re sure — all in one place."
       },
       "createTrip": {
         "title": "Create your first trip",
@@ -763,6 +763,7 @@
   },
   "library": {
     "title": "Library",
+    "emptyEyebrow": "Sniff out your next trip",
     "emptyTitle": "Start your first board",
     "empty": "A board holds an open question, like “Where to in May?”. Add the places you're weighing up, then save flights, stays and ideas to compare them.",
     "firstBoard": "Create a board",

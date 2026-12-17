@@ -69,7 +69,7 @@ export function SaveBox({ boards }: { boards: BoardDocument[] }) {
     >
       <label
         htmlFor="library-save-input"
-        className="font-serif text-2xl font-semibold"
+        className="font-heading text-2xl font-semibold"
       >
         {t("title")}
       </label>
