@@ -68,6 +68,7 @@ export function FlightFields({
   value,
   onChange,
   places = [],
+  onCreatePlace,
 }: {
   /** Prefix for the inputs' ids, unique on the page. */
   idPrefix: string;
@@ -76,6 +77,8 @@ export function FlightFields({
    * form; a place's saved airport code comes with it.
    */
   places?: BoardPlace[];
+  /** Offer to add typed text to the board's places, as the search does. */
+  onCreatePlace?: (name: string) => void;
   value: FlightDraft;
   onChange: (draft: FlightDraft) => void;
 }) {
@@ -145,6 +148,7 @@ export function FlightFields({
         direction="outbound"
         airports={airports}
         places={places}
+        onCreatePlace={onCreatePlace}
         leg={value.outbound}
         onChange={(outbound) => onChange({ ...value, outbound })}
       />
@@ -154,6 +158,7 @@ export function FlightFields({
           direction="return"
           airports={airports}
           places={places}
+          onCreatePlace={onCreatePlace}
           leg={value.return}
           onChange={(back) => onChange({ ...value, return: back })}
         />
@@ -167,6 +172,7 @@ function LegFields({
   direction,
   airports,
   places,
+  onCreatePlace,
   leg,
   onChange,
 }: {
@@ -174,6 +180,7 @@ function LegFields({
   direction: Direction;
   airports: AirportData | null;
   places: BoardPlace[];
+  onCreatePlace?: (name: string) => void;
   leg: LegDraft;
   onChange: (leg: LegDraft) => void;
 }) {
@@ -228,6 +235,7 @@ function LegFields({
               cy={cy(which)}
               airports={airports}
               places={places}
+              onCreatePlace={onCreatePlace}
               place={leg[place]}
               code={leg[which]}
               onPlaceChange={set(place)}
@@ -296,6 +304,7 @@ function PlaceCodeField({
   cy,
   airports,
   places,
+  onCreatePlace,
   place,
   code,
   onPlaceChange,
@@ -306,6 +315,7 @@ function PlaceCodeField({
   cy: string;
   airports: AirportData | null;
   places: BoardPlace[];
+  onCreatePlace?: (name: string) => void;
   place: string;
   code: string;
   onPlaceChange: (place: string) => void;
@@ -372,6 +382,7 @@ function PlaceCodeField({
           place={picked}
           onPlaceChange={setPicked}
           ownPlaces={ownPlaces}
+          onCreate={onCreatePlace}
         />
       </div>
       <div className="w-20 shrink-0 space-y-1">

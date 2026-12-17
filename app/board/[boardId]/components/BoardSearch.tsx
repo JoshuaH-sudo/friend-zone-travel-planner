@@ -30,6 +30,7 @@ import {
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
 import { flightDates, flightFromSearch } from "@/lib/saved-items/flight";
+import { flightPlaceId, placeIdsOf } from "@/lib/saved-items/place";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
@@ -68,22 +69,20 @@ function useBoardStays(
   const tb = useTranslations("boards");
   const db = useDatabase();
 
-  const { stays, placeOf } = useMemo(() => {
-    const known = new Set(board.places.map((p) => p.id));
-    const placeOf = new Map<string, string>();
+  // A flight is under its own place and the places at both its ends.
+  const { stays, placesOf } = useMemo(() => {
+    const placesOf = new Map<string, string[]>();
     const stays = items
       .filter((item): item is SavedItemDocument & { url: string } =>
         Boolean(item.url),
       )
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((item) => {
-        placeOf.set(
-          item.id,
-          item.placeId && known.has(item.placeId) ? item.placeId : "",
-        );
+        const ids = placeIdsOf(item, board.places);
+        placesOf.set(item.id, ids.length > 0 ? ids : [""]);
         return stayOf(item);
       });
-    return { stays, placeOf };
+    return { stays, placesOf };
   }, [items, board.places]);
 
   return {
@@ -92,7 +91,7 @@ function useBoardStays(
       ...board.places.map((p) => ({ key: p.id, name: p.name })),
       { key: "", name: tb("noPlace") },
     ],
-    destinationOf: (stay) => placeOf.get(stay.id) ?? "",
+    destinationOf: (stay) => placesOf.get(stay.id) ?? [""],
     // Boards group by destination unless changed; kept apart from /research.
     places: board.places,
     grouping: {
@@ -107,7 +106,7 @@ function useBoardStays(
         stays.some(
           (stay) =>
             stay.url === url &&
-            (placeOf.get(stay.id) ?? "") === (placeId ?? ""),
+            (placesOf.get(stay.id) ?? [""]).includes(placeId ?? ""),
         )
       ) {
         return "duplicate";
@@ -124,6 +123,9 @@ function useBoardStays(
           : undefined;
       if (flight) {
         item.flight = flight;
+        // A flight belongs to the board place it goes to.
+        const to = flightPlaceId(flight, board.places);
+        if (to) item.placeId = to;
         const times = flightDates(flight);
         item.startDate = times.start;
         item.endDate = times.end;
@@ -151,8 +153,10 @@ function useBoardStays(
     edit: (id, edited) => {
       // Blank fields are removed, not saved as "" (a blank name hid the link).
       const details = cleanStayDetails(edited);
-      // A flight keeps its times in its dates.
+      // A flight keeps its times in its dates, and belongs to the board
+      // place it goes to once it goes to one.
       const times = flightDates(details.flight);
+      const to = flightPlaceId(details.flight, board.places);
       void patchSavedItem(db, id, {
         name: details.name,
         price: details.price,
@@ -162,6 +166,7 @@ function useBoardStays(
         endDate: times.end ?? details.checkOut,
         notes: details.notes,
         flight: details.flight,
+        ...(to ? { placeId: to } : {}),
       });
     },
     remove: (id) => {
@@ -265,7 +270,7 @@ export function BoardSearch({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SavedStaysList source={source} />
+            <SavedStaysList source={{ ...source, createPlace }} />
           </CardContent>
         </Card>
 

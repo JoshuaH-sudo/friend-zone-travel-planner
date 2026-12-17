@@ -41,6 +41,9 @@ import {
   type FlightDraft,
 } from "@/lib/saved-items/flight";
 import type { BoardPlace } from "@/lib/rxdb-schema";
+import type { PlaceRef } from "@/lib/places/types";
+import { PlaceCombobox } from "@/components/places/PlaceCombobox";
+import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
 import { useSearchDates, useSearchPlaces, type SearchPlaces } from "./SearchDatesContext";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
@@ -61,8 +64,14 @@ import {
 
 const GROUP_KEY = "fzt-saved-stays-group";
 
-/** The board's places, for the flight form's From and To suggestions. */
-const BoardPlacesContext = createContext<BoardPlace[] | undefined>(undefined);
+/**
+ * The board's places, for the flight form's From and To suggestions, and
+ * how to add one from there.
+ */
+const BoardPlacesContext = createContext<{
+  places?: BoardPlace[];
+  createPlace?: (name: string) => void;
+}>({});
 
 type GroupBy = "platform" | "dates" | "destination";
 
@@ -240,14 +249,19 @@ export type SavedStaysSource = {
    * places. Offers "Group by destination" when given.
    */
   destinations?: { key: string; name: string }[];
-  /** The destination key of a stay, from `destinations`. */
-  destinationOf?: (stay: SavedStay) => string;
+  /**
+   * The destination keys of a stay, from `destinations`: a flight on a
+   * board can be under the places at both ends.
+   */
+  destinationOf?: (stay: SavedStay) => string[];
   /** The edit form changes a link's destination as text (not a board's). */
   destinationEditable?: boolean;
   /** Where the grouping choice is kept, and the grouping to start with. */
   grouping?: { storageKey: string; initial: GroupBy };
   /** A board's places, suggested in a flight's From and To. */
   places?: BoardPlace[];
+  /** Add a place to the board, from a flight's From or To. */
+  createPlace?: (name: string) => void;
 };
 
 /**
@@ -281,7 +295,11 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const destinationName =
     destinations && destinationOf && groupBy !== "destination"
       ? (stay: SavedStay) =>
-          destinations.find((d) => d.key === destinationOf(stay))?.name
+          destinationOf(stay)
+            .filter((key) => key !== "")
+            .map((key) => destinations.find((d) => d.key === key)?.name)
+            .filter(Boolean)
+            .join(" · ") || undefined
       : undefined;
   const locale = useLocale();
 
@@ -332,7 +350,9 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   };
 
   return (
-    <BoardPlacesContext.Provider value={source.places}>
+    <BoardPlacesContext.Provider
+      value={{ places: source.places, createPlace: source.createPlace }}
+    >
     <div className="flex flex-col gap-4">
       <form onSubmit={onSubmit} noValidate className="space-y-2">
         <Label htmlFor="saved-stay-input">{t("inputLabel")}</Label>
@@ -415,8 +435,10 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   ...destination,
                   stays: stays.filter((stay) =>
                     destination.key === "\u0000other"
-                      ? !all.some((d) => d.key === destinationOf(stay))
-                      : destinationOf(stay) === destination.key,
+                      ? !destinationOf(stay).some((key) =>
+                          all.some((d) => d.key === key),
+                        )
+                      : destinationOf(stay).includes(destination.key),
                   ),
                 }))
                 .filter((group) => group.stays.length > 0)
@@ -681,7 +703,10 @@ function StayRow({
   const [editing, setEditing] = useState(false);
   const isStay = isStayLike(stay);
   const isFlight = stay.kind === "flight";
-  const boardPlaces = useContext(BoardPlacesContext);
+  const { places: boardPlaces, createPlace } = useContext(BoardPlacesContext);
+  // The destination field is the search's place field.
+  const tripStops = useTripStopPlaces();
+  const [pickedDestination, setPickedDestination] = useState<PlaceRef>();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
 
   const startEditing = () => {
@@ -919,6 +944,7 @@ function StayRow({
             <FlightFields
               idPrefix={id("flight")}
               places={boardPlaces}
+              onCreatePlace={createPlace}
               value={draft.flight}
               onChange={(flight) => setDraft((d) => ({ ...d, flight }))}
             />
@@ -944,13 +970,22 @@ function StayRow({
               <Label htmlFor={id("destination")} className="text-xs">
                 {t("fields.destination")}
               </Label>
-              <Input
-                id={id("destination")}
-                value={draft.destination}
-                onChange={change("destination")}
-                maxLength={100}
-                placeholder={t("destinationPlaceholder")}
-                data-cy="saved-stay-edit-destination"
+              <PlaceCombobox
+                field={{
+                  name: "destination",
+                  id: id("destination"),
+                  value: draft.destination,
+                  onChange: (value) =>
+                    setDraft((d) => ({ ...d, destination: value })),
+                  onBlur: () => {},
+                  invalid: false,
+                  placeholder: t("destinationPlaceholder"),
+                  required: false,
+                  "data-cy": "saved-stay-edit-destination",
+                }}
+                place={pickedDestination}
+                onPlaceChange={setPickedDestination}
+                ownPlaces={tripStops}
               />
             </div>
           )}

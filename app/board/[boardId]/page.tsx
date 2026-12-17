@@ -29,6 +29,7 @@ import {
   removePlace,
   savedItemFromText,
 } from "@/lib/boards";
+import { placeIdsOf, totalsPlaceIdOf } from "@/lib/saved-items/place";
 import { copyBoardShareLink } from "@/lib/share";
 import {
   BOARD_MAX_PLACES,
@@ -149,12 +150,15 @@ export default function BoardPage() {
     return () => subscription.unsubscribe();
   }, [db, board?.tripId]);
 
+  // A flight shows under each board place it flies from or to, as well as
+  // its own; items under none are in "No place".
   const byPlace = useMemo(() => {
     const map = new Map<string, SavedItemDocument[]>();
-    const known = new Set(board?.places.map((p) => p.id));
     for (const item of items) {
-      const key = item.placeId && known.has(item.placeId) ? item.placeId : "";
-      map.set(key, [...(map.get(key) ?? []), item]);
+      const keys = placeIdsOf(item, board?.places ?? []);
+      for (const key of keys.length > 0 ? keys : [""]) {
+        map.set(key, [...(map.get(key) ?? []), item]);
+      }
     }
     return map;
   }, [items, board?.places]);
@@ -275,7 +279,12 @@ export default function BoardPage() {
         {...columnProps}
         place={place}
         items={placeItems}
-        summary={placeSummaryOf(placeItems, board, toDefault)}
+        summary={placeSummaryOf(
+          // Totals count a flight only for where it goes.
+          placeItems.filter((i) => totalsPlaceIdOf(i, places) === place.id),
+          board,
+          toDefault,
+        )}
         leading={place.id === board.leadingPlaceId}
         isFirst={index === 0}
         isLast={index === places.length - 1}

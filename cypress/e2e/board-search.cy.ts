@@ -136,10 +136,45 @@ describe("Research in a board", () => {
     );
 
     showColumns();
-    // Column cards are short on room: just the codes.
-    column("Lisbon")
+    // The flight now goes to Porto, so it is filed there. Column cards are
+    // short on room: just the codes.
+    column("Porto")
       .find("[data-cy=board-item][data-kind=flight] [data-cy=flight-summary]")
       .should("contain.text", "BER → OPO");
+    column("Lisbon").find("[data-cy=board-item][data-kind=flight]").should("not.exist");
+  });
+
+  it("adds places from a flight's From and To → filed under both, in both columns", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    pasteLink("https://www.skyscanner.de/transport/flights/ber/tyo/");
+    cy.get("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+
+    // From and To offer to add a new place, as the search does.
+    cy.get("[data-cy=flight-outbound-fromPlace]").clear().type("Berlin");
+    cy.contains("[data-cy=origin-create]", "Berlin").click();
+    cy.contains("Added Berlin to places").should("be.visible");
+    cy.get("[data-cy=flight-outbound-toPlace]").clear().type("Tokyo");
+    cy.contains("[data-cy=destination-create]", "Tokyo").click();
+    cy.contains("Added Tokyo to places").should("be.visible");
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Tokyo");
+    cy.get("[data-cy=saved-stay-save]").click();
+
+    // The saved list has it under both places.
+    cy.get("[data-cy=saved-stay-group][data-destination=Berlin]")
+      .find("[data-cy=flight-summary]")
+      .should("contain.text", "Berlin");
+    cy.get("[data-cy=saved-stay-group][data-destination=Tokyo]")
+      .find("[data-cy=flight-summary]")
+      .should("contain.text", "Tokyo");
+
+    // So do the place columns.
+    showColumns();
+    column("Berlin").find("[data-cy=board-item][data-kind=flight]").should("have.length", 1);
+    column("Tokyo").find("[data-cy=board-item][data-kind=flight]").should("have.length", 1);
   });
 
   it("edits and removes a saved link → the board item changes too", () => {

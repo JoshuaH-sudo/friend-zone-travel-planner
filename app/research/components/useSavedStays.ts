@@ -297,7 +297,7 @@ export function useSavedStays() {
     remove,
     destinations,
     destinationOf: destinations
-      ? (stay: SavedStay) => stay.destination ?? ""
+      ? (stay: SavedStay) => (stay.destination ? [stay.destination] : [])
       : undefined,
   };
 }

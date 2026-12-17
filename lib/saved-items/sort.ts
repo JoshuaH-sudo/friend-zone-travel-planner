@@ -9,6 +9,7 @@ import type {
   SavedItemKind,
 } from "@/lib/rxdb-schema";
 import { priceBreakdown } from "./price";
+import { totalsPlaceIdOf } from "./place";
 
 /** Section order on the Research tab. */
 export const KIND_ORDER: SavedItemKind[] = [
@@ -348,13 +349,14 @@ export type PlaceComparison = {
 /** One summary per place, in place order, with the cheapest marked. */
 export function compareOf(
   board: BoardDetails & Pick<BoardDocument, "places">,
-  items: Array<Item & Pick<SavedItemDocument, "placeId">>,
+  items: Array<Item & Pick<SavedItemDocument, "placeId" | "flight">>,
   toDefault: ToDefault,
 ): PlaceComparison[] {
   const rows = board.places.map((place) => ({
     place,
     summary: placeSummaryOf(
-      items.filter((i) => i.placeId === place.id),
+      // A flight counts for the place it goes to.
+      items.filter((i) => totalsPlaceIdOf(i, board.places) === place.id),
       board,
       toDefault,
     ),
