@@ -52,13 +52,15 @@ export const deutscheBahnProvider = {
   label: "Deutsche Bahn",
   build(search: TrainSearch): string | undefined {
     if (!hasPlaces(search)) return undefined;
-    const hash = new URLSearchParams();
-    const params = toDeutscheBahnParams(search);
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) hash.set(key, value);
-    }
-    const url = new URL("https://www.bahn.de/buchung/fahrplan/suche");
-    url.hash = hash.toString();
-    return url.toString();
+    // Percent-encoded by hand: URLSearchParams would write spaces as "+",
+    // which a hash read with decodeURIComponent keeps as a literal plus.
+    const hash = Object.entries(toDeutscheBahnParams(search))
+      .filter(([, value]) => value !== undefined)
+      .map(
+        ([key, value]) =>
+          `${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`,
+      )
+      .join("&");
+    return `https://www.bahn.de/buchung/fahrplan/suche#${hash}`;
   },
 } as const;

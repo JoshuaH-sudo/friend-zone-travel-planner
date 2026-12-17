@@ -4,6 +4,7 @@
  */
 
 import { normalise } from "@/lib/places/normalise";
+import { CITY_SLUGS } from "./city-slugs";
 import { FLIGHT_LIMITS, type TripType } from "@/lib/flight-links/search";
 
 export const RAIL_CLASSES = ["second", "first"] as const;
@@ -77,10 +78,13 @@ export function trainPlace(text: string): string | undefined {
 /**
  * A place as a route page's path segment: the part before the first comma
  * ("Lisbon, Portugal" → "lisbon"), without accents, lower case, with
- * anything but letters and digits turned into single hyphens.
+ * anything but letters and digits turned into single hyphens. Cities with a
+ * different English name get it ("München" → "munich"), as route pages
+ * are named in English.
  */
 export function placeSlug(place: string): string {
-  return normalise(place.split(",")[0]).replace(/ /g, "-");
+  const slug = normalise(place.split(",")[0]).replace(/ /g, "-");
+  return CITY_SLUGS[slug] ?? slug;
 }
 
 /** Keep only the valid values from the form, for building links live. */

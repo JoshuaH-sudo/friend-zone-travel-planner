@@ -153,11 +153,11 @@ describe("Train search", () => {
     });
     linkUrl("trainline").then((url) => {
       expect(url.href).to.eq(
-        "https://www.thetrainline.com/en/train-times/berlin-to-munchen",
+        "https://www.thetrainline.com/en/train-times/berlin-to-munich",
       );
     });
     linkUrl("omio").then((url) => {
-      expect(url.href).to.eq("https://www.omio.com/trains/berlin/munchen");
+      expect(url.href).to.eq("https://www.omio.com/trains/berlin/munich");
     });
     linkUrl("rome2rio").then((url) => {
       expect(url.href).to.eq(

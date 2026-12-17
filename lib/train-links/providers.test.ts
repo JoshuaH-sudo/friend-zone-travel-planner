@@ -55,6 +55,20 @@ describe("buildTrainLinks", () => {
     expect(hash.get("kl")).toBe("2");
   });
 
+  test("Deutsche Bahn writes spaces as %20 in its hash", () => {
+    const url = urls(trip({ origin: "Frankfurt am Main" }))["deutsche-bahn"]!;
+    expect(url).toContain("so=Frankfurt%20am%20Main");
+    expect(url).not.toContain("+");
+  });
+
+  test("route pages use English slugs", () => {
+    const links = urls(trip());
+    expect(links.trainline).toBe(
+      "https://www.thetrainline.com/en/train-times/berlin-to-munich",
+    );
+    expect(links.omio).toBe("https://www.omio.com/trains/berlin/munich");
+  });
+
   test("route pages use slugs", () => {
     const links = urls(
       trip({ origin: "Frankfurt am Main", destination: "Zürich" }),

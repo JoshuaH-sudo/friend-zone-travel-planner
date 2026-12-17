@@ -19,6 +19,11 @@ describe("placeSlug", () => {
     expect(placeSlug("Zürich")).toBe("zurich");
     expect(placeSlug("São Paulo")).toBe("sao-paulo");
   });
+  test("uses the English name route pages use", () => {
+    expect(placeSlug("München")).toBe("munich");
+    expect(placeSlug("Wien, Österreich")).toBe("vienna");
+    expect(placeSlug("Köln")).toBe("cologne");
+  });
   test("drops a country after a comma", () => {
     expect(placeSlug("Lisbon, Portugal")).toBe("lisbon");
   });
