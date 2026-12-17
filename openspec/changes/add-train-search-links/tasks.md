@@ -21,7 +21,11 @@ Unit tests run with `bun test lib` (`npm run test:unit`), UI tests with `npm run
 
 ## 5. Checks
 
-- [ ] 5.1 (`npx tsc --noEmit`, `npm run test:unit` and `npm run build` pass. `npm run lint` still crashes on every file with the `eslint-plugin-react` `getFilename` error that predates this change.) Run `npm run lint`, `npx tsc --noEmit`, `npm run test:unit` and `npm run build`. Verify that all pass.
+- [x] 5.1 (`npx tsc --noEmit`, `npm run test:unit` and `npm run build` pass. `npm run lint` still crashes on every file with the `eslint-plugin-react` `getFilename` error that predates this change.) Run `npm run lint`, `npx tsc --noEmit`, `npm run test:unit` and `npm run build`. Verify that all pass.
+
+## 5a. Review fixes
+
+- [x] 5.2 Code review: percent-encode the bahn.de hash (spaces as `%20`, not `+`), and map local city names to the English slugs Trainline and Omio use (`lib/train-links/city-slugs.ts`). Verify with `bun test lib/train-links` and `train-search.cy.ts`.
 
 ## 6. Manual check
 
