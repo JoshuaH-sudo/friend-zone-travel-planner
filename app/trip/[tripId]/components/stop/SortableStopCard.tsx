@@ -95,7 +95,7 @@ export function SortableStopCard({
           >
             <GripVertical />
           </button>
-          <div className="bg-primary-muted text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-serif font-semibold">
+          <div className="bg-primary-muted text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-heading font-semibold">
             {index}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -109,7 +109,7 @@ export function SortableStopCard({
                   ref={inputRef}
                   value={editDraft}
                   onChange={(e) => setEditDraft(e.target.value)}
-                  className="h-8 px-2 py-1 font-serif text-2xl"
+                  className="h-8 px-2 py-1 font-heading text-2xl"
                   maxLength={100}
                   autoFocus
                 />
@@ -136,7 +136,7 @@ export function SortableStopCard({
               </form>
             ) : (
               <>
-                <CardTitle className="truncate font-serif text-2xl">
+                <CardTitle className="truncate font-heading text-2xl">
                   {capitalize(stop.name)}
                 </CardTitle>
                 <p className="text-muted-foreground truncate text-sm">

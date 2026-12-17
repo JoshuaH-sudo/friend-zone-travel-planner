@@ -143,7 +143,7 @@ export default function InboxPage() {
   return (
     <div className="container flex max-w-4xl flex-col gap-6 py-6 sm:py-8" data-cy="inbox-page">
       <div>
-        <h1 className="font-serif text-4xl font-semibold">{t("title")}</h1>
+        <h1 className="font-heading text-4xl font-semibold">{t("title")}</h1>
         <p className="text-muted-foreground mt-1">{t("description")}</p>
       </div>
       <SaveBox boards={boards} />

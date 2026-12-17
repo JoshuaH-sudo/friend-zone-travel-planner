@@ -103,7 +103,7 @@ export function StopCard({
     <Card className="rounded-2xl pb-0 shadow-md" data-cy="stop-card">
       <CardHeader className="flex flex-row items-center gap-1 pb-4">
         <div className="flex w-full flex-row items-start gap-2">
-          <div className="bg-primary-muted text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-serif font-semibold">
+          <div className="bg-primary-muted text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-heading font-semibold">
             {index}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -121,7 +121,7 @@ export function StopCard({
                   data-cy="stop-name-input"
                   value={editDraft}
                   onChange={(e) => setEditDraft(e.target.value)}
-                  className="h-8 px-2 py-1 font-serif text-2xl"
+                  className="h-8 px-2 py-1 font-heading text-2xl"
                   maxLength={100}
                   autoFocus
                 />
@@ -140,7 +140,7 @@ export function StopCard({
               </form>
             ) : (
               <>
-                <CardTitle data-cy="stop-name" className="truncate font-serif text-2xl">
+                <CardTitle data-cy="stop-name" className="truncate font-heading text-2xl">
                   {capitalize(stop.name)}
                 </CardTitle>
                 {dateRangeSummary && (

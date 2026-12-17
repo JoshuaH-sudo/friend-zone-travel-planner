@@ -51,7 +51,7 @@ export function BoardCard({
     : board.places.length >= 2
       ? {
           label: t("comparing", { count: board.places.length }),
-          className: "bg-accent/15 text-accent",
+          className: "bg-accent/15 text-accent-strong",
         }
       : {
           label: t("collecting"),
@@ -81,7 +81,7 @@ export function BoardCard({
         )}
       </div>
       <h3
-        className="flex items-center gap-2 font-serif text-[22px] leading-tight font-semibold"
+        className="flex items-center gap-2 font-heading text-[22px] leading-tight font-semibold"
         data-cy="board-card-name"
       >
         {board.color && (
@@ -101,7 +101,7 @@ export function BoardCard({
               className={cn(
                 "flex h-8 min-w-0 flex-1 items-center justify-center truncate rounded-lg px-2 text-xs",
                 place.id === board.leadingPlaceId
-                  ? "bg-accent/15 text-accent font-medium"
+                  ? "bg-accent/15 text-accent-strong font-medium"
                   : "bg-secondary text-secondary-foreground",
               )}
             >

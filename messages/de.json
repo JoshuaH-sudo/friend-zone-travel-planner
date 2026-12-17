@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "title": "Friend Zone Reiseplaner",
-    "titleTemplate": "%s | Friend Zone Reiseplaner",
+    "title": "Corgiroam",
+    "titleTemplate": "%s | Corgiroam",
     "description": "Plane deine Reisen mit Freunden und verwalte alle Reisedetails an einem Ort.",
     "keywords": "Reiseplaner, Reiseorganisation, Reiseroute, Reisen mit Freunden, Reiseroute planen",
     "settings": {
@@ -10,7 +10,7 @@
     },
     "support": {
       "title": "Support",
-      "description": "Erhalte Hilfe bei Friend Zone Reiseplaner, einschließlich Fehlerbehebung, Datenexport und Datenschutz."
+      "description": "Erhalte Hilfe bei Corgiroam, einschließlich Fehlerbehebung, Datenexport und Datenschutz."
     },
     "trip": {
       "title": "Reisedetails",
@@ -26,12 +26,12 @@
     }
   },
   "layout": {
-    "footer": "© {year} Friend Zone Reiseplaner. Alle Rechte vorbehalten.",
+    "footer": "© {year} Corgiroam. Alle Rechte vorbehalten.",
     "dataPrivacy": "Deine Daten bleiben auf diesem Gerät. Kein Konto, keine Cloud."
   },
   "header": {
-    "title": "Friend Zone Reiseplaner",
-    "logoAlt": "Friend Zone Reiseplaner",
+    "title": "Corgiroam",
+    "logoAlt": "Corgiroam",
     "toggleTheme": "Design umschalten",
     "settings": "Einstellungen",
     "trips": "Reisen",
@@ -381,8 +381,8 @@
     "getStarted": "Los geht's",
     "steps": {
       "welcome": {
-        "title": "Willkommen bei Friend Zone Travel",
-        "description": "Plane, organisiere und teile jeden Stopp, jede Unterkunft und jede Reise mit deinen Freunden — alles an einem Ort."
+        "title": "Willkommen bei Corgiroam",
+        "description": "Speichere Links, Notizen und Ideen, vergleiche Orte und Termine und buche, wenn du dir sicher bist — alles an einem Ort."
       },
       "createTrip": {
         "title": "Erstelle deine erste Reise",
@@ -763,6 +763,7 @@
   },
   "library": {
     "title": "Bibliothek",
+    "emptyEyebrow": "Schnüffle deine nächste Reise auf",
     "emptyTitle": "Starte dein erstes Board",
     "empty": "Ein Board hält eine offene Frage fest, etwa „Wohin im Mai?“. Füge die Orte hinzu, die du abwägst, und speichere Flüge, Unterkünfte und Ideen, um sie zu vergleichen.",
     "firstBoard": "Board erstellen",

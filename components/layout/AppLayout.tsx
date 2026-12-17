@@ -23,24 +23,16 @@ import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { useAllItems, useBoards } from "@/components/research/hooks";
 import { useDatabase } from "@/lib/DatabaseProvider";
+import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
 
 const SIDEBAR_COLLAPSED_KEY = "sidebar-collapsed";
 
 function Logo({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("header");
   return (
-    <Link href="/" className="flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/favicon.png"
-        alt={t("logoAlt")}
-        className="size-9 shrink-0 antialiased"
-      />
-      {!compact && (
-        <span className="text-foreground font-semibold">
-          Friend Zone <em className="font-serif font-medium">travel</em>
-        </span>
-      )}
+    <Link href="/" className="flex items-center gap-2" aria-label={t("logoAlt")}>
+      <CorgiPin className="text-foreground h-9 w-[30px] shrink-0" />
+      {!compact && <Wordmark />}
     </Link>
   );
 }
@@ -103,7 +95,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   const inboxCount = counts.inbox > 0 && (
     <span
-      className="bg-accent/15 text-accent ml-auto rounded-full px-2 text-xs font-medium tabular-nums"
+      className="bg-accent/15 text-accent-strong ml-auto rounded-full px-2 text-xs font-medium tabular-nums"
       data-cy="nav-inbox-count"
     >
       {counts.inbox}

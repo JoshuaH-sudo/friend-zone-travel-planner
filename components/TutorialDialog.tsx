@@ -22,6 +22,7 @@ import {
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CorgiHead } from "@/components/brand/Corgi";
 import { useSettings } from "@/lib/SettingsProvider";
 import { dateFormats, DateFormat } from "@/lib/rxdb-schema";
 
@@ -123,9 +124,13 @@ export function TutorialDialog() {
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) dismiss(); }}>
       <DialogContent>
         <div className="flex justify-center">
-          <div className="bg-primary/10 text-primary flex items-center justify-center rounded-full p-4">
-            <StepIcon className="size-8" />
-          </div>
+          {step === 0 ? (
+            <CorgiHead className="size-20" />
+          ) : (
+            <div className="bg-primary-muted text-primary flex items-center justify-center rounded-2xl p-4">
+              <StepIcon className="size-8" strokeWidth={2.25} />
+            </div>
+          )}
         </div>
 
         {currentStep.kind === "info" ? (

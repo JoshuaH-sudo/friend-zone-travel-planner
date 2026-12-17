@@ -20,6 +20,7 @@ import { useRxQuery } from "@/lib/useRxQuery";
 import type { SavedItemKind, TripDocument } from "@/lib/rxdb-schema";
 import { KIND_ORDER } from "@/lib/saved-items/sort";
 import { cn } from "@/lib/utils";
+import { CorgiRunner } from "@/components/brand/Corgi";
 
 type Filter = "all" | SavedItemKind;
 
@@ -69,7 +70,11 @@ export default function LibraryPage() {
           className="bg-card flex flex-col items-center gap-3 rounded-3xl border border-dashed p-10 text-center"
           data-cy="library-empty"
         >
-          <h2 className="font-serif text-2xl font-semibold">{t("emptyTitle")}</h2>
+          <CorgiRunner className="text-foreground mb-1 h-24 w-auto" />
+          <p className="text-accent-strong text-xs font-semibold tracking-[0.12em] uppercase">
+            {t("emptyEyebrow")}
+          </p>
+          <h2 className="font-heading text-2xl font-semibold">{t("emptyTitle")}</h2>
           <p className="text-muted-foreground max-w-md">{t("empty")}</p>
           <Button onClick={createBoard} data-cy="library-first-board">
             <Plus data-icon="inline-start" />
@@ -80,7 +85,7 @@ export default function LibraryPage() {
         <>
           <section aria-labelledby="library-boards" className="flex flex-col gap-3.5">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 id="library-boards" className="font-serif text-[26px] font-semibold">
+              <h2 id="library-boards" className="font-heading text-[26px] font-semibold">
                 {t("boards")}
               </h2>
               <button
@@ -119,7 +124,7 @@ export default function LibraryPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="library-recent"
-                className="mr-3 font-serif text-[26px] font-semibold"
+                className="mr-3 font-heading text-[26px] font-semibold"
               >
                 {t("recent")}
               </h2>

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TravelSearchForm } from "./components/TravelSearchForm";
 import { SavedStaysPanel } from "./components/SavedStaysPanel";
 import { SearchDatesProvider } from "./components/SearchDatesContext";
+import { HeroBackdrop } from "@/components/brand/Corgi";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -34,14 +35,13 @@ export default async function ResearchPage() {
 
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
-      <section className="from-primary/95 to-accent/90 shadow-elegant relative overflow-hidden rounded-3xl bg-linear-to-br p-8 text-white sm:p-10">
-        <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-24 size-56 rounded-full bg-black/10 blur-3xl" />
-        <div className="relative flex flex-col gap-4">
+      <section className="gradient-hero shadow-elegant relative overflow-hidden rounded-3xl p-8 pb-12 text-white sm:p-10 sm:pb-14">
+        <HeroBackdrop />
+        <div className="relative flex flex-col gap-4 sm:pr-40">
           <Badge className="w-fit border-white/40 bg-white/10 text-white">
             {t("eyebrow")}
           </Badge>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
             {t("title")}
           </h1>
           <p className="max-w-2xl text-sm text-white/90 sm:text-base">

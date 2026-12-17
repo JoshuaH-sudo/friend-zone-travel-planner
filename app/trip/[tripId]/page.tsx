@@ -371,7 +371,7 @@ export default function TripPage() {
                 onSave={async (nextName) => {
                   await trip.patch({ name: nextName, updatedAt: Date.now() });
                 }}
-                className="text-foreground font-serif text-4xl leading-tight font-semibold sm:text-6xl"
+                className="text-foreground font-heading text-4xl leading-tight font-semibold sm:text-6xl"
               />
               <div className="text-foreground/85 mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <TripStartDateEditor

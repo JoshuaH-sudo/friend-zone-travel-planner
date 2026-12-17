@@ -295,7 +295,7 @@ export function BoardHeader({ board }: { board: BoardDocument }) {
           cy="board-title"
           className="min-w-0"
           display={
-            <h1 className="font-serif text-4xl font-semibold break-words sm:text-5xl">
+            <h1 className="font-heading text-4xl font-semibold break-words sm:text-5xl">
               {board.name}
             </h1>
           }
@@ -311,7 +311,7 @@ export function BoardHeader({ board }: { board: BoardDocument }) {
               placeholder={tForm("namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-12 w-[min(32rem,70vw)] font-serif text-2xl font-semibold"
+              className="h-12 w-[min(32rem,70vw)] font-heading text-2xl font-semibold"
               data-cy="board-title-input"
             />
           }
