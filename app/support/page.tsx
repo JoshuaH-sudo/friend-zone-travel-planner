@@ -73,7 +73,7 @@ export default async function SupportPage() {
             App Support
           </Badge>
           <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
-            Corgiroam Support
+            Corgi Trip Support
           </h1>
           <p className="max-w-2xl text-sm text-white/90 sm:text-base">
             Need help planning trips, restoring a backup, or reporting a bug?
@@ -126,7 +126,7 @@ export default async function SupportPage() {
             <CardTitle>Compatibility</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>Corgiroam is designed for modern devices.</p>
+            <p>Corgi Trip is designed for modern devices.</p>
             <p>
               For the best experience, keep the OS and app updated to the
               latest available versions.

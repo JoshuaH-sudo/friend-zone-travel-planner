@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "title": "Corgiroam",
-    "titleTemplate": "%s | Corgiroam",
+    "title": "Corgi Trip",
+    "titleTemplate": "%s | Corgi Trip",
     "description": "Plane deine Reisen mit Freunden und verwalte alle Reisedetails an einem Ort.",
     "keywords": "Reiseplaner, Reiseorganisation, Reiseroute, Reisen mit Freunden, Reiseroute planen",
     "settings": {
@@ -10,7 +10,7 @@
     },
     "support": {
       "title": "Support",
-      "description": "Erhalte Hilfe bei Corgiroam, einschließlich Fehlerbehebung, Datenexport und Datenschutz."
+      "description": "Erhalte Hilfe bei Corgi Trip, einschließlich Fehlerbehebung, Datenexport und Datenschutz."
     },
     "trip": {
       "title": "Reisedetails",
@@ -26,12 +26,12 @@
     }
   },
   "layout": {
-    "footer": "© {year} Corgiroam. Alle Rechte vorbehalten.",
+    "footer": "© {year} Corgi Trip. Alle Rechte vorbehalten.",
     "dataPrivacy": "Deine Daten bleiben auf diesem Gerät. Kein Konto, keine Cloud."
   },
   "header": {
-    "title": "Corgiroam",
-    "logoAlt": "Corgiroam",
+    "title": "Corgi Trip",
+    "logoAlt": "Corgi Trip",
     "toggleTheme": "Design umschalten",
     "settings": "Einstellungen",
     "trips": "Reisen",
@@ -381,7 +381,7 @@
     "getStarted": "Los geht's",
     "steps": {
       "welcome": {
-        "title": "Willkommen bei Corgiroam",
+        "title": "Willkommen bei Corgi Trip",
         "description": "Speichere Links, Notizen und Ideen, vergleiche Orte und Termine und buche, wenn du dir sicher bist — alles an einem Ort."
       },
       "createTrip": {

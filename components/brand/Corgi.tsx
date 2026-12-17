@@ -2,7 +2,7 @@ import type { SVGProps } from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * Corgiroam mascot artwork, redrawn from the brand concepts. The fur and the
+ * Corgi Trip mascot artwork, redrawn from the brand concepts. The fur and the
  * face colours stay the same in both themes; parts that sit on the page (the
  * map pin, the dotted route) use `currentColor` so they follow the text colour.
  */
@@ -114,7 +114,7 @@ export function CorgiRunner({
   );
 }
 
-/** "corgiroam" in the heading font, with "roam" in the fur colour. */
+/** "corgitrip" in the heading font, with "trip" in the fur colour. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span
@@ -123,7 +123,7 @@ export function Wordmark({ className }: { className?: string }) {
         className,
       )}
     >
-      corgi<span className="text-accent-strong">roam</span>
+      corgi<span className="text-accent-strong">trip</span>
     </span>
   );
 }

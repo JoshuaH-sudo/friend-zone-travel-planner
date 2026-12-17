@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "title": "Corgiroam",
-    "titleTemplate": "%s | Corgiroam",
+    "title": "Corgi Trip",
+    "titleTemplate": "%s | Corgi Trip",
     "description": "Plan your trips with friends and keep all your travel details in one place.",
     "keywords": "travel planner, trip planner, itinerary, travel with friends, trip organizer",
     "settings": {
@@ -10,7 +10,7 @@
     },
     "support": {
       "title": "Support",
-      "description": "Get help with Corgiroam, including troubleshooting, data export, and privacy details."
+      "description": "Get help with Corgi Trip, including troubleshooting, data export, and privacy details."
     },
     "trip": {
       "title": "Trip Details",
@@ -26,12 +26,12 @@
     }
   },
   "layout": {
-    "footer": "© {year} Corgiroam. All rights reserved.",
+    "footer": "© {year} Corgi Trip. All rights reserved.",
     "dataPrivacy": "Your data lives only on this device. No account, no cloud."
   },
   "header": {
-    "title": "Corgiroam",
-    "logoAlt": "Corgiroam",
+    "title": "Corgi Trip",
+    "logoAlt": "Corgi Trip",
     "toggleTheme": "Toggle theme",
     "settings": "Settings",
     "trips": "Trips",
@@ -381,7 +381,7 @@
     "getStarted": "Get started",
     "steps": {
       "welcome": {
-        "title": "Welcome to Corgiroam",
+        "title": "Welcome to Corgi Trip",
         "description": "Save links, notes and ideas, compare places and dates, and book when you’re sure — all in one place."
       },
       "createTrip": {
