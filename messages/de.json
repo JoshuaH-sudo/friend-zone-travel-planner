@@ -590,11 +590,10 @@
       "origin": "Von",
       "originPlaceholder": "z. B. London",
       "destination": "Nach",
-      "code": "Flughafencode",
+      "code": "Flughafen",
       "originCodeLabel": "Flughafencode für {place}",
       "destinationCodeLabel": "Flughafencode für {place}",
       "codePlaceholder": "LHR",
-      "codeHint": "Codes werden aus den Orten ausgefüllt und lassen sich ändern. Skyscanner, Kayak und Momondo brauchen sie.",
       "tripType": "Reise",
       "return": "Hin und zurück",
       "oneWay": "Nur Hinflug",
@@ -625,8 +624,7 @@
         "none": "Kein Flughafen für {place} gefunden. Gib einen Code ein, wenn du ihn kennst.",
         "metroOption": "{city} – alle Flughäfen",
         "listLabel": "Flughäfen",
-        "noResults": "Keine passenden Flughäfen.",
-        "attribution": "Flughafendaten von <link>OurAirports</link> (gemeinfrei), Städtedaten von <geonames>GeoNames</geonames> (CC BY 4.0)."
+        "noResults": "Keine passenden Flughäfen."
       }
     }
   },

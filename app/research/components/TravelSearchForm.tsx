@@ -547,66 +547,72 @@ export function TravelSearchForm({
     const place = values[which]?.trim() || tf(which);
     return (
       <div className="space-y-2">
-        <Label htmlFor={`search-${which}`}>
-          {tf(which)}
-          {requiredMark}
-        </Label>
         <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">{input}</div>
-          <Controller
-            control={control}
-            name={codeName}
-            render={({ field }) => (
-              <AirportCodeCombobox
-                id={`search-${codeName}`}
-                className="w-20 shrink-0"
-                index={airports?.airports ?? null}
-                suggestions={matches[which]?.options ?? []}
-                value={field.value ?? ""}
-                onChange={(code, how) => {
-                  field.onChange(code);
-                  const placeText = values[which]?.trim() ?? "";
-                  setCodeStates((states) => ({
-                    ...states,
-                    [codeName]: { source: "manual", forPlace: placeText },
-                  }));
-                  // Tell the board about whole codes and cleared boxes.
-                  if (
-                    onCodeChosen &&
-                    placeText &&
-                    (how === "picked" ||
-                      code === "" ||
-                      AIRPORT_CODE_REGEX.test(code))
-                  ) {
-                    onCodeChosen(which, placeText, code.toUpperCase());
-                  }
-                }}
-                onBlur={() => {
-                  field.onBlur();
-                  // A box left empty goes back to filling itself in.
-                  if (!getValues(codeName)?.trim()) {
+          <div className="min-w-0 flex-1 space-y-2">
+            <Label htmlFor={`search-${which}`}>
+              {tf(which)}
+              {requiredMark}
+            </Label>
+            {input}
+          </div>
+          <div className="w-20 shrink-0 space-y-2">
+            <Label htmlFor={`search-${codeName}`}>{tf("code")}</Label>
+            <Controller
+              control={control}
+              name={codeName}
+              render={({ field }) => (
+                <AirportCodeCombobox
+                  id={`search-${codeName}`}
+                  className="w-full"
+                  index={airports?.airports ?? null}
+                  suggestions={matches[which]?.options ?? []}
+                  value={field.value ?? ""}
+                  onChange={(code, how) => {
+                    field.onChange(code);
+                    const placeText = values[which]?.trim() ?? "";
                     setCodeStates((states) => ({
                       ...states,
-                      [codeName]: {
-                        source: "auto",
-                        forPlace: values[which]?.trim() ?? "",
-                      },
+                      [codeName]: { source: "manual", forPlace: placeText },
                     }));
+                    // Tell the board about whole codes and cleared boxes.
+                    if (
+                      onCodeChosen &&
+                      placeText &&
+                      (how === "picked" ||
+                        code === "" ||
+                        AIRPORT_CODE_REGEX.test(code))
+                    ) {
+                      onCodeChosen(which, placeText, code.toUpperCase());
+                    }
+                  }}
+                  onBlur={() => {
+                    field.onBlur();
+                    // A box left empty goes back to filling itself in.
+                    if (!getValues(codeName)?.trim()) {
+                      setCodeStates((states) => ({
+                        ...states,
+                        [codeName]: {
+                          source: "auto",
+                          forPlace: values[which]?.trim() ?? "",
+                        },
+                      }));
+                    }
+                  }}
+                  placeholder={
+                    which === "origin" ? tf("codePlaceholder") : "LIS"
                   }
-                }}
-                placeholder={which === "origin" ? tf("codePlaceholder") : "LIS"}
-                aria-label={tf(
-                  which === "origin"
-                    ? "originCodeLabel"
-                    : "destinationCodeLabel",
-                  { place },
-                )}
-                invalid={!!errors[codeName]}
-                aria-describedby="search-code-hint"
-                data-cy={`search-${codeName}-input`}
-              />
-            )}
-          />
+                  aria-label={tf(
+                    which === "origin"
+                      ? "originCodeLabel"
+                      : "destinationCodeLabel",
+                    { place },
+                  )}
+                  invalid={!!errors[codeName]}
+                  data-cy={`search-${codeName}-input`}
+                />
+              )}
+            />
+          </div>
         </div>
         {error}
         {codeNote(which, codeName)}
@@ -791,34 +797,6 @@ export function TravelSearchForm({
               />,
             )}
             {placeWithCode("destination", destinationInput, destinationError)}
-            <p
-              id="search-code-hint"
-              className="text-muted-foreground -mt-2 text-xs"
-            >
-              {tf("codeHint")}{" "}
-              {ta.rich("attribution", {
-                link: (chunks) => (
-                  <a
-                    href="https://ourairports.com/data/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    {chunks}
-                  </a>
-                ),
-                geonames: (chunks) => (
-                  <a
-                    href="https://www.geonames.org/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    {chunks}
-                  </a>
-                ),
-              })}
-            </p>
 
             <div className="space-y-2">
               <Label htmlFor="search-dates">
