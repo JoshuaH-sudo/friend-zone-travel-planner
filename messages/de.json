@@ -587,7 +587,8 @@
     "tabs": {
       "label": "Suchen nach",
       "stays": "Unterkünfte",
-      "flights": "Flüge"
+      "flights": "Flüge",
+      "trains": "Züge"
     },
     "flights": {
       "origin": "Von",
@@ -628,6 +629,31 @@
         "metroOption": "{city} – alle Flughäfen",
         "listLabel": "Flughäfen",
         "noResults": "Keine passenden Flughäfen."
+      }
+    },
+    "trains": {
+      "origin": "Von",
+      "originPlaceholder": "z. B. Berlin",
+      "destination": "Nach",
+      "destinationPlaceholder": "z. B. München",
+      "tripType": "Reise",
+      "return": "Hin und zurück",
+      "oneWay": "Nur Hinfahrt",
+      "dates": "Reisedaten",
+      "departure": "Hinfahrt",
+      "datesPlaceholder": "Hinfahrt – Rückfahrt",
+      "departurePlaceholder": "Datum wählen",
+      "railClass": "Klasse",
+      "classes": {
+        "second": "2. Klasse",
+        "first": "1. Klasse"
+      },
+      "passengersNote": "Orte, Reisende und Reisedaten werden mit der Unterkunfts- und Flugsuche geteilt.",
+      "providersNote": "Die Deutsche Bahn öffnet mit deinem Datum, deiner Klasse und den Erwachsenen. Die anderen Seiten öffnen die Strecke, dort wählst du das Datum.",
+      "needPlaces": "Gib Start- und Zielort ein, um fertige Suchen zu öffnen.",
+      "needBothPlaces": "braucht beide Orte",
+      "errors": {
+        "originRequired": "Gib deinen Startort ein."
       }
     }
   },

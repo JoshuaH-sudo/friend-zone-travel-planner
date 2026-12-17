@@ -12,7 +12,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { BedDouble, Plane } from "lucide-react";
+import { BedDouble, Plane, TrainFront } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/field";
@@ -41,6 +41,7 @@ import {
   type CabinClass,
   type TripType,
 } from "@/lib/flight-links";
+import { RAIL_CLASSES, toTrainSearch, type RailClass } from "@/lib/train-links";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { optionForCode, type AirportResolution } from "@/lib/places/airports";
 import { useAirportData } from "@/lib/places/useAirportData";
@@ -55,18 +56,24 @@ import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
 import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
 import { useRangeLabel } from "./dateOptionLabel";
-import { accommodationCatalog, flightCatalog } from "./useProviderList";
+import {
+  accommodationCatalog,
+  flightCatalog,
+  trainCatalog,
+} from "./useProviderList";
 
 const MAX_CHILDREN = ACCOMMODATION_LIMITS.children.max;
 const KIND_STORAGE_KEY = "fzt-search-kind";
 
-export type SearchKind = "stays" | "flights";
+export type SearchKind = "stays" | "flights" | "trains";
+const SEARCH_KINDS: readonly SearchKind[] = ["stays", "flights", "trains"];
 
 /**
- * Everything both searches need. Destination, travellers and dates (from
+ * Everything the searches need. Destination, travellers and dates (from
  * the date options) are shared, so they carry over when switching tabs;
- * rooms and price are for stays, the rest for flights. Currency comes from
- * Settings.
+ * origin and trip type are shared by flights and trains. Rooms and price
+ * are for stays, codes, cabin and direct-only for flights, and class for
+ * trains. Currency comes from Settings.
  */
 export type TravelSearchValues = Omit<
   AccommodationSearchInput,
@@ -78,6 +85,7 @@ export type TravelSearchValues = Omit<
   tripType: TripType;
   cabin: CabinClass;
   directOnly: boolean;
+  railClass: RailClass;
 };
 
 const defaultValues: TravelSearchValues = {
@@ -93,6 +101,7 @@ const defaultValues: TravelSearchValues = {
   tripType: "return",
   cabin: "economy",
   directOnly: false,
+  railClass: "second",
 };
 
 /** Clamp a possibly-NaN child count into the renderable range. */
@@ -108,9 +117,9 @@ function useSearchKind() {
   const [kind, setKind] = useState<SearchKind>("stays");
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(KIND_STORAGE_KEY) === "flights") {
-        setKind("flights");
-      }
+      const stored = window.localStorage.getItem(KIND_STORAGE_KEY);
+      const known = SEARCH_KINDS.find((k) => k === stored);
+      if (known) setKind(known);
     } catch {
       // Storage unavailable: start on stays.
     }
@@ -127,8 +136,8 @@ function useSearchKind() {
 }
 
 /**
- * Stays and flights searches in one form, switched with tabs above it.
- * Details the two share move with the user between tabs; each tab opens
+ * Stays, flights and trains searches in one form, switched with tabs above
+ * it. Details they share move with the user between tabs; each tab opens
  * prefilled searches on its own providers.
  */
 export function TravelSearchForm({
@@ -160,6 +169,7 @@ export function TravelSearchForm({
 } = {}) {
   const t = useTranslations("search");
   const tf = useTranslations("search.flights");
+  const tt = useTranslations("search.trains");
   const locale = useLocale();
   const { defaultCurrency, homeAirport } = useSettings();
   const ta = useTranslations("search.flights.airport");
@@ -194,6 +204,7 @@ export function TravelSearchForm({
       tripType: z.enum(["return", "oneWay"]),
       cabin: z.enum(CABIN_CLASSES),
       directOnly: z.boolean(),
+      railClass: z.enum(RAIL_CLASSES),
     });
   }, [t, tf]);
 
@@ -363,7 +374,14 @@ export function TravelSearchForm({
     day: "numeric",
     month: "short",
   });
-  const flightOptionSearches = oneWay
+  /**
+   * One search per date option. Return trips use the stays' valid date
+   * ranges; one-way trips compare departure days only.
+   */
+  const tripOptionSearches = <S,>(
+    searchFor: (dates: { checkIn: string; checkOut: string }) => S,
+  ) =>
+    oneWay
     ? options
         .filter((option) => parseLocalDate(option.checkIn))
         .filter(
@@ -373,12 +391,23 @@ export function TravelSearchForm({
         .map((option) => ({
           id: option.id,
           label: dayLabel.format(parseLocalDate(option.checkIn)),
-          search: flightSearchFor(option),
+          search: searchFor(option),
         }))
     : stayOptionSearches.map(({ id, label, detail }) => {
         const option = validOptions.find((o) => o.id === id)!;
-        return { id, label, detail, search: flightSearchFor(option) };
+        return { id, label, detail, search: searchFor(option) };
       });
+  const flightOptionSearches = tripOptionSearches(flightSearchFor);
+
+  // Trains: the same dates as flights.
+  const trainSearchFor = (dates: { checkIn: string; checkOut: string }) =>
+    toTrainSearch({
+      ...values,
+      departDate: dates.checkIn,
+      returnDate: dates.checkOut,
+    });
+  const trainSearch = trainSearchFor(active);
+  const trainOptionSearches = tripOptionSearches(trainSearchFor);
 
   const formatPrice = (amount: number) =>
     new Intl.NumberFormat(locale, {
@@ -667,6 +696,10 @@ export function TravelSearchForm({
             <Plane aria-hidden />
             {t("tabs.flights")}
           </TabsTrigger>
+          <TabsTrigger value="trains" data-cy="search-kind-trains">
+            <TrainFront aria-hidden />
+            {t("tabs.trains")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="stays" className="flex flex-col gap-6">
@@ -894,6 +927,142 @@ export function TravelSearchForm({
               data-cy="flight-links-need-places"
             >
               {tf("needPlaces")}
+            </p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="trains" className="flex flex-col gap-6">
+          <form
+            noValidate
+            onSubmit={(e) => e.preventDefault()}
+            className="space-y-4"
+            data-cy="train-search-form"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="search-trip-type">{tt("tripType")}</Label>
+                <NativeSelect
+                  id="search-trip-type"
+                  className="w-full"
+                  data-cy="search-trip-type-select"
+                  {...register("tripType")}
+                >
+                  <NativeSelectOption value="return">
+                    {tt("return")}
+                  </NativeSelectOption>
+                  <NativeSelectOption value="oneWay">
+                    {tt("oneWay")}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="search-rail-class">{tt("railClass")}</Label>
+                <NativeSelect
+                  id="search-rail-class"
+                  className="w-full"
+                  data-cy="search-rail-class-select"
+                  {...register("railClass")}
+                >
+                  {RAIL_CLASSES.map((railClass) => (
+                    <NativeSelectOption key={railClass} value={railClass}>
+                      {tt(`classes.${railClass}`)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="search-origin">
+                {tt("origin")}
+                {requiredMark}
+              </Label>
+              {placeInput("origin")}
+              <FieldError data-cy="search-origin-error">
+                {errors.origin ? tt("errors.originRequired") : null}
+              </FieldError>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="search-destination">
+                {tt("destination")}
+                {requiredMark}
+              </Label>
+              {destinationInput}
+              {destinationError}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="search-dates">
+                {oneWay ? tt("departure") : tt("dates")}
+              </Label>
+              {oneWay ? (
+                <DatePicker
+                  id="search-dates"
+                  value={active.checkIn}
+                  min={today}
+                  onChange={(from) =>
+                    updateActive({
+                      from,
+                      // Keep the stay's check-out only while it still works.
+                      to: active.checkOut > from ? active.checkOut : "",
+                    })
+                  }
+                  placeholder={tt("departurePlaceholder")}
+                  data-cy="search-departure-input"
+                />
+              ) : (
+                <>
+                  <DateRangePicker
+                    id="search-dates"
+                    from={active.checkIn}
+                    to={active.checkOut}
+                    min={today}
+                    onChange={updateActive}
+                    placeholder={tt("datesPlaceholder")}
+                    invalid={!!activeError}
+                    wording="trip"
+                    data-cy="search-dates-input"
+                  />
+                  {datesError}
+                  <DateOptionChips />
+                </>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {numberField("adults", 1, 30)}
+              {numberField("children", 0, MAX_CHILDREN)}
+            </div>
+
+            {childAgeFields}
+
+            <p className="text-muted-foreground text-xs">
+              {tt("passengersNote")}
+            </p>
+          </form>
+
+          {hasPlaces ? (
+            <div className="space-y-2">
+              <ProviderLinks
+                catalog={trainCatalog}
+                search={trainSearch}
+                optionSearches={trainOptionSearches}
+                unavailableText={tt("needBothPlaces")}
+              />
+              <p
+                className="text-muted-foreground text-xs"
+                data-cy="train-providers-note"
+              >
+                {tt("providersNote")}
+              </p>
+            </div>
+          ) : (
+            <p
+              className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
+              data-cy="train-links-need-places"
+            >
+              {tt("needPlaces")}
             </p>
           )}
         </TabsContent>
