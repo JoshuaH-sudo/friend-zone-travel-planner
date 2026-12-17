@@ -65,6 +65,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import posthog from "posthog-js";
 import { shiftDateTimeByDays } from "./components/utils/tripDateUtils";
 import { BannerColorPicker } from "@/components/BannerColorPicker";
+import { paths } from "@/lib/paths";
 
 const TAB_IDS = ["overview", "research", "itinerary", "routes", "budget"] as const;
 type TabId = (typeof TAB_IDS)[number];
@@ -358,7 +359,7 @@ export default function TripPage() {
       >
         <div className="container py-8 sm:py-12">
           <Link
-            href="/"
+            href={paths.app}
             className="text-foreground/80 hover:text-primary-foreground mb-6 inline-flex items-center gap-1.5 text-sm"
           >
             <ArrowLeft className="h-4 w-4" /> {t("allTrips")}
@@ -595,7 +596,7 @@ export default function TripPage() {
                 });
                 await db.savedItems.find({ selector: { tripId } }).remove();
                 await trip.remove();
-                router.push("/");
+                router.push(paths.app);
               }}
             >
               {t("deleteTripConfirm")}

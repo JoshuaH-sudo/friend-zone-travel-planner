@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HeroBackdrop } from "@/components/brand/Corgi";
 import { publicPageMetadata } from "@/components/legal/pageMetadata";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
+import { paths } from "@/lib/paths";
 
 export function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata("contact");
@@ -123,7 +124,7 @@ export default async function ContactPage() {
           emailLabel={t("emailLabel")}
         >
           <p>{t("privacy.body")}</p>
-          <Link href="/privacy" className={inlineLink}>
+          <Link href={paths.privacy} className={inlineLink}>
             {t("privacy.policyLink")}
           </Link>
         </ContactCard>
@@ -133,7 +134,7 @@ export default async function ContactPage() {
         <p className="text-muted-foreground" data-cy="contact-faq">
           {t.rich("faq", {
             link: (chunks: ReactNode) => (
-              <Link href="/support" className={inlineLink}>
+              <Link href={paths.support} className={inlineLink}>
                 {chunks}
               </Link>
             ),

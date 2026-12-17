@@ -1183,5 +1183,141 @@
       "policyLink": "Datenschutzerklärung lesen"
     },
     "faq": "Suchst du eine schnelle Antwort? <link>Hilfe und FAQ lesen</link>."
+  },
+  "marketing": {
+    "metaTitle": "Corgi Trip: Reisen mit Freunden planen, kostenlos und privat",
+    "metaDescription": "Links speichern, Orte nebeneinander vergleichen und den Favoriten zur Reise machen. Kostenlos, ohne Konto, und deine Daten bleiben auf deinem Gerät.",
+    "skip": "Zum Inhalt springen",
+    "nav": {
+      "label": "Marketing",
+      "features": "Funktionen",
+      "how": "So funktioniert's",
+      "faq": "FAQ",
+      "open": "App öffnen",
+      "menu": "Menü"
+    },
+    "hero": {
+      "eyebrow": "Reiseplanung mit Freunden, ohne Chaos",
+      "title": "Alle Reiseideen an einem Ort. Jede Entscheidung ein bisschen leichter.",
+      "lead": "Corgi Trip sammelt die Links, die deine Gruppe ständig teilt, stellt Orte nebeneinander und macht den Favoriten zur Reise mit Reiseplan und Budget.",
+      "cta": "Jetzt kostenlos planen",
+      "secondary": "So funktioniert's",
+      "note": "Keine Anmeldung. Läuft im Browser.",
+      "art": "Ein Corgi sitzt neben einem gepackten Koffer"
+    },
+    "promises": {
+      "label": "Unsere Versprechen",
+      "free": {
+        "title": "Kostenlos",
+        "body": "Alle Funktionen, kein Probeabo, keine Karte."
+      },
+      "account": {
+        "title": "Kein Konto",
+        "body": "App öffnen und loslegen. Keine Anmeldung."
+      },
+      "private": {
+        "title": "Bleibt auf deinem Gerät",
+        "body": "Deine Reisen liegen in deinem Browser, nicht auf unseren Servern."
+      }
+    },
+    "features": {
+      "eyebrow": "Funktionen",
+      "title": "Alles zwischen „Wohin?“ und „Wir fahren!“",
+      "lead": "Recherchieren, vergleichen, entscheiden und planen, ohne zig Tabs und einen Gruppenchat voller Links.",
+      "items": {
+        "boards": {
+          "title": "Boards für offene Fragen",
+          "body": "„Wohin im Mai?“ bekommt ein eigenes Board. Füge Orte hinzu und speichere Optionen dazu."
+        },
+        "compare": {
+          "title": "Orte nebeneinander vergleichen",
+          "body": "Flüge, Unterkünfte und eine Schätzung pro Person für jeden Ort, das Günstigste markiert."
+        },
+        "inbox": {
+          "title": "Ein Eingang für schnelles Speichern",
+          "body": "Füge jetzt einen Link oder eine Notiz ein und sortiere sie später."
+        },
+        "search": {
+          "title": "Flüge und Unterkünfte suchen",
+          "body": "Daten einmal eingeben und direkt zu vorausgefüllten Suchen der großen Buchungsseiten springen."
+        },
+        "plan": {
+          "title": "Aus einem Board wird eine Reise",
+          "body": "Ein Klick erstellt eine Reise mit Stationen, Reiseplan, Budget und Karte."
+        },
+        "share": {
+          "title": "Mit Freunden teilen",
+          "body": "Schicke ein Board oder eine Reise als Link. Öffnen geht ohne Konto."
+        }
+      }
+    },
+    "how": {
+      "eyebrow": "So funktioniert's",
+      "title": "In drei Schritten von der Idee zum Reiseplan",
+      "steps": {
+        "save": {
+          "title": "Speichern",
+          "body": "Füge Links zu Flügen, Unterkünften, Restaurants und Aktivitäten ein. Corgi Trip erkennt Art, Preis und Ort."
+        },
+        "compare": {
+          "title": "Vergleichen",
+          "body": "Stelle Orte in Spalten oder einer Tabelle gegenüber und sieh, welcher zu Daten und Budget passt."
+        },
+        "go": {
+          "title": "Losfahren",
+          "body": "Plane den Favoriten als Reise, behalte die Buchungen beisammen und teile sie mit der Gruppe."
+        }
+      }
+    },
+    "preview": {
+      "eyebrow": "Ein Blick hinein",
+      "title": "Dein Board auf einen Blick",
+      "lead": "Jeder Ort bekommt eine Spalte mit seinen Optionen und einer laufenden Schätzung, so fällt die Entscheidung leicht.",
+      "board": "Wohin im Mai?",
+      "meta": "4 Reisende · 4 Nächte",
+      "leading": "Favorit",
+      "cheapest": "Am günstigsten",
+      "perPerson": "{amount} pro Person",
+      "flight": "Flug",
+      "stay": "Unterkunft",
+      "activity": "Aktivität",
+      "caption": "Illustration der Board-Ansicht. Preise sind Beispiele."
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Fragen und Antworten",
+      "items": {
+        "free": {
+          "q": "Ist Corgi Trip wirklich kostenlos?",
+          "a": "Ja. Alle Funktionen sind kostenlos, ohne Probeabo und ohne Karte."
+        },
+        "account": {
+          "q": "Brauche ich ein Konto?",
+          "a": "Nein. Öffne die App und speichere los. Es gibt nichts, wofür du dich anmelden musst."
+        },
+        "data": {
+          "q": "Wo werden meine Daten gespeichert?",
+          "a": "In deinem Browser auf deinem Gerät. Sie werden nicht an unsere Server gesendet. In den Einstellungen kannst du jederzeit ein Backup exportieren."
+        },
+        "share": {
+          "q": "Wie plane ich mit Freunden?",
+          "a": "Teile ein Board oder eine Reise als Link. Deine Freunde öffnen ihn und bekommen eine eigene Kopie zum Durchsehen und Ergänzen."
+        },
+        "book": {
+          "q": "Kann ich über Corgi Trip buchen?",
+          "a": "Corgi Trip verlinkt dich mit ausgefüllten Daten zu Buchungsseiten. Du buchst dort und markierst die Option dann in deiner Reise als gebucht."
+        },
+        "devices": {
+          "q": "Funktioniert es auf dem Handy?",
+          "a": "Ja. Corgi Trip läuft in jedem modernen Browser auf Handy, Tablet und Computer."
+        }
+      }
+    },
+    "final": {
+      "title": "Bereit, wenn dein Corgi es ist.",
+      "lead": "Starte dein erstes Board in Sekunden. Kein Konto, keine Karte, nur eine gute Reise vor dir.",
+      "cta": "Jetzt planen",
+      "art": "Ein Corgi winkt zur Begrüßung"
+    }
   }
 }

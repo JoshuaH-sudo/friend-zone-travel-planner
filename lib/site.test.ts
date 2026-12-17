@@ -9,8 +9,11 @@ import {
 } from "./site";
 
 const appDir = join(import.meta.dir, "..", "app");
+/** App pages live in `app/app/…`; public pages in the `(marketing)` group. */
 const pageExists = (href: string) =>
-  existsSync(join(appDir, href === "/" ? "" : href, "page.tsx"));
+  [appDir, join(appDir, "(marketing)")].some((dir) =>
+    existsSync(join(dir, href, "page.tsx")),
+  );
 
 describe("footerColumns", () => {
   const links = footerColumns.flatMap((column) => column.links);

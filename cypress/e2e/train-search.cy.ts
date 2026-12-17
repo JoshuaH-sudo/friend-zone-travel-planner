@@ -39,7 +39,7 @@ describe("Train search", () => {
     // Mobile renders native date inputs, which Cypress can type into.
     if (size === "mobile") cy.viewport(375, 900);
     else cy.viewport(1280, 900);
-    cy.visit("/research", {
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },

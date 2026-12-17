@@ -58,7 +58,7 @@ describe("Trip research", () => {
     });
     // Mobile renders native currency inputs Cypress can choose from.
     cy.viewport(390, 900);
-    cy.visit("/trips", {
+    cy.visit("/app/trips", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -67,7 +67,7 @@ describe("Trip research", () => {
     cy.get("[data-cy=trip-name-input]").clear().type("Lisbon in May");
     cy.get("[data-cy=first-stop-input]").clear().type(firstStop);
     cy.get("[data-cy=create-trip-submit]").click();
-    cy.url().should("include", "/trip/");
+    cy.url().should("include", "/app/trip/");
     cy.get("[data-cy=research-tab-trigger]").click();
     cy.get("[data-cy=research-tab]").should("be.visible");
   };
@@ -486,7 +486,7 @@ describe("Trip research", () => {
       cy.location("pathname").then((path) => {
         tripPath = path;
       });
-      cy.visit("/settings", {
+      cy.visit("/app/settings", {
         onBeforeLoad(win) {
           cy.stub(win.URL, "createObjectURL").callsFake((blob: Blob) => {
             void blob.text().then((text) => (exported = text));
@@ -545,7 +545,7 @@ describe("Trip research", () => {
             ],
           },
         };
-        cy.visit("/settings");
+        cy.visit("/app/settings");
         cy.get("input[type=file]").selectFile(
           {
             contents: Cypress.Buffer.from(JSON.stringify(file)),
@@ -555,7 +555,7 @@ describe("Trip research", () => {
         );
       });
       cy.contains("imported", { matchCase: false, timeout: 20000 }).should("be.visible");
-      cy.visit("/trips");
+      cy.visit("/app/trips");
       cy.get("[data-cy=trip-card]").should("have.length", 2);
     });
 
@@ -581,7 +581,7 @@ describe("Trip research", () => {
 
       cy.then(() => cy.visit(new URL(link).pathname + new URL(link).search));
       cy.contains("button", /^Import$/).click();
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.get("[data-cy=research-tab-trigger]").click();
       cy.get("[data-cy=saved-item]").should("have.length", 2);
       // The booking came along too, so the item still points at it.
@@ -602,7 +602,7 @@ describe("Trip research", () => {
       };
       cy.visit(`/?import=${compressToEncodedURIComponent(JSON.stringify(old))}`);
       cy.contains("button", /^Import$/).click();
-      cy.url().should("include", "/trip/");
+      cy.url().should("include", "/app/trip/");
       cy.contains("Old Trip").should("be.visible");
       cy.get("[data-cy=research-tab-trigger]").click();
       cy.get("[data-cy=research-empty]").should("be.visible");

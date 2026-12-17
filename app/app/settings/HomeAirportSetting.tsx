@@ -10,7 +10,7 @@ import {
   AirportCodeCombobox,
   optionCity,
   useAirportLabel,
-} from "@/app/research/components/AirportCodeCombobox";
+} from "@/app/app/research/components/AirportCodeCombobox";
 
 /** The Settings row that picks the airport flight searches start from. */
 export function HomeAirportSetting() {

@@ -12,7 +12,7 @@ describe("Place autocomplete", () => {
     cy.intercept("GET", "https://api.frankfurter.dev/**", {
       body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
     });
-    cy.visit("/research", {
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
         if (recent) {
@@ -123,7 +123,7 @@ describe("Place autocomplete", () => {
   });
 
   it("puts a board's places first without repeating them as cities", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard({ name: "Spring", places: ["Lisbon", "Porto"], leading: "Porto" });
     cy.location("pathname").then((path) => visit(path));
     destination().clear().type("Lis");
@@ -135,7 +135,7 @@ describe("Place autocomplete", () => {
   });
 
   it("credits the data sources on the support page", () => {
-    cy.visit("/support");
+    cy.visit("/app/support");
     cy.get("[data-cy=support-data-sources]").within(() => {
       cy.contains("a", "GeoNames").should("have.attr", "href", "https://www.geonames.org/");
       cy.contains("a", "CC BY 4.0").should("have.attr", "href", "https://creativecommons.org/licenses/by/4.0/");

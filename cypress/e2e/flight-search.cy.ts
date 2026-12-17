@@ -39,7 +39,7 @@ describe("Flight search", () => {
     });
     // Mobile renders native date inputs, which Cypress can type into.
     cy.viewport(375, 900);
-    cy.visit("/research", {
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -279,7 +279,7 @@ describe("Flight search", () => {
 
   it("starts from the home airport set in Settings", () => {
     visitSearch();
-    cy.visit("/settings");
+    cy.visit("/app/settings");
     cy.get("[data-cy=home-airport-input]").type("gatwick");
     cy.get("[data-cy=home-airport-input-options]")
       .find("[data-cy=airport-option][data-code=LGW]")
@@ -289,7 +289,7 @@ describe("Flight search", () => {
       "London Gatwick (LGW)",
     );
 
-    cy.visit("/research");
+    cy.visit("/app/research");
     cy.get("[data-cy=search-kind-flights]").click();
     cy.get("[data-cy=search-origin-input]").should("have.value", "London");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "LGW");
@@ -302,7 +302,7 @@ describe("Flight search", () => {
     cy.get("[data-cy=search-origin-input]").clear().type("Berlin{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
 
-    cy.visit("/settings");
+    cy.visit("/app/settings");
     cy.get("[data-cy=home-airport-clear]").click();
     cy.get("[data-cy=home-airport-current]").should("not.exist");
   });

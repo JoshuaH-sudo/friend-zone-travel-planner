@@ -30,7 +30,7 @@ const savedStays = JSON.stringify([
 
 describe("Research in a board", () => {
   const seed = () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard({
       name: "Where to in March?",
       places: ["Lisbon", "Porto"],
@@ -322,8 +322,8 @@ describe("Research in a board", () => {
 
 describe("New board from /research", () => {
   const visitSearch = () => {
-    freshApp("/");
-    cy.visit("/research", {
+    freshApp("/app");
+    cy.visit("/app/research", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
         win.localStorage.setItem("fzt-search-dates", datesState);
@@ -353,7 +353,7 @@ describe("New board from /research", () => {
       cy.contains("Add my 2 saved stays");
       cy.get("[data-cy=board-form-save]").click();
     });
-    cy.location("pathname").should("match", /^\/board\//);
+    cy.location("pathname").should("match", /^\/app\/board\//);
     cy.get("[data-cy=board-title]").should("have.text", "Lisbon");
     cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
     showColumns();

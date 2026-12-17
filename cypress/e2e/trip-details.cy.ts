@@ -9,7 +9,7 @@ describe("Trip details page", () => {
       body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
     }).as("exchangeRates");
 
-    cy.visit("/trips", {
+    cy.visit("/app/trips", {
       onBeforeLoad(win) {
         win.localStorage.setItem("fzt-tutorial-seen", "true");
       },
@@ -22,7 +22,7 @@ describe("Trip details page", () => {
     cy.get("[data-cy=first-stop-input]").clear().type(firstStop);
     cy.get("[data-cy=create-trip-submit]").click();
 
-    cy.url().should("include", "/trip/");
+    cy.url().should("include", "/app/trip/");
     cy.contains(tripName).should("be.visible");
     cy.get("[data-cy=stop-name]").should("contain.text", firstStop);
   };

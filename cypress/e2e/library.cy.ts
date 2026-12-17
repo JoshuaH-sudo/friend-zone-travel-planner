@@ -15,17 +15,17 @@ const tile = (text: string) => cy.contains("[data-cy=item-tile]", text);
 
 describe("Library", () => {
   it("first visit → save box and an invitation to create a first board", () => {
-    freshApp("/");
+    freshApp("/app");
     cy.get("[data-cy=library-save]").should("be.visible");
     cy.get("[data-cy=library-empty]").should("be.visible");
     cy.get("[data-cy=library-first-board]").click();
     cy.get("[data-cy=board-form]").should("not.exist");
-    cy.location("pathname").should("match", /^\/board\//);
+    cy.location("pathname").should("match", /^\/app\/board\//);
     cy.get("[data-cy=board-title]").should("have.text", "Untitled board");
   });
 
   it("pastes a link without choosing a board → saved to the Inbox", () => {
-    freshApp("/");
+    freshApp("/app");
     cy.get("[data-cy=library-save-board]").should("have.value", "");
     cy.get("[data-cy=library-save-input]").trigger("paste", {
       clipboardData: { getData: () => "Look: https://www.airbnb.com/rooms/123" },
@@ -39,7 +39,7 @@ describe("Library", () => {
   });
 
   it("saves to a board → put in the place its link names", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(mayBoard);
     cy.get("[data-cy=nav-library]").click();
     cy.get("[data-cy=library-save-board]").select("Where to in May?");
@@ -51,7 +51,7 @@ describe("Library", () => {
   });
 
   it("saves a link naming two places → no place", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(mayBoard);
     cy.get("[data-cy=nav-library]").click();
     cy.get("[data-cy=library-save-board]").select("Where to in May?");
@@ -62,7 +62,7 @@ describe("Library", () => {
   });
 
   it("shows board cards and filters Recently saved by kind", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard({
       ...mayBoard,
       travellers: 4,
@@ -87,19 +87,19 @@ describe("Library", () => {
   });
 
   it("opens the Library at / → Trips in the navigation opens the trips list", () => {
-    freshApp("/");
+    freshApp("/app");
     cy.get("[data-cy=library]").should("exist");
     cy.get("[data-cy=nav-trips]").click();
-    cy.location("pathname").should("eq", "/trips");
+    cy.location("pathname").should("eq", "/app/trips");
     cy.get("[data-cy=plan-trip-button]").should("be.visible");
   });
 });
 
 describe("Inbox", () => {
   it("sorts an item with seville in its URL → lands in the Seville column", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(mayBoard);
-    visit("/inbox");
+    visit("/app/inbox");
     cy.get("[data-cy=inbox-empty]").should("be.visible");
     save("https://example.com/guides/seville-day-trips");
     cy.get("[data-cy=inbox-item]").should("have.length", 1);
@@ -112,32 +112,32 @@ describe("Inbox", () => {
 
 describe("Navigation", () => {
   it("lists Library, Inbox with its count, Trips, Research, boards and Settings on wide screens", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(mayBoard);
-    visit("/");
+    visit("/app");
     save("A thought");
     cy.get("[data-cy=sidebar]").within(() => {
       cy.get("[data-cy=nav-library]").should("have.attr", "aria-current", "page");
       cy.get("[data-cy=nav-inbox-count]").should("have.text", "1");
-      cy.get("[data-cy=nav-trips]").should("have.attr", "href", "/trips");
-      cy.get("[data-cy=nav-research-link]").should("have.attr", "href", "/research");
-      cy.get("[data-cy=nav-settings]").should("have.attr", "href", "/settings");
+      cy.get("[data-cy=nav-trips]").should("have.attr", "href", "/app/trips");
+      cy.get("[data-cy=nav-research-link]").should("have.attr", "href", "/app/research");
+      cy.get("[data-cy=nav-settings]").should("have.attr", "href", "/app/settings");
       cy.contains("[data-cy=nav-board]", "Where to in May?").click();
     });
-    cy.location("pathname").should("match", /^\/board\//);
+    cy.location("pathname").should("match", /^\/app\/board\//);
     cy.get("[data-cy=bottom-nav]").should("not.exist");
   });
 
   it("shows a bottom bar with Boards, Inbox, Research and Trips on phones", () => {
-    freshApp("/", 390);
+    freshApp("/app", 390);
     save("A thought");
     cy.get("[data-cy=sidebar]").should("not.exist");
     cy.get("[data-cy=bottom-nav] a").should("have.length", 4);
     cy.get("[data-cy=bottom-nav] [data-cy=nav-inbox-count]").should("have.text", "1");
     cy.get("[data-cy=bottom-nav] [data-cy=nav-inbox]").click();
-    cy.location("pathname").should("eq", "/inbox");
+    cy.location("pathname").should("eq", "/app/inbox");
     cy.get("[data-cy=bottom-nav] [data-cy=nav-trips]").click();
-    cy.location("pathname").should("eq", "/trips");
+    cy.location("pathname").should("eq", "/app/trips");
     cy.get("[data-cy=bottom-nav] [data-cy=nav-library]").click();
     cy.get("[data-cy=library]").should("exist");
     cy.document().should((doc) => {

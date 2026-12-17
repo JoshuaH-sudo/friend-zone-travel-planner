@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
-import { DatabaseProvider } from "@/lib/DatabaseProvider";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SettingsProvider } from "@/lib/SettingsProvider";
-import { AppLayout } from "@/components/layout/AppLayout";
-import { ImportListener } from "@/components/ImportListener";
 import { NativeThemeSync } from "@/components/NativeThemeSync";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -90,12 +86,7 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <NativeThemeSync />
-            <DatabaseProvider>
-              <SettingsProvider>
-                <ImportListener />
-                <AppLayout>{children}</AppLayout>
-              </SettingsProvider>
-            </DatabaseProvider>
+            {children}
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

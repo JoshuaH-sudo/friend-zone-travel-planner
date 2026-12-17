@@ -10,7 +10,7 @@ describe("Site footer", () => {
     { name: "phone", width: 390 },
   ].forEach(({ name, width }) => {
     it(`shows the brand, the link columns and the copyright on a ${name}`, () => {
-      freshApp("/trips", width);
+      freshApp("/app/trips", width);
       footer().scrollIntoView().should("be.visible");
       footer().within(() => {
         cy.get("[data-cy=footer-brand]").should(
@@ -38,7 +38,7 @@ describe("Site footer", () => {
   });
 
   it("is not covered by the bottom navigation on a phone", () => {
-    freshApp("/trips", 390);
+    freshApp("/app/trips", 390);
     cy.scrollTo("bottom");
     // The legal links are the last row of the footer.
     cy.get("[data-cy=footer-bottom-legal]").then(($legal) => {
@@ -54,10 +54,10 @@ describe("Site footer", () => {
     { cy: "footer-link-terms", path: "/terms", heading: "Terms of service" },
     { cy: "footer-link-privacy", path: "/privacy", heading: "Privacy policy" },
     { cy: "footer-link-contact", path: "/contact", heading: "Get in touch" },
-    { cy: "footer-link-help", path: "/support", heading: "Corgi Trip Support" },
+    { cy: "footer-link-help", path: "/app/support", heading: "Corgi Trip Support" },
   ].forEach(({ cy: hook, path, heading }) => {
     it(`opens ${path} from the footer`, () => {
-      freshApp("/trips");
+      freshApp("/app/trips");
       footer().find(`[data-cy=${hook}]`).scrollIntoView().click();
       cy.location("pathname").should("eq", path);
       cy.get("h1").should("contain.text", heading);
@@ -101,6 +101,6 @@ describe("Contact page", () => {
     cy.get("[data-cy=contact-privacy-email]")
       .should("have.attr", "href")
       .and("contain", "subject=Privacy%20request");
-    cy.get("[data-cy=contact-faq] a").should("have.attr", "href", "/support");
+    cy.get("[data-cy=contact-faq] a").should("have.attr", "href", "/app/support");
   });
 });
