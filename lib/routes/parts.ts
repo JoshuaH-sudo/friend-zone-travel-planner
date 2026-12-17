@@ -64,15 +64,23 @@ function isNode(node: RouteNode, name?: string, code?: string): boolean {
   );
 }
 
-/** The node a journey end is, by name first and then by code. */
+/**
+ * The node a journey end is, by name first and then by code. A place is
+ * preferred to the start, so a board that starts from one of its own places
+ * files journeys under the place, where its stays are.
+ */
 export function nodeOf(
   nodes: RouteNode[],
   name?: string,
   code?: string,
 ): RouteNode | undefined {
+  const ordered = [
+    ...nodes.filter((node) => node.id !== START_NODE_ID),
+    ...nodes.filter((node) => node.id === START_NODE_ID),
+  ];
   return (
-    nodes.find((node) => isNode(node, name, undefined)) ??
-    nodes.find((node) => isNode(node, undefined, code))
+    ordered.find((node) => isNode(node, name, undefined)) ??
+    ordered.find((node) => isNode(node, undefined, code))
   );
 }
 

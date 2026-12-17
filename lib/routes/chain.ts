@@ -104,9 +104,13 @@ function canAppend(
   const outbound = ctx.outboundOf.get(next.key);
   if (outbound && !keys.has(outbound)) return false;
 
-  // Once a return flight's outbound leg is taken, the journey out of the
-  // return's departure place must be that return leg.
-  if (next.type === "journey") {
+  // Once a return flight's outbound leg is taken, the way out of the
+  // return's departure place must be that return leg: no other journey,
+  // and no jump to a stay elsewhere.
+  const here = endNodeOf(last);
+  const leaves =
+    next.type === "journey" ? next.from : next.at !== here ? here : undefined;
+  if (leaves !== undefined) {
     for (const part of chain) {
       if (
         part.type === "journey" &&
@@ -115,7 +119,7 @@ function canAppend(
         !keys.has(part.returnKey)
       ) {
         const back = ctx.returnLeg(part.returnKey);
-        if (back && back.from === next.from) return false;
+        if (back && back.from === leaves) return false;
       }
     }
   }

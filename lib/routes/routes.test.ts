@@ -169,6 +169,29 @@ describe("derivedRoutes", () => {
     expect(routes[0].nodes).toEqual(["start", "lis", "opo", "start"]);
   });
 
+  test("does not leave a return flight's departure place another way", () => {
+    const { routes } = derivedRoutes(
+      [
+        flight("rt", "Berlin", "Lisbon", "2027-05-01", { from: "Porto", to: "Berlin", depart: "2027-05-07" }),
+        stay("s1", "lis", "2027-05-01", "2027-05-04"),
+        stay("s2", "opo", "2027-05-04", "2027-05-07"),
+        stay("s3", "sev", "2027-05-07", "2027-05-09"),
+      ],
+      boardNodes([...places, { id: "sev", name: "Seville" }], { name: "Berlin" }),
+      { toDefault: identity },
+    );
+    const withOutbound = routes.filter((r) => r.steps[0].id === "rt");
+    expect(withOutbound.map((r) => r.steps.map((s) => s.id).join(","))).toEqual([
+      "rt,s1,s2,rt",
+    ]);
+  });
+
+  test("files journeys under a place that has the start's name", () => {
+    const home = boardNodes(places, { name: "Lisbon" });
+    const { parts } = partsOf([flight("f", "Porto", "Lisbon", "2027-05-04")], home);
+    expect(parts[0].type === "journey" && parts[0].to).toBe("lis");
+  });
+
   test("a return leg is never used without its outbound leg", () => {
     const { parts } = partsOf(
       [flight("rt", "Berlin", "Lisbon", "2027-05-01", { from: "Porto", to: "Berlin", depart: "2027-05-07" })],
