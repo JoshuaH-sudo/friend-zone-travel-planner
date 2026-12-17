@@ -1,5 +1,17 @@
 import { compressToEncodedURIComponent } from "lz-string";
 
+/**
+ * Visit the marketing page and wait for React to take over. Under Cypress the
+ * first render is replaced after a hydration mismatch (see support/e2e.ts),
+ * so clicks before that can land on nodes that are about to go away. Next
+ * mounts `next-route-announcer` once the client tree has committed.
+ */
+const visitHome = (width = 1280) => {
+  cy.viewport(width, 900);
+  cy.visit("/");
+  cy.get("next-route-announcer").should("exist");
+};
+
 /** The marketing page at / and the app's move to /app. */
 describe("Marketing home page", () => {
   beforeEach(() => {
@@ -7,7 +19,7 @@ describe("Marketing home page", () => {
   });
 
   it("shows every section without the app shell", () => {
-    cy.visit("/");
+    visitHome();
     cy.get("h1").should("contain", "Every travel idea");
     [
       "marketing-hero",
@@ -24,34 +36,33 @@ describe("Marketing home page", () => {
   });
 
   it("opens the app from the hero call to action", () => {
-    cy.visit("/");
+    visitHome();
     cy.get("[data-cy=cta-hero]").should("have.attr", "href", "/app").click();
     cy.location("pathname").should("eq", "/app");
     cy.get("[data-cy=nav-inbox]").should("exist");
   });
 
   it("opens the app from the closing call to action", () => {
-    cy.visit("/");
+    visitHome();
     cy.get("[data-cy=cta-final]").scrollIntoView().click();
     cy.location("pathname").should("eq", "/app");
   });
 
   it("opens the app from the top bar", () => {
-    cy.visit("/");
+    visitHome();
     cy.get("[data-cy=cta-header]").click();
     cy.location("pathname").should("eq", "/app");
   });
 
   it("opens FAQ answers", () => {
-    cy.visit("/");
+    visitHome();
     cy.get("[data-cy=faq-account] summary").click();
     cy.get("[data-cy=faq-account]").should("have.attr", "open");
     cy.get("[data-cy=faq-account]").contains("Open the app").should("be.visible");
   });
 
   it("does not scroll sideways on a phone", () => {
-    cy.viewport(390, 844);
-    cy.visit("/");
+    visitHome(390);
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth).to.be.at.most(390);
     });

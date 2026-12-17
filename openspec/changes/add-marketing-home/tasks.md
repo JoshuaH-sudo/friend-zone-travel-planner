@@ -25,9 +25,9 @@ Checks: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:unit`
 
 ## 4. Tests
 
-- [ ] 4.1 Update every Cypress spec and `cypress/support/*` to `/app` paths.
-- [ ] 4.2 Add `cypress/e2e/marketing.cy.ts` (sections, both CTAs, redirects, old share link, no horizontal scroll at 390px).
+- [x] 4.1 Update every Cypress spec and `cypress/support/*` to `/app` paths.
+- [x] 4.2 Add `cypress/e2e/marketing.cy.ts` (sections, both CTAs, redirects, old share link, no horizontal scroll at 390px).
 
 ## 5. Integration
 
-- [ ] 5.1 Run typecheck, lint, build, unit tests and Cypress; fix failures.
+- [x] 5.1 Run typecheck, lint, build, unit tests and Cypress; fix failures.
