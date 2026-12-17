@@ -22,6 +22,11 @@ describe("samePlace", () => {
     expect(samePlace("", "Tokyo")).toBe(false);
   });
 
+  test("ignores an airport code in brackets", () => {
+    expect(samePlace("Lisbon", "Lisbon (LIS)")).toBe(true);
+    expect(samePlace("Lisbon (LIS)", "Lisbon, Portugal")).toBe(true);
+  });
+
   test("finds the board place", () => {
     expect(boardPlaceNamed(places, "Tokyo, Japan")?.id).toBe("tyo");
     expect(boardPlaceNamed(places, " ")).toBeUndefined();
@@ -54,6 +59,42 @@ describe("placeIdsOf", () => {
         places,
       ),
     ).toEqual(["tyo"]);
+  });
+
+  test("a flight whose place was chosen by hand is only under it", () => {
+    const flight = { outbound: { fromPlace: "Berlin", toPlace: "Tokyo" } };
+    expect(
+      placeIdsOf(
+        { kind: "flight", placeId: "lis", placePinned: true, flight },
+        places,
+      ),
+    ).toEqual(["lis"]);
+    expect(
+      placeIdsOf({ kind: "flight", placePinned: true, flight }, places),
+    ).toEqual([]);
+    expect(
+      totalsPlaceIdOf(
+        { kind: "flight", placeId: "lis", placePinned: true, flight },
+        places,
+      ),
+    ).toBe("lis");
+  });
+
+  test("an end matches a place by its saved airport code", () => {
+    const coded = [
+      { id: "ber", name: "Berlin BER", airportCode: "BER" },
+      ...places.slice(1),
+    ];
+    const flight = {
+      outbound: { fromPlace: "Berlin", from: "BER", toPlace: "Lisbon (LIS)" },
+    };
+    expect(placeIdsOf({ kind: "flight", flight }, coded)).toEqual([
+      "ber",
+      "lis",
+    ]);
+    expect(
+      flightPlaceId({ outbound: { toPlace: "Somewhere", to: "BER" } }, coded),
+    ).toBe("ber");
   });
 
   test("other items are only under their own place", () => {

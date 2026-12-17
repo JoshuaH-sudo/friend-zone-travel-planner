@@ -81,6 +81,7 @@ describe("worked examples (design §4)", () => {
 
 describe("codes typed as the place", () => {
   test("airport code", () => {
+    expect(pickOf("LIS")).toBe("LIS");
     expect(pickOf("lis")).toBe("LIS");
     expect(pickOf("Lisbon (LIS)")).toBe("LIS");
   });

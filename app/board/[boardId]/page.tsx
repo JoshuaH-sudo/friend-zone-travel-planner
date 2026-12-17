@@ -193,8 +193,9 @@ export default function BoardPage() {
     posthog.capture("saved_item_added", { board: true, kind: item.kind });
   };
 
+  // A place chosen by hand is the only one a flight is filed under.
   const moveItem = (item: SavedItemDocument, placeId: string | undefined) =>
-    patchSavedItem(db, item.id, { placeId });
+    patchSavedItem(db, item.id, { placeId, placePinned: true });
 
   const placeActions = (index: number): PlaceActions => {
     const place = places[index];
@@ -235,7 +236,7 @@ export default function BoardPage() {
     },
     moveTo: async (nextBoardId, placeId) => {
       if (nextBoardId === board.id) {
-        await patchSavedItem(db, selected.id, { placeId });
+        await patchSavedItem(db, selected.id, { placeId, placePinned: true });
         return;
       }
       await moveItemToBoard(

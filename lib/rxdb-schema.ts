@@ -119,6 +119,11 @@ export type SavedItemDocument = {
   boardId?: string;
   /** A place on the item's board; none means "No place". */
   placeId?: string;
+  /**
+   * The place was chosen by hand, so a flight is filed only under it, not
+   * also under the places it flies from and to.
+   */
+  placePinned?: boolean;
   kind: SavedItemKind;
   /** Notes are stored as "idea"; the UI hides their status. */
   status: SavedItemStatus;
@@ -513,7 +518,7 @@ const flightLegSchema = {
 } as const;
 
 export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
-  version: 1,
+  version: 2,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -521,6 +526,7 @@ export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
     tripId: { type: "string", maxLength: 100, ref: "trips" },
     boardId: { type: "string", maxLength: 100, ref: "boards" },
     placeId: { type: "string", maxLength: 100 },
+    placePinned: { type: "boolean" },
     kind: { type: "string", enum: [...SAVED_ITEM_KINDS] },
     status: { type: "string", enum: [...SAVED_ITEM_STATUSES] },
     url: { type: "string", maxLength: 2000 },

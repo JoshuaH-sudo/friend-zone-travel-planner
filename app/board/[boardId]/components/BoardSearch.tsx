@@ -30,7 +30,11 @@ import {
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
 import { flightDates, flightFromSearch } from "@/lib/saved-items/flight";
-import { flightPlaceId, placeIdsOf } from "@/lib/saved-items/place";
+import {
+  boardPlaceNamed,
+  flightPlaceId,
+  placeIdsOf,
+} from "@/lib/saved-items/place";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
@@ -154,9 +158,13 @@ function useBoardStays(
       // Blank fields are removed, not saved as "" (a blank name hid the link).
       const details = cleanStayDetails(edited);
       // A flight keeps its times in its dates, and belongs to the board
-      // place it goes to once it goes to one.
+      // place it goes to once it goes to one, unless its place was chosen
+      // by hand.
       const times = flightDates(details.flight);
-      const to = flightPlaceId(details.flight, board.places);
+      const current = items.find((item) => item.id === id);
+      const to = current?.placePinned
+        ? undefined
+        : flightPlaceId(details.flight, board.places);
       void patchSavedItem(db, id, {
         name: details.name,
         price: details.price,
@@ -178,12 +186,9 @@ function useBoardStays(
   };
 }
 
-/** The board place named `name`, ignoring case and spaces around it. */
+/** The board place `name` is: "Tokyo, Japan" is "Tokyo" (`samePlace`). */
 function placeNamed(board: BoardDocument, name: string) {
-  const wanted = name.trim().toLowerCase();
-  return wanted
-    ? board.places.find((p) => p.name.trim().toLowerCase() === wanted)
-    : undefined;
+  return boardPlaceNamed(board.places, name);
 }
 
 /**

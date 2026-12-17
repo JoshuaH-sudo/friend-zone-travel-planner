@@ -52,14 +52,33 @@ export function placeOf(
   return matches.length === 1 ? matches[0].id : undefined;
 }
 
+/** "Lisbon (LIS), Portugal" -> "Lisbon": no ", Country", no "(CODE)". */
+function bareName(text: string): string {
+  return text.split(",")[0].replace(/\([A-Za-z]{3}\)\s*$/, "");
+}
+
 /**
  * Whether a board place and a place typed or picked elsewhere are the same:
- * "Tokyo" is "tokyo" and "Tokyo, Japan", ignoring case and accents.
+ * "Tokyo" is "tokyo", "Tokyo, Japan" and "Tokyo (HND)", ignoring case and
+ * accents.
  */
 export function samePlace(boardName: string, other: string): boolean {
-  const name = normalise(boardName);
+  const name = normalise(bareName(boardName));
   if (name.trim() === "") return false;
-  return name === normalise(other) || name === normalise(other.split(",")[0]);
+  return name === normalise(other) || name === normalise(bareName(other));
+}
+
+/**
+ * Whether one end of a flight leg is a board place: by name, or by the
+ * airport code saved for the place.
+ */
+function isEnd(place: BoardPlace, name?: string, code?: string): boolean {
+  if (name && samePlace(place.name, name)) return true;
+  return Boolean(
+    code &&
+    place.airportCode &&
+    place.airportCode.toUpperCase() === code.toUpperCase(),
+  );
 }
 
 /** The board place `name` is (see `samePlace`), if any. */
@@ -72,24 +91,28 @@ export function boardPlaceNamed(
     : undefined;
 }
 
+type Filed = Pick<
+  SavedItemDocument,
+  "placeId" | "placePinned" | "kind" | "flight"
+>;
+
 /**
  * Every place on the board an item is filed under, in board order: its own
- * place and, for a flight, the places its outbound flight leaves from and
- * goes to.
+ * place and, for a flight whose place wasn't chosen by hand, the places its
+ * outbound flight leaves from and goes to.
  */
-export function placeIdsOf(
-  item: Pick<SavedItemDocument, "placeId" | "kind" | "flight">,
-  places: BoardPlace[],
-): string[] {
-  const ends =
-    item.kind === "flight" && item.flight
-      ? [item.flight.outbound.fromPlace, item.flight.outbound.toPlace]
-      : [];
+export function placeIdsOf(item: Filed, places: BoardPlace[]): string[] {
+  const leg =
+    item.kind === "flight" && !item.placePinned
+      ? item.flight?.outbound
+      : undefined;
   return places
     .filter(
       (place) =>
         place.id === item.placeId ||
-        ends.some((end) => end && samePlace(place.name, end)),
+        (leg !== undefined &&
+          (isEnd(place, leg.fromPlace, leg.from) ||
+            isEnd(place, leg.toPlace, leg.to))),
     )
     .map((place) => place.id);
 }
@@ -100,10 +123,10 @@ export function placeIdsOf(
  * anything else's is its own place.
  */
 export function totalsPlaceIdOf(
-  item: Pick<SavedItemDocument, "placeId" | "kind" | "flight">,
+  item: Filed,
   places: BoardPlace[],
 ): string | undefined {
-  return item.kind === "flight"
+  return item.kind === "flight" && !item.placePinned
     ? (flightPlaceId(item.flight, places) ?? item.placeId)
     : item.placeId;
 }
@@ -113,5 +136,10 @@ export function flightPlaceId(
   flight: SavedItemDocument["flight"],
   places: BoardPlace[],
 ): string | undefined {
-  return boardPlaceNamed(places, flight?.outbound.toPlace)?.id;
+  const leg = flight?.outbound;
+  if (!leg) return undefined;
+  return (
+    boardPlaceNamed(places, leg.toPlace) ??
+    places.find((place) => isEnd(place, undefined, leg.to))
+  )?.id;
 }

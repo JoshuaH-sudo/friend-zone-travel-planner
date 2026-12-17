@@ -53,6 +53,7 @@ export type SavedItemChanges = Pick<
   | "endDate"
   | "boardId"
   | "placeId"
+  | "placePinned"
   | "flight"
 >;
 
@@ -186,11 +187,22 @@ export function SavedItemForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const text = (v: string) => v.trim() || undefined;
-    const where = {
+    const placeId =
+      board && board.places.some((p) => p.id === draft.placeId)
+        ? draft.placeId
+        : undefined;
+    // A place changed by hand on the same board is a choice; a new board's
+    // matched place isn't.
+    const placeChanged =
+      (draft.boardId || undefined) === item.boardId &&
+      (placeId ?? "") !== (item.placeId ?? "");
+    const where: Pick<SavedItemChanges, "boardId" | "placeId" | "placePinned"> = {
       boardId: draft.boardId || undefined,
-      placeId:
-        board && board.places.some((p) => p.id === draft.placeId)
-          ? draft.placeId
+      placeId,
+      placePinned: placeChanged
+        ? true
+        : (draft.boardId || undefined) === item.boardId
+          ? item.placePinned
           : undefined,
     };
     if (isNote) {
@@ -207,7 +219,7 @@ export function SavedItemForm({
       const flight = flightFromDraft(draft.flight);
       const dates = flightDates(flight);
       // With no place chosen, a flight goes under the place it flies to.
-      if (board && !where.placeId) {
+      if (board && !where.placeId && !where.placePinned) {
         where.placeId = flightPlaceId(flight, board.places);
       }
       await onSave({

@@ -64,7 +64,8 @@ export function useAirportAutofill({
 
   const result = useMemo<AirportResolution | null>(() => {
     if (!index || !settledPlace) return null;
-    // "Lisbon (LIS)" or a bare "LIS" already names the code.
+    // "Lisbon (LIS)" or a bare "LIS" already names the code ("lis" or "Aba"
+    // may be a city, so resolveAirport decides).
     const inline = airportCode(settledPlace, "");
     if (inline) {
       const option = optionForCode(index.airports, inline);

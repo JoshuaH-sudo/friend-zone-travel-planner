@@ -7,12 +7,16 @@ describe("airportCode", () => {
     expect(airportCode("Lisbon", "lis")).toBe("LIS");
   });
   test("reads a bare or bracketed code from the place", () => {
-    expect(airportCode("lhr", "")).toBe("LHR");
+    expect(airportCode("LHR", "")).toBe("LHR");
     expect(airportCode("Lisbon (LIS)", "")).toBe("LIS");
   });
   test("returns nothing for a plain place or a bad code", () => {
     expect(airportCode("Lisbon", "")).toBeUndefined();
     expect(airportCode("Lisbon", "LI")).toBeUndefined();
+  });
+  test("leaves three letters not in capitals to the place lookup", () => {
+    expect(airportCode("lhr", "")).toBeUndefined();
+    expect(airportCode("Aba", "")).toBeUndefined();
   });
 });
 
@@ -47,7 +51,9 @@ describe("toFlightSearch", () => {
       directOnly: true,
     });
     expect(hasAirportCodes(search)).toBe(false);
-    expect(hasAirportCodes(toFlightSearch({ ...base, destinationCode: "LIS" }))).toBe(true);
+    expect(
+      hasAirportCodes(toFlightSearch({ ...base, destinationCode: "LIS" })),
+    ).toBe(true);
   });
 
   test("drops a return date on one-way trips and bad values", () => {

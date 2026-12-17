@@ -211,10 +211,12 @@ function splitTrailingCountry(
 /**
  * The airport or city code for what the user typed (and picked, when
  * `place` is set). Rules, in order:
- * 1. a known code typed as the place ("lis", "Lisbon (LIS)");
+ * 1. a known code typed as the place ("LIS", "Lisbon (LIS)");
  * 2. a picked place: the nearest airports (`resolveNear`);
  * 3. free text: a city code's name, then airports by municipality or name,
- *    then the best exactly-named city's nearest airports.
+ *    then the best exactly-named city's nearest airports;
+ * 4. three letters not in capitals ("lis") that named no place: a code.
+ *    So "Aba" is the city in Nigeria, not Abakan's ABA.
  */
 export function resolveAirport(
   input: string,
@@ -228,22 +230,37 @@ export function resolveAirport(
   if (!text) return NONE;
 
   // 1. A code typed as the place.
-  const typed = airportCode(text, "");
-  if (typed) {
-    if (CITY_CODES[typed]) {
-      return cityCodeResolution(typed, airports);
-    }
-    const airport = airports.byCode.get(typed);
-    if (airport) {
-      const option = airportOption(airport);
-      return { pick: option, options: [option] };
-    }
-  }
+  const typed = codeResolution(airportCode(text, ""), airports);
+  if (typed) return typed;
 
   // 2. A picked place with coordinates.
   if (place) return resolveNear(place, airports);
 
-  // 3. Free text.
+  // 3. Free text, then 4. a bare code not in capitals.
+  const found = resolvePlaceText(text, airports, cities);
+  if (found.pick || !/^[A-Za-z]{3}$/.test(text)) return found;
+  return codeResolution(text.toUpperCase(), airports) ?? found;
+}
+
+/** The resolution for a known airport or city code, if it is one. */
+function codeResolution(
+  code: string | undefined,
+  airports: AirportIndex,
+): AirportResolution | undefined {
+  if (!code) return undefined;
+  if (CITY_CODES[code]) return cityCodeResolution(code, airports);
+  const airport = airports.byCode.get(code);
+  if (!airport) return undefined;
+  const option = airportOption(airport);
+  return { pick: option, options: [option] };
+}
+
+/** Free text typed as a place (rule 3 of `resolveAirport`). */
+function resolvePlaceText(
+  text: string,
+  airports: AirportIndex,
+  cities: CityIndex | undefined,
+): AirportResolution {
   const { query, country, region } = parsePlaceInput(text);
   if (!query) return NONE;
   const found = resolveFreeText(query, country, airports, cities, region);

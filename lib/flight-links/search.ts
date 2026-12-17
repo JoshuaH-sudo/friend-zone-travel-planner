@@ -81,14 +81,15 @@ function inRange(value: number, limits: { min: number; max: number }): boolean {
 
 /**
  * The airport code for a place: the code field when filled in, else the
- * place itself when it is a bare code ("lis") or ends in one in brackets
- * ("Lisbon (LIS)").
+ * place itself when it is a bare code in capitals ("LIS") or ends in one in
+ * brackets ("Lisbon (LIS)"). A bare "lis" or "Aba" may be a city's name, so
+ * it is left to `resolveAirport`.
  */
 export function airportCode(place: string, code: string): string | undefined {
   const trimmedCode = code.trim();
   if (AIRPORT_CODE_REGEX.test(trimmedCode)) return trimmedCode.toUpperCase();
   const trimmed = place.trim();
-  if (AIRPORT_CODE_REGEX.test(trimmed)) return trimmed.toUpperCase();
+  if (/^[A-Z]{3}$/.test(trimmed)) return trimmed;
   const bracketed = /\(([A-Za-z]{3})\)\s*$/.exec(trimmed);
   return bracketed ? bracketed[1].toUpperCase() : undefined;
 }

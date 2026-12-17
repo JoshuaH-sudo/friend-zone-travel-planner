@@ -36,9 +36,17 @@ function toUsDate(value: string): string {
   return `${m}/${d}/${y}`;
 }
 
+/**
+ * A place as one field of a leg, whose fields are split on commas: only the
+ * text before the first comma ("Potsdam, Germany" -> "Potsdam").
+ */
+function field(place: string): string {
+  return place.split(",")[0].trim();
+}
+
 function leg(from = "", to = "", date?: string): string {
   const departure = date ? `${toUsDate(date)}TANYT` : "";
-  return `from:${from},to:${to},departure:${departure}`;
+  return `from:${field(from)},to:${field(to)},departure:${departure}`;
 }
 
 export function toExpediaFlightParams(

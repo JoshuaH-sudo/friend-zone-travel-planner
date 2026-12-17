@@ -90,6 +90,8 @@ export async function moveItemToBoard(
   await patchSavedItem(db, item.id, {
     boardId: board?.id,
     placeId: nextPlace,
+    // A matched place isn't a choice: a flight is also filed by its ends.
+    placePinned: board && placeId !== undefined ? true : undefined,
   });
 }
 
