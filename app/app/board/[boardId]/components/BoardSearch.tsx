@@ -18,17 +18,17 @@ import {
   type BoardDocument,
   type SavedItemDocument,
 } from "@/lib/rxdb-schema";
-import { TravelSearchForm } from "@/app/research/components/TravelSearchForm";
+import { TravelSearchForm } from "@/app/app/research/components/TravelSearchForm";
 import {
   SavedStaysList,
   type SavedStaysSource,
-} from "@/app/research/components/SavedStaysPanel";
-import { SearchDatesProvider } from "@/app/research/components/SearchDatesContext";
+} from "@/app/app/research/components/SavedStaysPanel";
+import { SearchDatesProvider } from "@/app/app/research/components/SearchDatesContext";
 import {
   cleanStayDetails,
   parseStayUrl,
   type SavedStay,
-} from "@/app/research/components/useSavedStays";
+} from "@/app/app/research/components/useSavedStays";
 import { flightDates, flightFromSearch } from "@/lib/saved-items/flight";
 import {
   boardPlaceNamed,

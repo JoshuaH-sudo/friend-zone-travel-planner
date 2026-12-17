@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, Smartphone, Wrench } from "lucide-react";
 import { HeroBackdrop } from "@/components/brand/Corgi";
+import { routes } from "@/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -173,7 +174,7 @@ export default async function SupportPage() {
         <p className="text-muted-foreground">
           Looking for app settings, backup, or data controls?
           <span> </span>
-          <Link href="/settings" className="text-primary font-medium underline-offset-2 hover:underline">
+          <Link href={routes.settings} className="text-primary font-medium underline-offset-2 hover:underline">
             Open Settings
           </Link>
           .

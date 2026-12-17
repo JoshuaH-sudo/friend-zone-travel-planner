@@ -43,6 +43,7 @@ import { BannerColorPicker } from "@/components/BannerColorPicker";
 import {
   generateRandomBannerColor,
 } from "@/lib/banner-color";
+import { routes } from "@/lib/routes";
 
 type TripStatusFilter = "all" | "upcoming" | "ongoing" | "past";
 
@@ -175,7 +176,7 @@ export default function TripsPage() {
     setTripStartLocation("");
     setTripBannerColor(generateRandomBannerColor());
     setIsCreating(false);
-    router.push(`/trip/${nextTripId}`);
+    router.push(routes.trip(nextTripId));
   };
 
   return (
@@ -313,7 +314,7 @@ export default function TripsPage() {
               data-cy="trip-card"
               data-trip-id={card.trip.id}
               className="group shadow-soft hover:shadow-lift overflow-hidden border py-0 transition-all duration-300"
-              onClick={() => router.push(`/trip/${card.trip.id}`)}
+              onClick={() => router.push(routes.trip(card.trip.id))}
             >
               <CardHeader
                 className="relative h-32 p-0"

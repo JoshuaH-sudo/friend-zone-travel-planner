@@ -24,13 +24,14 @@ import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { useAllItems, useBoards } from "@/components/research/hooks";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import { CorgiPin, Wordmark } from "@/components/brand/Corgi";
+import { routes } from "@/lib/routes";
 
 const SIDEBAR_COLLAPSED_KEY = "sidebar-collapsed";
 
 function Logo({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("header");
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label={t("logoAlt")}>
+    <Link href={routes.app} className="flex items-center gap-2" aria-label={t("logoAlt")}>
       <CorgiPin className="text-foreground h-9 w-[30px] shrink-0" />
       {!compact && <Wordmark />}
     </Link>
@@ -54,7 +55,7 @@ function useCounts() {
 }
 
 const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
+  href === routes.app ? pathname === routes.app : pathname.startsWith(href);
 
 /**
  * Wide screens: a sidebar with Library, Inbox, Trips, Research, the boards and
@@ -194,7 +195,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </Button>
           )}
           {navLink(
-            "/",
+            routes.app,
             t("library"),
             Library,
             "nav-library",
@@ -202,9 +203,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {counts.all}
             </span>,
           )}
-          {navLink("/inbox", t("inbox"), Inbox, "nav-inbox", inboxCount)}
-          {navLink("/trips", t("trips"), Plane, "nav-trips")}
-          {navLink("/research", t("research"), Search, "nav-research-link")}
+          {navLink(routes.inbox, t("inbox"), Inbox, "nav-inbox", inboxCount)}
+          {navLink(routes.trips, t("trips"), Plane, "nav-trips")}
+          {navLink(routes.research, t("research"), Search, "nav-research-link")}
 
           {collapsed ? (
             <hr className="mx-2 my-3" />
@@ -222,7 +223,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ) : (
             <ul className="flex flex-col gap-0.5" data-cy="nav-boards">
               {boards.map((board) => {
-                const href = `/board/${board.id}`;
+                const href = routes.board(board.id);
                 return (
                   <li key={board.id}>
                     <Link
@@ -263,7 +264,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </ul>
           )}
           <div className="mt-auto pt-4">
-            {navLink("/settings", t("settings"), Settings, "nav-settings")}
+            {navLink(routes.settings, t("settings"), Settings, "nav-settings")}
           </div>
         </nav>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -276,15 +277,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }
 
   const tabs = [
-    { href: "/", label: t("boards"), icon: LayoutGrid, cy: "nav-library" },
-    { href: "/inbox", label: t("inbox"), icon: Inbox, cy: "nav-inbox" },
+    { href: routes.app, label: t("boards"), icon: LayoutGrid, cy: "nav-library" },
+    { href: routes.inbox, label: t("inbox"), icon: Inbox, cy: "nav-inbox" },
     {
-      href: "/research",
+      href: routes.research,
       label: t("research"),
       icon: Search,
       cy: "nav-research-link",
     },
-    { href: "/trips", label: t("trips"), icon: Plane, cy: "nav-trips" },
+    { href: routes.trips, label: t("trips"), icon: Plane, cy: "nav-trips" },
   ];
 
   return (
@@ -303,7 +304,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Plus />
             </Button>
             <Link
-              href="/settings"
+              href={routes.settings}
               aria-label={t("settings")}
               className="hover:bg-secondary inline-flex size-9 items-center justify-center rounded-4xl"
               data-cy="nav-settings"
@@ -324,7 +325,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           {tabs.map(({ href, label, icon: Icon, cy }) => {
             const active =
               isActive(pathname, href) ||
-              (href === "/" && pathname.startsWith("/board/"));
+              (href === routes.app && pathname.startsWith(`${routes.app}/board/`));
             return (
               <li key={href}>
                 <Link
@@ -340,7 +341,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 >
                   <Icon className="size-5" aria-hidden />
                   {label}
-                  {href === "/inbox" && counts.inbox > 0 && (
+                  {href === routes.inbox && counts.inbox > 0 && (
                     <span
                       className="bg-accent text-accent-foreground absolute top-1.5 left-1/2 ml-2 rounded-full px-1.5 text-[10px] font-semibold tabular-nums"
                       data-cy="nav-inbox-count"

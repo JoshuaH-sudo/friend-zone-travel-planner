@@ -20,11 +20,11 @@ import {
   type PlaceName,
 } from "@/components/places/PlaceCombobox";
 import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
-import { AirportCodeCombobox } from "@/app/research/components/AirportCodeCombobox";
+import { AirportCodeCombobox } from "@/app/app/research/components/AirportCodeCombobox";
 import {
   useAirportAutofill,
   type CodeState,
-} from "@/app/research/components/useAirportAutofill";
+} from "@/app/app/research/components/useAirportAutofill";
 import { cn } from "@/lib/utils";
 import {
   STOP_CHOICES,

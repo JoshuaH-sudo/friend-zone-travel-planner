@@ -3,8 +3,25 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    // The search page moved to /research; keep old links working.
-    return [{ source: "/search", destination: "/research", permanent: true }];
+    // The app moved under /app (the marketing page took /). Keep bookmarks
+    // and old share links (`/?import=…`) working; query strings carry over.
+    const moved = ["trips", "inbox", "research", "settings", "support"];
+    return [
+      {
+        source: "/",
+        has: [{ type: "query", key: "import" }],
+        destination: "/app",
+        permanent: false,
+      },
+      { source: "/search", destination: "/app/research", permanent: true },
+      ...moved.map((page) => ({
+        source: `/${page}`,
+        destination: `/app/${page}`,
+        permanent: true,
+      })),
+      { source: "/board/:id", destination: "/app/board/:id", permanent: true },
+      { source: "/trip/:id", destination: "/app/trip/:id", permanent: true },
+    ];
   },
   async rewrites() {
     return [

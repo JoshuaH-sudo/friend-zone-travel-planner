@@ -7,15 +7,21 @@ import { cn } from "@/lib/utils";
  * map pin, the dotted route) use `currentColor` so they follow the text colour.
  */
 
-const FUR = "#E8833A";
-const EAR = "#F6C9A8";
-const NAVY = "#1F2A44";
-const WHITE = "#FFFFFF";
+export const FUR = "#E8833A";
+export const EAR = "#F6C9A8";
+export const NAVY = "#1F2A44";
+export const WHITE = "#FFFFFF";
 
 type SvgProps = Omit<SVGProps<SVGSVGElement>, "viewBox">;
 
 /** The corgi's face, drawn in a 100 × 100 box. */
-function HeadShapes({ detail = "full" }: { detail?: "full" | "small" }) {
+export function HeadShapes({
+  detail = "full",
+  eyes = "open",
+}: {
+  detail?: "full" | "small";
+  eyes?: "open" | "closed";
+}) {
   return (
     <>
       <path d="M17 50 L21 6 L46 33 Z" fill={FUR} stroke={FUR} strokeWidth="6" strokeLinejoin="round" />
@@ -28,8 +34,14 @@ function HeadShapes({ detail = "full" }: { detail?: "full" | "small" }) {
       )}
       <ellipse cx="50" cy="58" rx="35" ry="31" fill={FUR} />
       <path d="M50 30 C45 40 35 52 33 66 C33 80 43 88 50 88 C57 88 67 80 67 66 C65 52 55 40 50 30 Z" fill={WHITE} />
-      <circle cx="37" cy="56" r={detail === "full" ? 4 : 4.5} fill={NAVY} />
-      <circle cx="63" cy="56" r={detail === "full" ? 4 : 4.5} fill={NAVY} />
+      {eyes === "open" ? (
+        <>
+          <circle cx="37" cy="56" r={detail === "full" ? 4 : 4.5} fill={NAVY} />
+          <circle cx="63" cy="56" r={detail === "full" ? 4 : 4.5} fill={NAVY} />
+        </>
+      ) : (
+        <path d="M32 56 Q37 60 42 56 M58 56 Q63 60 68 56" fill="none" stroke={NAVY} strokeWidth="2.4" strokeLinecap="round" />
+      )}
       {detail === "full" && (
         <>
           <ellipse cx="50" cy="69" rx="5.5" ry="4" fill={NAVY} />

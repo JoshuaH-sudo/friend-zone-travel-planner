@@ -11,6 +11,7 @@ import {
   TripDocument,
 } from "@/lib/rxdb-schema";
 import { downloadOrShareFile } from "@/lib/file-download";
+import { routes } from "@/lib/routes";
 
 type ShareBundle = {
   v: 1;
@@ -69,7 +70,7 @@ export async function exportTripJson(db: MyDatabase, tripId: string) {
 export async function copyShareLink(db: MyDatabase, tripId: string) {
   const payload = await getShareBundle(db, tripId);
   const compressed = compressToEncodedURIComponent(JSON.stringify(payload));
-  const link = `${window.location.origin}/?import=${compressed}`;
+  const link = `${window.location.origin}${routes.app}?import=${compressed}`;
   await navigator.clipboard.writeText(link);
 }
 
@@ -112,7 +113,7 @@ async function getBoardShareBundle(
 export async function copyBoardShareLink(db: MyDatabase, boardId: string) {
   const payload = await getBoardShareBundle(db, boardId);
   const compressed = compressToEncodedURIComponent(JSON.stringify(payload));
-  const link = `${window.location.origin}/?import=${compressed}`;
+  const link = `${window.location.origin}${routes.app}?import=${compressed}`;
   await navigator.clipboard.writeText(link);
 }
 
