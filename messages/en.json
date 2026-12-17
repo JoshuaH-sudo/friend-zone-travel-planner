@@ -587,7 +587,8 @@
     "tabs": {
       "label": "Search for",
       "stays": "Stays",
-      "flights": "Flights"
+      "flights": "Flights",
+      "trains": "Trains"
     },
     "flights": {
       "origin": "From",
@@ -628,6 +629,31 @@
         "metroOption": "{city} – all airports",
         "listLabel": "Airports",
         "noResults": "No airports match."
+      }
+    },
+    "trains": {
+      "origin": "From",
+      "originPlaceholder": "e.g. Berlin",
+      "destination": "To",
+      "destinationPlaceholder": "e.g. Munich",
+      "tripType": "Trip",
+      "return": "Return",
+      "oneWay": "One way",
+      "dates": "Dates",
+      "departure": "Departure",
+      "datesPlaceholder": "Outward – return",
+      "departurePlaceholder": "Pick a date",
+      "railClass": "Class",
+      "classes": {
+        "second": "2nd class",
+        "first": "1st class"
+      },
+      "passengersNote": "Places, travellers and dates are shared with the stays and flights searches.",
+      "providersNote": "Deutsche Bahn opens with your date, class and adults. The other sites open on the route, where you pick the date.",
+      "needPlaces": "Enter where you're travelling from and to, to open prefilled searches.",
+      "needBothPlaces": "needs both places",
+      "errors": {
+        "originRequired": "Enter where you're travelling from."
       }
     }
   },

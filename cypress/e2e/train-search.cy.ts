@@ -1,0 +1,244 @@
+// E2E tests for the trains tab on /research: switching tabs, details shared
+// with the stays and flights searches, and prefilled provider links.
+
+/** Bring the month holding `iso` into view on the open range calendar. */
+const showDay = (iso: string, tries = 40): void => {
+  cy.get("[data-day]").then(($days) => {
+    if ($days.filter(`[data-day="${iso}"]:not([data-outside])`).length) return;
+    const first = $days.first().attr("data-day") as string;
+    cy.get(
+      iso < first
+        ? "button[aria-label*='Previous']"
+        : "button[aria-label*='Next']",
+    ).click();
+    if (tries > 0) showDay(iso, tries - 1);
+  });
+};
+
+/** Open the dates field and click the first day, then the second. */
+const pickDates = (from: string, to: string) => {
+  cy.get("[data-cy=search-dates-input]").click();
+  showDay(from);
+  cy.get(`[data-day="${from}"]:not([data-outside]) button`).click();
+  showDay(to);
+  cy.get(`[data-day="${to}"]:not([data-outside]) button`).click();
+  cy.get("body").type("{esc}");
+  cy.get("[data-day]").should("not.exist");
+};
+
+describe("Train search", () => {
+  const year = new Date().getFullYear() + 1;
+  const depart = `${year}-03-10`;
+  const back = `${year}-03-14`;
+
+  const visitSearch = (size: "mobile" | "desktop" = "mobile") => {
+    cy.clearAppStorage();
+    cy.intercept("GET", "https://api.frankfurter.dev/**", {
+      body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
+    });
+    // Mobile renders native date inputs, which Cypress can type into.
+    if (size === "mobile") cy.viewport(375, 900);
+    else cy.viewport(1280, 900);
+    cy.visit("/research", {
+      onBeforeLoad(win) {
+        win.localStorage.setItem("fzt-tutorial-seen", "true");
+      },
+    });
+    cy.get("[data-cy=accommodation-search-form]").should("be.visible");
+  };
+
+  const openTrains = () => {
+    cy.get("[data-cy=search-kind-trains]").click();
+    cy.get("[data-cy=train-search-form]").should("be.visible");
+  };
+
+  const enterPlaces = (from: string, to: string) => {
+    cy.get("[data-cy=search-origin-input]").clear().type(`${from}{esc}`);
+    cy.get("[data-cy=search-destination-input]").clear().type(`${to}{esc}`);
+  };
+
+  const linkUrl = (id: string) =>
+    cy
+      .get(`[data-cy=provider-link-${id}]`)
+      .should("have.attr", "target", "_blank")
+      .and("have.attr", "rel")
+      .and("contain", "noopener")
+      .and("contain", "noreferrer")
+      .then(() =>
+        cy
+          .get(`[data-cy=provider-link-${id}]`)
+          .invoke("attr", "href")
+          .then((href) => new URL(href as string)),
+      );
+
+  const dbHash = () =>
+    linkUrl("deutsche-bahn").then(
+      (url) => new URLSearchParams(url.hash.slice(1)),
+    );
+
+  it("switches to trains with a tab and remembers it", () => {
+    visitSearch();
+    openTrains();
+    cy.get("[data-cy=accommodation-search-form]").should("not.exist");
+    cy.get("[data-cy=flight-search-form]").should("not.exist");
+    cy.get("[data-cy=search-kind-trains]").should(
+      "have.attr",
+      "aria-selected",
+      "true",
+    );
+    // No airport code boxes, 2nd class and a return trip to start with.
+    cy.get("[data-cy=search-originCode-input]").should("not.exist");
+    cy.get("[data-cy=search-rail-class-select]").should("have.value", "second");
+    cy.get("[data-cy=search-trip-type-select]").should("have.value", "return");
+    cy.get("[data-cy=search-adults-input]").should("have.value", "2");
+
+    cy.reload();
+    cy.get("[data-cy=train-search-form]").should("be.visible");
+  });
+
+  it("asks for both places before showing links", () => {
+    visitSearch();
+    openTrains();
+    cy.get("[data-cy=train-links-need-places]").should("be.visible");
+    cy.get("[data-cy=search-origin-input]").type("Berlin{esc}");
+    cy.get("[data-cy=train-links-need-places]").should("be.visible");
+    cy.get("[data-cy^=provider-link-]").should("not.exist");
+    cy.get("[data-cy=search-destination-input]").type("München{esc}");
+    cy.get("[data-cy=train-links-need-places]").should("not.exist");
+    cy.get("[data-cy^=provider-link-]").should("have.length", 5);
+    cy.get("[data-cy=train-providers-note]").should("be.visible");
+  });
+
+  it("shares places, dates and travellers with flights and stays", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    enterPlaces("Berlin", "München");
+    pickDates(depart, back);
+    cy.get("[data-cy=search-adults-input]").clear().type("3");
+
+    openTrains();
+    cy.get("[data-cy=search-origin-input]").should("have.value", "Berlin");
+    cy.get("[data-cy=search-destination-input]").should(
+      "have.value",
+      "München",
+    );
+    cy.get("[data-cy=search-dates-input]")
+      .should("have.attr", "data-from", depart)
+      .and("have.attr", "data-to", back);
+    cy.get("[data-cy=search-adults-input]").should("have.value", "3");
+
+    cy.get("[data-cy=search-destination-input]").clear().type("Paris{esc}");
+    cy.get("[data-cy=search-kind-stays]").click();
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Paris");
+    cy.get("[data-cy=search-adults-input]").should("have.value", "3");
+  });
+
+  it("builds prefilled train links", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("Berlin", "München");
+    pickDates(depart, back);
+
+    dbHash().then((hash) => {
+      expect(hash.get("so")).to.eq("Berlin");
+      expect(hash.get("zo")).to.eq("München");
+      expect(hash.get("hd")).to.eq(`${depart}T08:00:00`);
+      expect(hash.get("kl")).to.eq("2");
+      expect(hash.get("r")).to.eq("13:16:KLASSENLOS:2");
+    });
+    linkUrl("deutsche-bahn").then((url) => {
+      expect(url.origin + url.pathname).to.eq(
+        "https://www.bahn.de/buchung/fahrplan/suche",
+      );
+    });
+    linkUrl("trainline").then((url) => {
+      expect(url.href).to.eq(
+        "https://www.thetrainline.com/en/train-times/berlin-to-munchen",
+      );
+    });
+    linkUrl("omio").then((url) => {
+      expect(url.href).to.eq("https://www.omio.com/trains/berlin/munchen");
+    });
+    linkUrl("rome2rio").then((url) => {
+      expect(url.href).to.eq(
+        "https://www.rome2rio.com/map/Berlin/M%C3%BCnchen",
+      );
+    });
+    linkUrl("google-maps").then((url) => {
+      expect(url.searchParams.get("origin")).to.eq("Berlin");
+      expect(url.searchParams.get("destination")).to.eq("München");
+      expect(url.searchParams.get("travelmode")).to.eq("transit");
+    });
+
+    // Class, travellers and a one-way date reach Deutsche Bahn.
+    cy.get("[data-cy=search-rail-class-select]").select("first");
+    cy.get("[data-cy=search-adults-input]").clear().type("4");
+    cy.get("[data-cy=search-trip-type-select]").select("oneWay");
+    cy.get("[data-cy=search-departure-input]").clear().type(`${year}-03-12`);
+    dbHash().then((hash) => {
+      expect(hash.get("kl")).to.eq("1");
+      expect(hash.get("r")).to.eq("13:16:KLASSENLOS:4");
+      expect(hash.get("hd")).to.eq(`${year}-03-12T08:00:00`);
+    });
+  });
+
+  it("removes an airport code typed with a place", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("Lisbon (LIS)", "Porto");
+    linkUrl("rome2rio").then((url) => {
+      expect(url.href).to.eq("https://www.rome2rio.com/map/Lisbon/Porto");
+    });
+  });
+
+  it("keeps its own favourite and removed providers", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("London", "Paris");
+    cy.get("[data-cy=provider-favourite-rome2rio]").click();
+    cy.get("[data-cy=provider-item]")
+      .first()
+      .should("have.attr", "data-provider", "rome2rio");
+    cy.get("[data-cy=provider-remove-omio]").click();
+    cy.get("[data-cy=provider-link-omio]").should("not.exist");
+
+    cy.reload();
+    enterPlaces("London", "Paris");
+    cy.get("[data-cy=provider-link-omio]").should("not.exist");
+    cy.get("[data-cy=provider-item]")
+      .first()
+      .should("have.attr", "data-provider", "rome2rio");
+
+    // The flights list is separate.
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=providers-restore]").should("not.exist");
+
+    cy.get("[data-cy=search-kind-trains]").click();
+    cy.get("[data-cy=providers-restore]").click();
+    cy.get("[data-cy^=provider-link-]").should("have.length", 5);
+  });
+
+  it("gives one link per provider per date option", () => {
+    visitSearch("desktop");
+    openTrains();
+    enterPlaces("Berlin", "München");
+    pickDates(depart, back);
+    cy.get("[data-cy=date-option-add]").click();
+    pickDates(`${year}-03-17`, `${year}-03-21`);
+
+    cy.get("[data-cy=provider-grid-column]").should("have.length", 2);
+    const dbOption = (index: number) =>
+      cy
+        .get(
+          `[data-cy=provider-option-link][data-provider=deutsche-bahn][data-index=${index}]`,
+        )
+        .invoke("attr", "href")
+        .then((href) => new URLSearchParams(new URL(href as string).hash.slice(1)));
+    dbOption(0).then((hash) => {
+      expect(hash.get("hd")).to.eq(`${depart}T08:00:00`);
+    });
+    dbOption(1).then((hash) => {
+      expect(hash.get("hd")).to.eq(`${year}-03-17T08:00:00`);
+    });
+  });
+});
