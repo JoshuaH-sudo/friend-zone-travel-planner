@@ -18,7 +18,7 @@ The board page SHALL have a Routes view in its view switch, opened with `?view=r
 - **THEN** the Routes tab is shown
 
 ### Requirement: Route parts
-Each flight leg and each train whose start and end are both known places SHALL be a journey part. Each stay with a place, a check-in and a check-out SHALL be a stay part. On a trip, each booked accommodation SHALL be a stay at its stop, and each booked transport SHALL be a journey into its stop from the stop before it. Activities, links and notes SHALL NOT be parts. Journeys whose ends are not both known places SHALL be listed as "Not on a route".
+Each flight leg and each train leg that has a departure date and whose start and end are both known places SHALL be a journey part. Each stay with a place, a check-in and a check-out SHALL be a stay part. Activities, links and notes SHALL NOT be parts. Flights and trains that give no journey part (no date, or an end that is not a known place) SHALL be listed as "Not on a route".
 
 #### Scenario: Flight with a return
 - **WHEN** a board with places Lisbon and Porto and origin Berlin has a flight Berlin → Lisbon with a return Porto → Berlin
@@ -28,8 +28,19 @@ Each flight leg and each train whose start and end are both known places SHALL b
 - **WHEN** a flight goes from Berlin to Madrid and Madrid is not a place on the board
 - **THEN** the flight is listed under "Not on a route"
 
+### Requirement: Joining parts
+A part SHALL follow another when it starts where the other ends, on the day the other ends or the day after. Two stays in different places SHALL also follow each other on those days when no saved journey fits between them. Two stays in the same place SHALL NOT follow each other; they are alternatives.
+
+#### Scenario: Two stays in one place
+- **WHEN** the board has stays in Lisbon 1–4 May and 4–7 May
+- **THEN** they are in different routes
+
+#### Scenario: Dates that do not join
+- **WHEN** a flight arrives in Lisbon on 1 May and the only stay in Lisbon starts on 10 May
+- **THEN** the flight and the stay are in different routes
+
 ### Requirement: Routes from chained parts
-A part SHALL follow another when it starts where the other ends, or both are stays in different places, and it starts on the day the other ends or the day after. A route SHALL be a chain of parts that cannot be extended at either end. A route SHALL NOT visit a place twice, except that it MAY end where it started. The two legs of one return flight SHALL be used together. Each distinct chain SHALL be its own route.
+A route SHALL be a chain of joined parts that cannot be extended at either end. A route SHALL NOT visit a place twice, except that it MAY end where it started. The two legs of one return flight SHALL be used together. Each distinct chain SHALL be its own route.
 
 #### Scenario: Two journeys between the same places
 - **WHEN** a stay in Lisbon is from 1 to 4 May, a stay in Porto from 4 to 7 May, and the board has both a train and a flight from Lisbon to Porto on 4 May
@@ -39,12 +50,8 @@ A part SHALL follow another when it starts where the other ends, or both are sta
 - **WHEN** the board has stays in Lisbon 1–4 May and in Porto 4–7 May, and also stays in Porto 1–4 May and in Lisbon 4–7 May
 - **THEN** two routes are shown, Lisbon → Porto and Porto → Lisbon, and the gap between the stays is drawn dashed
 
-#### Scenario: Dates that do not join
-- **WHEN** a flight arrives in Lisbon on 1 May and the only stay in Lisbon starts on 10 May
-- **THEN** the flight and the stay are in different routes
-
 ### Requirement: Fixed routes
-The route list SHALL always start with a Planned order route: the board's places in order, from and back to the start when a start is set, or the trip's stops in order. On a trip with any booked accommodation or transport, a Booked route made of the booked parts SHALL be listed after it.
+The route list SHALL always start with a Planned order route: the board's places in order, from and back to the start when a start is set, or the trip's stops in order. On a trip with any booked accommodation or transport, a Booked route SHALL be listed after it: the stops that have bookings, in the order of their first booking, with their booked accommodation and transport.
 
 #### Scenario: Board with no dated items
 - **WHEN** a board has places Lisbon, Porto and Seville and no dated items
@@ -65,7 +72,7 @@ The map SHALL use MapLibre. Each shown route SHALL be drawn as a line through it
 - **THEN** both are drawn, each in its own colour with its own markers
 
 ### Requirement: Toggling routes
-The route list SHALL be shown over the map. Each route SHALL have a toggle, and any number of routes SHALL be shown at once. The list SHALL offer Show all and Hide all. By default the Booked route is shown, else the cheapest derived route, else the Planned order route. The shown routes SHALL be remembered on the device for that board or trip.
+The route list SHALL be shown over the map. Each route SHALL have a toggle, and any number of routes SHALL be shown at once. The list SHALL offer Show all and Hide all. By default the Booked route is shown, else the first derived route in the list (most places, then cheapest), else the Planned order route. The shown routes SHALL be remembered on the device for that board or trip.
 
 #### Scenario: Remembered selection
 - **WHEN** the user shows a second route and reloads the page

@@ -6,7 +6,7 @@ import { useRxQuery } from "@/lib/useRxQuery";
 import type { OwnPlace } from "@/lib/places/match";
 import type { StopDocument } from "@/lib/rxdb-schema";
 
-/** The trip map's geocoding cache (`MapTab`): stop name → coordinates. */
+/** The geocoding cache the former trip Map tab left: stop name → coordinates. */
 const GEOCODE_CACHE_KEY = "fzt-geocode-cache-v1";
 
 function geocodeCache(): Record<string, { lat: number; lon: number }> {
@@ -24,7 +24,7 @@ function geocodeCache(): Record<string, { lat: number; lon: number }> {
 
 /**
  * The stops of the user's trips as place suggestions, newest first, each
- * name once. Coordinates come from the trip map's cache when it has them;
+ * name once. Coordinates come from that cache when it has them;
  * the country isn't known, so it's left empty.
  */
 export function useTripStopPlaces(): OwnPlace[] {

@@ -50,10 +50,11 @@ import { ItemPanel, type ItemPanelActions } from "./components/ItemPanel";
 import { PlanTripDialog } from "./components/PlanTripDialog";
 import { BoardSearch } from "./components/BoardSearch";
 import { BoardHeader } from "./components/BoardHeader";
+import { BoardRoutes } from "@/components/routes/BoardRoutes";
 
-type View = "research" | "columns" | "compare";
+type View = "research" | "columns" | "compare" | "routes";
 
-const VIEWS: View[] = ["research", "columns", "compare"];
+const VIEWS: View[] = ["research", "columns", "compare", "routes"];
 
 /** The dashed "+ Add a place" column. */
 function AddPlace({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
@@ -496,7 +497,11 @@ export default function BoardPage() {
         {view !== "research" && (
           <>
             <p className="text-muted-foreground hidden text-sm xl:block">
-              {places.length > 0 ? t("columnsHint") : t("noPlacesHint")}
+              {view === "routes"
+                ? t("routesHint")
+                : places.length > 0
+                  ? t("columnsHint")
+                  : t("noPlacesHint")}
             </p>
             <div className="lg:ml-auto lg:w-[420px]">
               <PasteBar onSave={save} placeholder={t("pastePlaceholder")} />
@@ -507,6 +512,27 @@ export default function BoardPage() {
 
       {view === "research" ? (
         <BoardSearch board={board} items={items} />
+      ) : view === "routes" ? (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <BoardRoutes
+              board={board}
+              items={items}
+              toDefault={toDefault}
+              currency={currency}
+              onSelectItem={setSelectedId}
+            />
+          </div>
+          {selected && panelActions && (
+            <ItemPanel
+              item={selected}
+              board={board}
+              boards={boards}
+              actions={panelActions}
+              onClose={() => setSelectedId(undefined)}
+            />
+          )}
+        </div>
       ) : view === "compare" && places.length > 0 ? (
         <CompareView
           rows={compareOf(board, items, toDefault)}

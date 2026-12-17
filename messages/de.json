@@ -184,12 +184,13 @@
     "tabOverview": "Übersicht",
     "tabResearch": "Recherche",
     "tabItinerary": "Reiseroute",
-    "tabMap": "Karte",
+    "tabRoutes": "Routen",
     "tabBudget": "Budget",
     "deleteTripTitle": "Diese Reise löschen?",
     "deleteTripDescription": "Dadurch werden die Reise und alle verknüpften Stopps/Einträge entfernt.",
     "deleteTripCancel": "Abbrechen",
-    "deleteTripConfirm": "Reise löschen"
+    "deleteTripConfirm": "Reise löschen",
+    "routesEmpty": "Füge Stopps hinzu oder speichere Optionen unter Recherche, um Routen zu sehen."
   },
   "tripNameEditor": {
     "saveAriaLabel": "Reisename speichern",
@@ -442,9 +443,6 @@
   },
   "itineraryTab": {
     "noStops": "Füge Stopps hinzu, um deine Reiseroute zu erstellen."
-  },
-  "mapTab": {
-    "noStops": "Füge Stopps hinzu, um sie auf der Karte zu sehen."
   },
   "tripStartDateEditor": {
     "save": "Speichern",
@@ -921,7 +919,8 @@
     "views": {
       "research": "Recherche",
       "columns": "Orte",
-      "compare": "Vergleich"
+      "compare": "Vergleich",
+      "routes": "Routen"
     },
     "columnsHint": "Nach Ort gruppiert",
     "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
@@ -933,7 +932,8 @@
       "savedTitlePlace": "In {place} gespeichert",
       "saveError": "Der Link konnte nicht gespeichert werden."
     },
-    "planBoard": "Als Reise planen"
+    "planBoard": "Als Reise planen",
+    "routesHint": "Wie deine Optionen zusammenpassen"
   },
   "places": {
     "groups": {
@@ -954,5 +954,24 @@
       "geonames": "Städtenamen, Einwohnerzahlen und Lagen von <link>GeoNames</link>, lizenziert unter <licence>CC BY 4.0</licence>. Gefiltert auf Orte ab 25.000 Einwohnern.",
       "ourairports": "Flughäfen von <link>OurAirports</link>, gemeinfrei. Danke an OurAirports und alle Mitwirkenden."
     }
+  },
+  "routes": {
+    "title": "{count, plural, one {# Route} other {# Routen}}",
+    "planned": "Geplante Reihenfolge",
+    "booked": "Gebucht",
+    "showAll": "Alle zeigen",
+    "hideAll": "Alle ausblenden",
+    "empty": "Speichere Unterkünfte mit Daten und Flüge zwischen deinen Orten, um die Routen zu sehen, die sie ergeben.",
+    "cheapest": "Am günstigsten",
+    "from": "ab {amount}",
+    "items": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "more": "Die besten {shown} von {total} Routen werden gezeigt.",
+    "moreCapped": "Die besten {shown} Routen werden gezeigt; es gibt weitere.",
+    "untitled": "Ohne Titel",
+    "mapUnavailable": "Die Karte kann in diesem Browser nicht angezeigt werden. Die Routen sind hier aufgelistet.",
+    "notOnMap": "Nicht auf der Karte: {places}",
+    "notOnRoute": "Auf keiner Route (ohne Datum, oder Start oder Ziel ist keiner deiner Orte):",
+    "expand": "Ganze Liste zeigen",
+    "collapse": "Mehr von der Karte zeigen"
   }
 }

@@ -16,6 +16,11 @@ export type SeedItem = {
   priceBasis?: "night" | "total" | "person";
   startDate?: string;
   endDate?: string;
+  /** Flight (or train) legs, as `SavedItemDocument["flight"]`. */
+  flight?: {
+    outbound: Record<string, string | number>;
+    return?: Record<string, string | number>;
+  };
 };
 
 export type SeedBoard = {
