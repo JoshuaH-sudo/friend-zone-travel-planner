@@ -16,6 +16,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useSettings } from "@/lib/SettingsProvider";
+import { FlightSummary } from "./FlightFields";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
 import { priceBreakdown, nightsOf } from "@/lib/saved-items/price";
@@ -84,6 +85,9 @@ function ItemPrice({ item }: { item: SavedItemDocument }) {
 function ItemDates({ item }: { item: SavedItemDocument }) {
   const t = useTranslations("research");
   const locale = useLocale();
+  if (item.kind === "flight" && item.flight) {
+    return <FlightSummary flight={item.flight} />;
+  }
   if (!item.startDate) return null;
   const parse = (value: string) =>
     value.length > 10 ? new Date(value) : new Date(`${value}T00:00`);

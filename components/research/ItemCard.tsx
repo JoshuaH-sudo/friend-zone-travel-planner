@@ -23,6 +23,7 @@ import type {
 } from "@/lib/rxdb-schema";
 import { cn } from "@/lib/utils";
 import { displayName, money } from "./format";
+import { FlightSummary } from "./FlightFields";
 
 /** Source line colour and tile tint per kind, as in the Library design. */
 export const KIND_STYLE: Record<SavedItemKind, { text: string; tint: string }> =
@@ -224,6 +225,9 @@ export function ItemCard({
         >
           {name}
         </span>
+        {item.kind === "flight" && item.flight && (
+          <FlightSummary flight={item.flight} compact className="text-xs" />
+        )}
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
           {price ? (
             <span data-cy="board-item-price">{price}</span>

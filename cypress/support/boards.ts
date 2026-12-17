@@ -23,7 +23,6 @@ export type SeedBoard = {
   places?: string[];
   leading?: string;
   travellers?: number;
-  nights?: number;
   origin?: string;
   items?: SeedItem[];
 };
@@ -71,7 +70,6 @@ export function boardBundle(seed: SeedBoard) {
       places,
       ...(seed.leading ? { leadingPlaceId: placeId(seed.leading) } : {}),
       ...(seed.travellers ? { travellers: seed.travellers } : {}),
-      ...(seed.nights ? { nights: seed.nights } : {}),
       ...(seed.origin ? { origin: seed.origin } : {}),
       createdAt: now,
       updatedAt: now,

@@ -216,11 +216,19 @@ export function BookItemDialog({
               type: item.kind === "train" ? "train" : "flight",
               price,
               currency,
-              departureDateTime: at(item.startDate, "12:00", today),
-              arrivalDateTime: item.endDate
-                ? at(item.endDate, "12:00", today)
-                : undefined,
-              timezone,
+              // A saved flight books its outbound leg.
+              departureDateTime: at(
+                item.flight?.outbound.depart ?? item.startDate,
+                "12:00",
+                today,
+              ),
+              arrivalDateTime: item.flight
+                ? item.flight.outbound.arrive &&
+                  at(item.flight.outbound.arrive, "12:00", today)
+                : item.endDate
+                  ? at(item.endDate, "12:00", today)
+                  : undefined,
+              timezone: item.flight?.outbound.departZone ?? timezone,
             }}
             onSubmit={saveTransport}
             onCancel={() => onOpenChange(false)}

@@ -9,7 +9,12 @@ import {
 } from "react";
 import posthog from "posthog-js";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { USER_SETTINGS_ID, DateFormat } from "@/lib/rxdb-schema";
+import {
+  USER_SETTINGS_ID,
+  type DateFormat,
+  type HomeAirport,
+  type UserSettingsDocument,
+} from "@/lib/rxdb-schema";
 import {
   detectBrowserTimezone,
   detectBrowserDateFormat,
@@ -22,6 +27,7 @@ interface Settings {
   dateFormat: DateFormat;
   analyticsConsent: boolean;
   cookiesConsent: boolean;
+  homeAirport?: HomeAirport;
 }
 
 interface SettingsContextValue extends Settings {
@@ -31,6 +37,8 @@ interface SettingsContextValue extends Settings {
   setDateFormat: (dateFormat: DateFormat) => void;
   setAnalyticsConsent: (value: boolean) => void;
   setCookiesConsent: (value: boolean) => void;
+  /** Undefined removes the home airport. */
+  setHomeAirport: (value: HomeAirport | undefined) => void;
 }
 
 function getDefaultSettings(): Settings {
@@ -65,6 +73,7 @@ export const SettingsContext = createContext<SettingsContextValue>({
   setDateFormat: () => {},
   setAnalyticsConsent: () => {},
   setCookiesConsent: () => {},
+  setHomeAirport: () => {},
 });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -85,6 +94,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             dateFormat: doc.dateFormat ?? defaults.dateFormat,
             analyticsConsent: doc.analyticsConsent ?? false,
             cookiesConsent: doc.cookiesConsent ?? false,
+            homeAirport: doc.homeAirport,
           });
         }
       });
@@ -114,11 +124,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           cookiesConsent: currentDoc.cookiesConsent ?? false,
         }
       : defaults;
-    await db.settings.upsert({
+    // Keep stored fields this provider doesn't manage, e.g. boardsBackfilled.
+    const next: UserSettingsDocument = {
+      ...(currentDoc?.toMutableJSON() as UserSettingsDocument | undefined),
       id: USER_SETTINGS_ID,
       ...current,
       ...partial,
-    });
+    };
+    for (const key of Object.keys(partial) as (keyof Settings)[]) {
+      if (partial[key] === undefined) delete next[key];
+    }
+    await db.settings.upsert(next);
   };
 
   const value: SettingsContextValue = {
@@ -137,6 +153,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setDateFormat: (dateFormat) => updateSettings({ dateFormat }),
     setAnalyticsConsent: (value) => updateSettings({ analyticsConsent: value }),
     setCookiesConsent: (value) => updateSettings({ cookiesConsent: value }),
+    setHomeAirport: (value) => updateSettings({ homeAirport: value }),
   };
 
   return (

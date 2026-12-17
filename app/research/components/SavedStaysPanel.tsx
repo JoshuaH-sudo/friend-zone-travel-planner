@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useState,
   type ClipboardEvent,
@@ -28,12 +30,27 @@ import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useSearchDates } from "./SearchDatesContext";
+import {
+  FlightFields,
+  FlightSummary,
+} from "@/components/research/FlightFields";
+import {
+  flightDates,
+  flightDraft,
+  flightFromDraft,
+  type FlightDraft,
+} from "@/lib/saved-items/flight";
+import type { BoardPlace } from "@/lib/rxdb-schema";
+import type { PlaceRef } from "@/lib/places/types";
+import { PlaceCombobox } from "@/components/places/PlaceCombobox";
+import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
+import { useSearchDates, useSearchPlaces, type SearchPlaces } from "./SearchDatesContext";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
   compareOptions,
   groupByDates,
   groupByPlatform,
+  isStayLike,
   parseStayUrl,
   priceBreakdown,
   useSavedStays,
@@ -46,6 +63,15 @@ import {
 } from "./useSavedStays";
 
 const GROUP_KEY = "fzt-saved-stays-group";
+
+/**
+ * The board's places, for the flight form's From and To suggestions, and
+ * how to add one from there.
+ */
+const BoardPlacesContext = createContext<{
+  places?: BoardPlace[];
+  createPlace?: (name: string) => void;
+}>({});
 
 type GroupBy = "platform" | "dates" | "destination";
 
@@ -105,7 +131,11 @@ function StayPrice({ stay }: { stay: SavedStay }) {
   if (stay.price === undefined || !stay.currency) return null;
   const currency = stay.currency;
   const same = currency === defaultCurrency;
-  const { perNight, total } = priceBreakdown(stay);
+  // Flights, trains and activities have no nights: their price is a total.
+  const isStay = isStayLike(stay);
+  const { perNight, total } = isStay
+    ? priceBreakdown(stay)
+    : { perNight: undefined, total: stay.price };
   const shown = (amount: number) =>
     same
       ? money(amount, currency, locale)
@@ -145,7 +175,7 @@ function StayPrice({ stay }: { stay: SavedStay }) {
         >
           {t("enteredAs", {
             price: basisText(
-              stay.priceBasis ?? "night",
+              isStay ? (stay.priceBasis ?? "night") : "total",
               money(stay.price, currency, locale),
             ),
           })}
@@ -155,13 +185,18 @@ function StayPrice({ stay }: { stay: SavedStay }) {
   );
 }
 
-/** "10 – 14 Mar 2027 · 4 nights", or a single date when only one is set. */
+/**
+ * "10 – 14 Mar 2027 · 4 nights", or a single date when only one is set.
+ * Without `nights` (flights and the like) the count is left off.
+ */
 function StayDatesText({
   checkIn,
   checkOut,
+  nights = true,
 }: {
   checkIn?: string;
   checkOut?: string;
+  nights?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("search.savedStays");
@@ -174,9 +209,12 @@ function StayDatesText({
   });
   let text: string;
   if (start && end) {
-    text = `${format.formatRange(start, end)} · ${t("nights", {
-      count: differenceInCalendarDays(end, start),
-    })}`;
+    const range = format.formatRange(start, end);
+    text = nights
+      ? `${range} · ${t("nights", {
+          count: differenceInCalendarDays(end, start),
+        })}`
+      : range;
   } else if (start) {
     text = t("from", { date: format.format(start) });
   } else if (end) {
@@ -198,10 +236,11 @@ function StayDatesText({
 /** Where a saved stays list reads and writes its stays. */
 export type SavedStaysSource = {
   stays: SavedStay[];
-  /** Add a link with the search's dates. */
+  /** Add a link with the search's dates, destination and airports. */
   add: (
     input: string,
     dates?: Pick<SavedStay, "checkIn" | "checkOut">,
+    places?: SearchPlaces,
   ) => "added" | "invalid" | "duplicate";
   edit: (id: string, details: StayDetails) => void;
   remove: (id: string) => void;
@@ -210,8 +249,19 @@ export type SavedStaysSource = {
    * places. Offers "Group by destination" when given.
    */
   destinations?: { key: string; name: string }[];
-  /** The destination key of a stay, from `destinations`. */
-  destinationOf?: (stay: SavedStay) => string;
+  /**
+   * The destination keys of a stay, from `destinations`: a flight on a
+   * board can be under the places at both ends.
+   */
+  destinationOf?: (stay: SavedStay) => string[];
+  /** The edit form changes a link's destination as text (not a board's). */
+  destinationEditable?: boolean;
+  /** Where the grouping choice is kept, and the grouping to start with. */
+  grouping?: { storageKey: string; initial: GroupBy };
+  /** A board's places, suggested in a flight's From and To. */
+  places?: BoardPlace[];
+  /** Add a place to the board, from a flight's From or To. */
+  createPlace?: (name: string) => void;
 };
 
 /**
@@ -219,7 +269,9 @@ export type SavedStaysSource = {
  * this device for /research.
  */
 export function SavedStaysPanel() {
-  return <SavedStaysList source={useSavedStays()} />;
+  return (
+    <SavedStaysList source={{ ...useSavedStays(), destinationEditable: true }} />
+  );
 }
 
 /** The saved stays panel over any source, e.g. a board place's items. */
@@ -227,11 +279,11 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
   const { stays, add, edit, remove, destinations, destinationOf } = source;
   const { dates, validOptions } = useSearchDates();
+  const { places } = useSearchPlaces();
   const byDestination = Boolean(destinations && destinationOf);
-  // Boards group by destination unless changed; kept apart from /research.
   const [chosenGroupBy, setGroupBy] = useGroupBy(
-    byDestination ? `${GROUP_KEY}:board` : GROUP_KEY,
-    byDestination ? "destination" : "platform",
+    source.grouping?.storageKey ?? GROUP_KEY,
+    source.grouping?.initial ?? "platform",
   );
   const groupOptions: GroupBy[] = byDestination
     ? ["destination", "platform", "dates"]
@@ -243,7 +295,11 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const destinationName =
     destinations && destinationOf && groupBy !== "destination"
       ? (stay: SavedStay) =>
-          destinations.find((d) => d.key === destinationOf(stay))?.name
+          destinationOf(stay)
+            .filter((key) => key !== "")
+            .map((key) => destinations.find((d) => d.key === key)?.name)
+            .filter(Boolean)
+            .join(" · ") || undefined
       : undefined;
   const locale = useLocale();
 
@@ -269,7 +325,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const [error, setError] = useState<string | null>(null);
 
   const submit = (text: string) => {
-    const result = add(text, dates);
+    const result = add(text, dates, places);
     if (result === "added") {
       setValue("");
       setError(null);
@@ -294,6 +350,9 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   };
 
   return (
+    <BoardPlacesContext.Provider
+      value={{ places: source.places, createPlace: source.createPlace }}
+    >
     <div className="flex flex-col gap-4">
       <form onSubmit={onSubmit} noValidate className="space-y-2">
         <Label htmlFor="saved-stay-input">{t("inputLabel")}</Label>
@@ -329,7 +388,9 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
         </p>
       ) : (
         <div className="flex flex-col gap-4" data-cy="saved-stays-list">
-          {validOptions.length >= 2 && <DateComparison stays={stays} />}
+          {validOptions.length >= 2 && (
+            <DateComparison stays={stays.filter(isStayLike)} />
+          )}
           <div
             role="radiogroup"
             aria-label={t("groupBy")}
@@ -365,11 +426,19 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
             </div>
           </div>
           {groupBy === "destination" && destinations && destinationOf
-            ? destinations
-                .map((destination) => ({
+            ? [
+                ...destinations,
+                // Links whose destination isn't listed, e.g. none at all.
+                { key: "\u0000other", name: t("noDestination") },
+              ]
+                .map((destination, _, all) => ({
                   ...destination,
-                  stays: stays.filter(
-                    (stay) => destinationOf(stay) === destination.key,
+                  stays: stays.filter((stay) =>
+                    destination.key === "\u0000other"
+                      ? !destinationOf(stay).some((key) =>
+                          all.some((d) => d.key === key),
+                        )
+                      : destinationOf(stay).includes(destination.key),
                   ),
                 }))
                 .filter((group) => group.stays.length > 0)
@@ -380,6 +449,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                     name={group.name}
                     stays={group.stays}
                     data={{ "data-destination": group.name }}
+                    destinationEditable={source.destinationEditable}
                     onEdit={edit}
                     onRemove={remove}
                   />
@@ -393,6 +463,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   stays={group.stays}
                   data={{ "data-platform": group.platform }}
                   destinationName={destinationName}
+                  destinationEditable={source.destinationEditable}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -405,6 +476,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   stays={group.stays}
                   data={{ "data-dates": group.key }}
                   destinationName={destinationName}
+                  destinationEditable={source.destinationEditable}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -412,6 +484,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
         </div>
       )}
     </div>
+    </BoardPlacesContext.Provider>
   );
 }
 
@@ -422,6 +495,7 @@ function StayGroupSection({
   stays,
   data,
   destinationName,
+  destinationEditable,
   onEdit,
   onRemove,
 }: {
@@ -431,6 +505,7 @@ function StayGroupSection({
   data: Record<`data-${string}`, string>;
   /** The destination to show beside each link, if any. */
   destinationName?: (stay: SavedStay) => string | undefined;
+  destinationEditable?: boolean;
   onEdit: (id: string, details: StayDetails) => void;
   onRemove: (id: string) => void;
 }) {
@@ -452,6 +527,7 @@ function StayGroupSection({
             key={stay.id}
             stay={stay}
             destination={destinationName?.(stay)}
+            destinationEditable={destinationEditable}
             onEdit={(details) => onEdit(stay.id, details)}
             onRemove={() => onRemove(stay.id)}
           />
@@ -579,48 +655,79 @@ function CheapestBadge({ label, cy }: { label: string; cy: string }) {
 
 /** Edit form values, all as typed. */
 type Draft = Record<
-  "name" | "price" | "currency" | "checkIn" | "checkOut" | "notes",
+  | "name"
+  | "price"
+  | "currency"
+  | "checkIn"
+  | "checkOut"
+  | "notes"
+  | "destination",
   string
-> & { priceBasis: PriceBasis };
+> & {
+  priceBasis: PriceBasis;
+  /** Flights only: times, zones and stops in place of the dates. */
+  flight: FlightDraft;
+};
 
 const emptyDraft: Draft = {
   name: "",
+  destination: "",
   price: "",
   currency: "",
   priceBasis: "night",
   checkIn: "",
   checkOut: "",
   notes: "",
+  flight: flightDraft(undefined, "UTC"),
 };
 
 function StayRow({
   stay,
   destination,
+  destinationEditable,
   onEdit,
   onRemove,
 }: {
   stay: SavedStay;
   /** Where the link is saved to, e.g. a board's place. */
   destination?: string;
+  /** Offer the destination in the edit form, as text. */
+  destinationEditable?: boolean;
   onEdit: (details: StayDetails) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations("search.savedStays");
-  const { defaultCurrency } = useSettings();
+  const tr = useTranslations("research");
+  const { defaultCurrency, timezone } = useSettings();
   const { dates } = useSearchDates();
   const [editing, setEditing] = useState(false);
+  const isStay = isStayLike(stay);
+  const isFlight = stay.kind === "flight";
+  const { places: boardPlaces, createPlace } = useContext(BoardPlacesContext);
+  // The destination field is the search's place field.
+  const tripStops = useTripStopPlaces();
+  const [pickedDestination, setPickedDestination] = useState<PlaceRef>();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
 
   const startEditing = () => {
+    // A link saved before dates were chosen picks up the search's dates.
+    const checkIn =
+      stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? ""));
+    const checkOut =
+      stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? ""));
     setDraft({
       name: stay.name ?? "",
       price: stay.price?.toString() ?? "",
       currency: stay.currency ?? defaultCurrency,
-      priceBasis: stay.priceBasis ?? "night",
-      // A link saved before dates were chosen picks up the search's dates.
-      checkIn: stay.checkIn ?? (stay.checkOut ? "" : (dates.checkIn ?? "")),
-      checkOut: stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? "")),
+      priceBasis: isStay ? (stay.priceBasis ?? "night") : "total",
+      checkIn,
+      checkOut,
       notes: stay.notes ?? "",
+      destination: stay.destination ?? "",
+      flight: flightDraft(stay.flight, timezone, {
+        start: checkIn || undefined,
+        end: checkOut || undefined,
+      }),
     });
     setEditing(true);
   };
@@ -628,6 +735,21 @@ function StayRow({
   const save = (event: FormEvent) => {
     event.preventDefault();
     const price = draft.price.trim() ? Number(draft.price) : undefined;
+    if (isFlight) {
+      // The list groups a flight by the days of its times.
+      const flight = flightFromDraft(draft.flight);
+      const times = flightDates(flight);
+      onEdit({
+        ...draft,
+        price:
+          price !== undefined && Number.isFinite(price) ? price : undefined,
+        checkIn: times.start?.slice(0, 10),
+        checkOut: times.end?.slice(0, 10),
+        flight,
+      });
+      setEditing(false);
+      return;
+    }
     const start = parseLocalDate(draft.checkIn);
     const end = parseLocalDate(draft.checkOut);
     onEdit({
@@ -635,6 +757,7 @@ function StayRow({
       price: price !== undefined && Number.isFinite(price) ? price : undefined,
       // Drop a check-out that isn't after check-in.
       checkOut: end && (!start || end > start) ? draft.checkOut : undefined,
+      flight: undefined,
     });
     setEditing(false);
   };
@@ -642,6 +765,16 @@ function StayRow({
   const id = (key: keyof Draft | "dates") => `stay-${stay.id}-${key}`;
   const change = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
+
+  const when = stay.flight ? (
+    <FlightSummary flight={stay.flight} />
+  ) : (
+    <StayDatesText
+      checkIn={stay.checkIn}
+      checkOut={stay.checkOut}
+      nights={isStay}
+    />
+  );
 
   return (
     <li className="p-3" data-cy="saved-stay-card">
@@ -673,6 +806,15 @@ function StayRow({
           )}
           {!editing && (
             <div className="mt-0.5 space-y-0.5 text-sm">
+              {!isStay && (
+                <span
+                  className="bg-muted text-muted-foreground inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                  data-cy="saved-stay-kind"
+                  data-kind={stay.kind}
+                >
+                  {tr(`kinds.${stay.kind}`)}
+                </span>
+              )}
               <StayPrice stay={stay} />
               {destination ? (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -685,10 +827,10 @@ function StayRow({
                       <span className="truncate">{destination}</span>
                     </span>
                   )}
-                  <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                  {when}
                 </div>
               ) : (
-                <StayDatesText checkIn={stay.checkIn} checkOut={stay.checkOut} />
+                when
               )}
               {stay.notes && (
                 <p
@@ -768,47 +910,85 @@ function StayRow({
                 />
               </div>
             </div>
-            <div
-              role="radiogroup"
-              aria-label={t("fields.priceBasis")}
-              className="bg-muted inline-flex rounded-full p-0.5"
-              data-cy="saved-stay-edit-basis"
-            >
-              {(["night", "total"] as const).map((basis) => (
-                <button
-                  key={basis}
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.priceBasis === basis}
-                  onClick={() => setDraft((d) => ({ ...d, priceBasis: basis }))}
-                  className={cn(
-                    "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
-                    draft.priceBasis === basis
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                  data-cy={`saved-stay-edit-basis-${basis}`}
-                >
-                  {t(basis === "total" ? "basisTotal" : "basisNight")}
-                </button>
-              ))}
-            </div>
+            {isStay && (
+              <div
+                role="radiogroup"
+                aria-label={t("fields.priceBasis")}
+                className="bg-muted inline-flex rounded-full p-0.5"
+                data-cy="saved-stay-edit-basis"
+              >
+                {(["night", "total"] as const).map((basis) => (
+                  <button
+                    key={basis}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.priceBasis === basis}
+                    onClick={() =>
+                      setDraft((d) => ({ ...d, priceBasis: basis }))
+                    }
+                    className={cn(
+                      "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
+                      draft.priceBasis === basis
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    data-cy={`saved-stay-edit-basis-${basis}`}
+                  >
+                    {t(basis === "total" ? "basisTotal" : "basisNight")}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="space-y-1">
-            <Label htmlFor={id("dates")} className="text-xs">
-              {t("fields.dates")}
-            </Label>
-            <DateRangePicker
-              id={id("dates")}
-              from={draft.checkIn}
-              to={draft.checkOut}
-              onChange={({ from, to }) =>
-                setDraft((d) => ({ ...d, checkIn: from, checkOut: to }))
-              }
-              placeholder={t("datePlaceholder")}
-              data-cy="saved-stay-edit-dates"
+          {isFlight ? (
+            <FlightFields
+              idPrefix={id("flight")}
+              places={boardPlaces}
+              onCreatePlace={createPlace}
+              value={draft.flight}
+              onChange={(flight) => setDraft((d) => ({ ...d, flight }))}
             />
-          </div>
+          ) : (
+            <div className="space-y-1">
+              <Label htmlFor={id("dates")} className="text-xs">
+                {t("fields.dates")}
+              </Label>
+              <DateRangePicker
+                id={id("dates")}
+                from={draft.checkIn}
+                to={draft.checkOut}
+                onChange={({ from, to }) =>
+                  setDraft((d) => ({ ...d, checkIn: from, checkOut: to }))
+                }
+                placeholder={t("datePlaceholder")}
+                data-cy="saved-stay-edit-dates"
+              />
+            </div>
+          )}
+          {destinationEditable && (
+            <div className="space-y-1">
+              <Label htmlFor={id("destination")} className="text-xs">
+                {t("fields.destination")}
+              </Label>
+              <PlaceCombobox
+                field={{
+                  name: "destination",
+                  id: id("destination"),
+                  value: draft.destination,
+                  onChange: (value) =>
+                    setDraft((d) => ({ ...d, destination: value })),
+                  onBlur: () => {},
+                  invalid: false,
+                  placeholder: t("destinationPlaceholder"),
+                  required: false,
+                  "data-cy": "saved-stay-edit-destination",
+                }}
+                place={pickedDestination}
+                onPlaceChange={setPickedDestination}
+                ownPlaces={tripStops}
+              />
+            </div>
+          )}
           <div className="space-y-1">
             <Label htmlFor={id("notes")} className="text-xs">
               {t("fields.notes")}

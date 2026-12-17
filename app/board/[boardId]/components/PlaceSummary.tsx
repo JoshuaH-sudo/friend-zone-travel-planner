@@ -78,7 +78,7 @@ export function PlaceSummary({
       </dl>
       {missing.length > 0 && (
         <p className="text-accent pt-2 text-xs" data-cy="place-summary-missing">
-          {missing.includes("nights") ? t("setNights") : t("setTravellers")}
+          {missing.includes("dates") ? t("setStayDates") : t("setTravellers")}
         </p>
       )}
     </div>

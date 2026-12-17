@@ -88,6 +88,28 @@ export type SavedItemStatus = (typeof SAVED_ITEM_STATUSES)[number];
 export const SAVED_ITEM_PRICE_BASES = ["night", "total", "person"] as const;
 export type SavedItemPriceBasis = (typeof SAVED_ITEM_PRICE_BASES)[number];
 
+/**
+ * One direction of a saved flight. Times are wall-clock ("YYYY-MM-DDTHH:MM",
+ * or a bare date) in their own IANA time zone, as the airline shows them.
+ */
+export type FlightLeg = {
+  /** The places flown from and to, as searched, e.g. "Potsdam". */
+  fromPlace?: string;
+  toPlace?: string;
+  /** Their IATA airport or city codes, e.g. "BER" or "LON". */
+  from?: string;
+  to?: string;
+  depart?: string;
+  departZone?: string;
+  arrive?: string;
+  arriveZone?: string;
+  /** 0 for a direct flight. */
+  stops?: number;
+};
+
+/** A saved flight's legs; one way has no return. */
+export type FlightDetails = { outbound: FlightLeg; return?: FlightLeg };
+
 /** A link or note the user is still deciding on. */
 export type SavedItemDocument = {
   id: string;
@@ -97,6 +119,11 @@ export type SavedItemDocument = {
   boardId?: string;
   /** A place on the item's board; none means "No place". */
   placeId?: string;
+  /**
+   * The place was chosen by hand, so a flight is filed only under it, not
+   * also under the places it flies from and to.
+   */
+  placePinned?: boolean;
   kind: SavedItemKind;
   /** Notes are stored as "idea"; the UI hides their status. */
   status: SavedItemStatus;
@@ -108,9 +135,14 @@ export type SavedItemDocument = {
   price?: number;
   currency?: Currency;
   priceBasis?: SavedItemPriceBasis;
-  /** "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". */
+  /**
+   * "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM". For a flight with `flight` set, the
+   * outbound departure and the return's departure (or the arrival).
+   */
   startDate?: string;
   endDate?: string;
+  /** Flights only: times, time zones and stops of each leg. */
+  flight?: FlightDetails;
   /** The accommodation or transport created when the item was booked. */
   bookedRef?: { collection: "accommodations" | "transports"; id: string };
   createdAt: number;
@@ -118,7 +150,20 @@ export type SavedItemDocument = {
 };
 
 /** A named group on a board, such as a candidate city. */
-export type BoardPlace = { id: string; name: string };
+export type BoardPlace = {
+  id: string;
+  name: string;
+  /** The airport or city code the user chose for flights there. */
+  airportCode?: string;
+};
+
+/** The airport flights usually start from, set in Settings. */
+export type HomeAirport = {
+  /** IATA airport or city code, e.g. `LGW` or `LON`. */
+  code: string;
+  /** The place to show in the search's From field, e.g. "London". */
+  label: string;
+};
 
 export const BOARD_MAX_PLACES = 12;
 
@@ -164,6 +209,7 @@ export type UserSettingsDocument = {
   cookiesConsent?: boolean;
   /** Set once boards have been made for trips that had saved items. */
   boardsBackfilled?: boolean;
+  homeAirport?: HomeAirport;
 };
 
 // RxDB Schemas
@@ -456,8 +502,23 @@ export const expenseSchema: RxJsonSchema<ExpenseDocument> = {
   indexes: ["tripId"],
 };
 
+const flightLegSchema = {
+  type: "object",
+  properties: {
+    fromPlace: { type: "string", maxLength: 100 },
+    toPlace: { type: "string", maxLength: 100 },
+    from: { type: "string", minLength: 3, maxLength: 3 },
+    to: { type: "string", minLength: 3, maxLength: 3 },
+    depart: { type: "string", maxLength: 20 },
+    departZone: { type: "string", maxLength: 64 },
+    arrive: { type: "string", maxLength: 20 },
+    arriveZone: { type: "string", maxLength: 64 },
+    stops: { type: "integer", minimum: 0, maximum: 9 },
+  },
+} as const;
+
 export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
-  version: 1,
+  version: 2,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -465,6 +526,7 @@ export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
     tripId: { type: "string", maxLength: 100, ref: "trips" },
     boardId: { type: "string", maxLength: 100, ref: "boards" },
     placeId: { type: "string", maxLength: 100 },
+    placePinned: { type: "boolean" },
     kind: { type: "string", enum: [...SAVED_ITEM_KINDS] },
     status: { type: "string", enum: [...SAVED_ITEM_STATUSES] },
     url: { type: "string", maxLength: 2000 },
@@ -481,6 +543,11 @@ export const savedItemSchema: RxJsonSchema<SavedItemDocument> = {
     priceBasis: { type: "string", enum: [...SAVED_ITEM_PRICE_BASES] },
     startDate: { type: "string", maxLength: 20 },
     endDate: { type: "string", maxLength: 20 },
+    flight: {
+      type: "object",
+      properties: { outbound: flightLegSchema, return: flightLegSchema },
+      required: ["outbound"],
+    },
     bookedRef: {
       type: "object",
       properties: {
@@ -519,7 +586,7 @@ const timestamp = {
 } as const;
 
 export const boardSchema: RxJsonSchema<BoardDocument> = {
-  version: 0,
+  version: 1,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -545,6 +612,7 @@ export const boardSchema: RxJsonSchema<BoardDocument> = {
         properties: {
           id: { type: "string", maxLength: 100 },
           name: { type: "string", maxLength: 100 },
+          airportCode: { type: "string", minLength: 3, maxLength: 3 },
         },
         required: ["id", "name"],
       },
@@ -640,7 +708,7 @@ export type SavedItemCollection = RxCollection<
 export const USER_SETTINGS_ID = "user-settings";
 
 export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
-  version: 4,
+  version: 5,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -672,6 +740,14 @@ export const userSettingsSchema: RxJsonSchema<UserSettingsDocument> = {
     },
     boardsBackfilled: {
       type: "boolean",
+    },
+    homeAirport: {
+      type: "object",
+      properties: {
+        code: { type: "string", minLength: 3, maxLength: 3 },
+        label: { type: "string", maxLength: 100 },
+      },
+      required: ["code", "label"],
     },
   },
   required: ["id", "defaultCurrency", "language", "timezone", "dateFormat"],

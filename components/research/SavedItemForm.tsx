@@ -22,8 +22,18 @@ import {
 } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { placeOf } from "@/lib/saved-items/place";
+import { flightPlaceId, placeOf, samePlace } from "@/lib/saved-items/place";
+import { newPlace, patchBoard } from "@/lib/boards";
+import { BOARD_MAX_PLACES } from "@/lib/rxdb-schema";
+import { toast } from "sonner";
+import {
+  flightDates,
+  flightDraft,
+  flightFromDraft,
+  type FlightDraft,
+} from "@/lib/saved-items/flight";
 import { useBoards } from "./hooks";
+import { FlightFields } from "./FlightFields";
 import type {
   SavedItemDocument,
   SavedItemKind,
@@ -43,6 +53,8 @@ export type SavedItemChanges = Pick<
   | "endDate"
   | "boardId"
   | "placeId"
+  | "placePinned"
+  | "flight"
 >;
 
 const LINK_KINDS: Exclude<SavedItemKind, "note">[] = [
@@ -86,6 +98,8 @@ type Draft = {
   boardId: string;
   /** "" for no place. */
   placeId: string;
+  /** Flights only: times, zones and stops of each leg. */
+  flight: FlightDraft;
 };
 
 export function SavedItemForm({
@@ -100,8 +114,10 @@ export function SavedItemForm({
   onSave: (changes: SavedItemChanges) => Promise<void>;
 }) {
   const t = useTranslations("research");
-  const { defaultCurrency } = useSettings();
-  const boards = useBoards(useDatabase());
+  const { defaultCurrency, timezone } = useSettings();
+  const db = useDatabase();
+  const tb = useTranslations("boards.search");
+  const boards = useBoards(db);
   const [draft, setDraft] = useState<Draft>(() => {
     const dates = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
     return {
@@ -115,9 +131,25 @@ export function SavedItemForm({
       end: dates.end,
       boardId: item.boardId ?? "",
       placeId: item.placeId ?? "",
+      flight: flightDraft(item.flight, timezone, {
+        start: item.startDate,
+        end: item.endDate,
+      }),
     };
   });
   const board = boards.find((b) => b.id === draft.boardId);
+
+  /** Add a place to the item's board from a flight's From or To. */
+  const createPlace = (name: string) => {
+    if (!board || board.places.length >= BOARD_MAX_PLACES) return;
+    if (board.places.some((p) => samePlace(p.name, name))) return;
+    patchBoard(db, board.id, { places: [...board.places, newPlace(name)] })
+      .then(() => toast.success(tb("placeAdded", { name: name.trim() })))
+      .catch((error) => {
+        console.error(error);
+        toast.error(tb("saveError"));
+      });
+  };
   const isNote = draft.kind === "note";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -134,6 +166,11 @@ export function SavedItemForm({
           : basesFor(kind)[0],
         start: dates.start,
         end: dates.end,
+        // A flight starts from the dates the other kind had.
+        flight:
+          kind === "flight" && d.kind !== "flight"
+            ? flightDraft(undefined, timezone, { start: d.start, end: d.end })
+            : d.flight,
       };
     });
 
@@ -150,11 +187,22 @@ export function SavedItemForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const text = (v: string) => v.trim() || undefined;
-    const where = {
+    const placeId =
+      board && board.places.some((p) => p.id === draft.placeId)
+        ? draft.placeId
+        : undefined;
+    // A place changed by hand on the same board is a choice; a new board's
+    // matched place isn't.
+    const placeChanged =
+      (draft.boardId || undefined) === item.boardId &&
+      (placeId ?? "") !== (item.placeId ?? "");
+    const where: Pick<SavedItemChanges, "boardId" | "placeId" | "placePinned"> = {
       boardId: draft.boardId || undefined,
-      placeId:
-        board && board.places.some((p) => p.id === draft.placeId)
-          ? draft.placeId
+      placeId,
+      placePinned: placeChanged
+        ? true
+        : (draft.boardId || undefined) === item.boardId
+          ? item.placePinned
           : undefined,
     };
     if (isNote) {
@@ -167,6 +215,29 @@ export function SavedItemForm({
       Number.isFinite(number) && number >= 0
         ? Math.round(number * 100) / 100
         : undefined;
+    if (draft.kind === "flight") {
+      const flight = flightFromDraft(draft.flight);
+      const dates = flightDates(flight);
+      // With no place chosen, a flight goes under the place it flies to.
+      if (board && !where.placeId && !where.placePinned) {
+        where.placeId = flightPlaceId(flight, board.places);
+      }
+      await onSave({
+        kind: "flight",
+        name: text(draft.name),
+        notes: text(draft.notes),
+        price,
+        currency:
+          price !== undefined ? draft.currency || defaultCurrency : undefined,
+        priceBasis: price !== undefined ? draft.priceBasis : undefined,
+        startDate: dates.start,
+        endDate: dates.end,
+        flight,
+        ...where,
+      });
+      onOpenChange(false);
+      return;
+    }
     // A stay's check-out has to be after check-in; an arrival after departure.
     const end =
       draft.end && (!draft.start || draft.end > draft.start)
@@ -181,6 +252,7 @@ export function SavedItemForm({
       priceBasis: price !== undefined ? draft.priceBasis : undefined,
       startDate: text(draft.start),
       endDate: draft.kind === "activity" ? undefined : end,
+      flight: undefined,
       ...where,
     });
     onOpenChange(false);
@@ -296,7 +368,16 @@ export function SavedItemForm({
                   />
                 </div>
               )}
-              {(draft.kind === "flight" || draft.kind === "train") && (
+              {draft.kind === "flight" && (
+                <FlightFields
+                  idPrefix={id("flight")}
+                  places={board?.places}
+                  onCreatePlace={board ? createPlace : undefined}
+                  value={draft.flight}
+                  onChange={(flight) => set("flight", flight)}
+                />
+              )}
+              {draft.kind === "train" && (
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <div className="space-y-1">
                     <Label htmlFor={id("departure")}>

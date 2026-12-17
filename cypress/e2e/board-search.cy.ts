@@ -105,6 +105,78 @@ describe("Research in a board", () => {
     cy.get("[data-cy=saved-stay-card]").should("have.length", 3);
   });
 
+  it("saves a flight link with the search's airports → shown on the board", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+    chooseDestination("Lisbon");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    pasteLink("https://www.skyscanner.de/transport/flights/ber/lis/");
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]")
+      .find("[data-cy=flight-summary-outbound]")
+      .should("contain.text", "Potsdam (BER) → Lisbon (LIS)");
+
+    // The flight's form offers the board's places, as the search does.
+    cy.get("[data-cy=saved-stay-group][data-destination=Lisbon]")
+      .find("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Lisbon").clear();
+    cy.get("[data-cy=destination-option]").should("contain", "Lisbon").and("contain", "Porto");
+    cy.contains("[data-cy=destination-option]", "Porto").click();
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Porto");
+    cy.get("[data-cy=flight-outbound-to]").should("have.value", "OPO");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=flight-summary-outbound]").should(
+      "contain.text",
+      "Potsdam (BER) → Porto (OPO)",
+    );
+
+    showColumns();
+    // The flight now goes to Porto, so it is filed there. Column cards are
+    // short on room: just the codes.
+    column("Porto")
+      .find("[data-cy=board-item][data-kind=flight] [data-cy=flight-summary]")
+      .should("contain.text", "BER → OPO");
+    column("Lisbon").find("[data-cy=board-item][data-kind=flight]").should("not.exist");
+  });
+
+  it("adds places from a flight's From and To → filed under both, in both columns", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    pasteLink("https://www.skyscanner.de/transport/flights/ber/tyo/");
+    cy.get("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+
+    // From and To offer to add a new place, as the search does.
+    cy.get("[data-cy=flight-outbound-fromPlace]").clear().type("Berlin");
+    cy.contains("[data-cy=origin-create]", "Berlin").click();
+    cy.contains("Added Berlin to places").should("be.visible");
+    cy.get("[data-cy=flight-outbound-toPlace]").clear().type("Tokyo");
+    cy.contains("[data-cy=destination-create]", "Tokyo").click();
+    cy.contains("Added Tokyo to places").should("be.visible");
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Tokyo");
+    cy.get("[data-cy=saved-stay-save]").click();
+
+    // The saved list has it under both places.
+    cy.get("[data-cy=saved-stay-group][data-destination=Berlin]")
+      .find("[data-cy=flight-summary]")
+      .should("contain.text", "Berlin");
+    cy.get("[data-cy=saved-stay-group][data-destination=Tokyo]")
+      .find("[data-cy=flight-summary]")
+      .should("contain.text", "Tokyo");
+
+    // So do the place columns.
+    showColumns();
+    column("Berlin").find("[data-cy=board-item][data-kind=flight]").should("have.length", 1);
+    column("Tokyo").find("[data-cy=board-item][data-kind=flight]").should("have.length", 1);
+  });
+
   it("edits and removes a saved link → the board item changes too", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();
@@ -160,6 +232,35 @@ describe("Research in a board", () => {
     // The board's own paste bar gives way to the saved links input.
     cy.get("[data-cy=research-paste]").should("not.exist");
     cy.get("[data-cy=saved-stay-input]").should("have.length", 1);
+  });
+
+  it("remembers the airport chosen for each place", () => {
+    seed();
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Porto");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "OPO");
+    // A code chosen for Porto is kept with the place.
+    cy.get("[data-cy=search-destinationCode-input]").clear().type("FAO");
+    cy.location("pathname").then((path) => visit(path));
+    cy.get("[data-cy=board-view-research]").click();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "FAO");
+    cy.get("[data-cy=search-destinationCode-note]").should(
+      "contain",
+      "Saved for this place",
+    );
+    // Other places fill in as usual, and Porto's code comes back.
+    cy.get("[data-cy=search-destination-input]").clear().type("Lisbon{enter}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    cy.get("[data-cy=search-destination-input]").clear().type("Porto{enter}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "FAO");
+    // From picks board places too, and gets the same saved code.
+    cy.get("[data-cy=search-origin-input]").clear().type("Porto{enter}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "FAO");
+    // Clearing it goes back to the airport found for the place.
+    cy.get("[data-cy=search-destinationCode-input]").clear().blur();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "OPO");
   });
 
   it("saves a found link into the chosen place with the board's search dates", () => {
@@ -235,7 +336,7 @@ describe("New board from /research", () => {
       },
     });
     cy.get("[data-cy=accommodation-search-form]").should("be.visible");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     cy.get("[data-cy=search-adults-input]").clear().type("3");
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-input-0]").type("8");
@@ -248,14 +349,13 @@ describe("New board from /research", () => {
       cy.get("[data-cy=board-form-name]").should("have.value", "Lisbon");
       cy.get("[data-cy=board-form-places]").should("have.value", "Lisbon");
       cy.get("[data-cy=board-form-travellers]").should("have.value", "4");
-      cy.get("[data-cy=board-form-nights]").should("have.value", "4");
       cy.get("[data-cy=search-copy-stays]").should("be.checked");
       cy.contains("Add my 2 saved stays");
       cy.get("[data-cy=board-form-save]").click();
     });
     cy.location("pathname").should("match", /^\/board\//);
     cy.get("[data-cy=board-title]").should("have.text", "Lisbon");
-    cy.get("[data-cy=board-details]").should("contain", "4 nights");
+    cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
     showColumns();
     column("Lisbon").find("[data-cy=board-item]").should("have.length", 2);
     boardItem("Alfama loft").find("[data-cy=board-item-price]").should("contain", "/ night");

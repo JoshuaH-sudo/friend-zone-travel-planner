@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import posthog from "posthog-js";
-import { BedDouble, Bookmark } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import {
@@ -18,7 +18,7 @@ import {
   type BoardDocument,
   type SavedItemDocument,
 } from "@/lib/rxdb-schema";
-import { AccommodationSearchForm } from "@/app/research/components/AccommodationSearchForm";
+import { TravelSearchForm } from "@/app/research/components/TravelSearchForm";
 import {
   SavedStaysList,
   type SavedStaysSource,
@@ -29,13 +29,20 @@ import {
   parseStayUrl,
   type SavedStay,
 } from "@/app/research/components/useSavedStays";
-import { DestinationCombobox } from "./DestinationCombobox";
+import { flightDates, flightFromSearch } from "@/lib/saved-items/flight";
+import {
+  boardPlaceNamed,
+  flightPlaceId,
+  placeIdsOf,
+} from "@/lib/saved-items/place";
 
 /** A board item with a link, as the saved stays list shows it. */
 function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
   return {
     id: item.id,
     url: item.url,
+    // Items with a link are never notes.
+    kind: item.kind === "note" ? "link" : item.kind,
     platform: item.platform ?? new URL(item.url).hostname,
     name: item.name,
     price: item.price,
@@ -47,9 +54,11 @@ function stayOf(item: SavedItemDocument & { url: string }): SavedStay {
         : item.priceBasis === "night"
           ? "night"
           : "total",
-    checkIn: item.startDate,
-    checkOut: item.endDate,
+    // A flight's dates carry times; the list groups by day.
+    checkIn: item.flight ? item.startDate?.slice(0, 10) : item.startDate,
+    checkOut: item.flight ? item.endDate?.slice(0, 10) : item.endDate,
     notes: item.notes,
+    flight: item.flight,
   };
 }
 
@@ -64,22 +73,20 @@ function useBoardStays(
   const tb = useTranslations("boards");
   const db = useDatabase();
 
-  const { stays, placeOf } = useMemo(() => {
-    const known = new Set(board.places.map((p) => p.id));
-    const placeOf = new Map<string, string>();
+  // A flight is under its own place and the places at both its ends.
+  const { stays, placesOf } = useMemo(() => {
+    const placesOf = new Map<string, string[]>();
     const stays = items
       .filter((item): item is SavedItemDocument & { url: string } =>
         Boolean(item.url),
       )
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((item) => {
-        placeOf.set(
-          item.id,
-          item.placeId && known.has(item.placeId) ? item.placeId : "",
-        );
+        const ids = placeIdsOf(item, board.places);
+        placesOf.set(item.id, ids.length > 0 ? ids : [""]);
         return stayOf(item);
       });
-    return { stays, placeOf };
+    return { stays, placesOf };
   }, [items, board.places]);
 
   return {
@@ -88,15 +95,22 @@ function useBoardStays(
       ...board.places.map((p) => ({ key: p.id, name: p.name })),
       { key: "", name: tb("noPlace") },
     ],
-    destinationOf: (stay) => placeOf.get(stay.id) ?? "",
-    add: (input, dates = {}) => {
+    destinationOf: (stay) => placesOf.get(stay.id) ?? [""],
+    // Boards group by destination unless changed; kept apart from /research.
+    places: board.places,
+    grouping: {
+      storageKey: "fzt-saved-stays-group:board",
+      initial: "destination",
+    },
+    add: (input, dates = {}, places) => {
       const url = parseStayUrl(input);
       if (!url) return "invalid";
       // A link is kept once per place.
       if (
         stays.some(
           (stay) =>
-            stay.url === url && (placeOf.get(stay.id) ?? "") === (placeId ?? ""),
+            stay.url === url &&
+            (placesOf.get(stay.id) ?? [""]).includes(placeId ?? ""),
         )
       ) {
         return "duplicate";
@@ -105,6 +119,22 @@ function useBoardStays(
       if (dates.checkIn && dates.checkOut) {
         item.startDate = dates.checkIn;
         item.endDate = dates.checkOut;
+      }
+      // A flight takes the search's airports, leaving on its dates.
+      const flight =
+        item.kind === "flight" && places
+          ? flightFromSearch(places, dates)
+          : undefined;
+      if (flight) {
+        item.flight = flight;
+        // A flight belongs to the board place it goes to.
+        const to = flightPlaceId(flight, board.places);
+        if (to) item.placeId = to;
+        const times = flightDates(flight);
+        item.startDate = times.start;
+        item.endDate = times.end;
+        if (!item.startDate) delete item.startDate;
+        if (!item.endDate) delete item.endDate;
       }
       db.savedItems
         .insert(item)
@@ -127,14 +157,24 @@ function useBoardStays(
     edit: (id, edited) => {
       // Blank fields are removed, not saved as "" (a blank name hid the link).
       const details = cleanStayDetails(edited);
+      // A flight keeps its times in its dates, and belongs to the board
+      // place it goes to once it goes to one, unless its place was chosen
+      // by hand.
+      const times = flightDates(details.flight);
+      const current = items.find((item) => item.id === id);
+      const to = current?.placePinned
+        ? undefined
+        : flightPlaceId(details.flight, board.places);
       void patchSavedItem(db, id, {
         name: details.name,
         price: details.price,
         currency: details.currency,
         priceBasis: details.priceBasis,
-        startDate: details.checkIn,
-        endDate: details.checkOut,
+        startDate: times.start ?? details.checkIn,
+        endDate: times.end ?? details.checkOut,
         notes: details.notes,
+        flight: details.flight,
+        ...(to ? { placeId: to } : {}),
       });
     },
     remove: (id) => {
@@ -146,12 +186,9 @@ function useBoardStays(
   };
 }
 
-/** The board place named `name`, ignoring case and spaces around it. */
+/** The board place `name` is: "Tokyo, Japan" is "Tokyo" (`samePlace`). */
 function placeNamed(board: BoardDocument, name: string) {
-  const wanted = name.trim().toLowerCase();
-  return wanted
-    ? board.places.find((p) => p.name.trim().toLowerCase() === wanted)
-    : undefined;
+  return boardPlaceNamed(board.places, name);
 }
 
 /**
@@ -175,8 +212,34 @@ export function BoardSearch({
   const leading =
     places.find((p) => p.id === board.leadingPlaceId) ?? places[0];
   const [destination, setDestination] = useState(leading?.name ?? "");
+  const boardPlaceNames = useMemo(() => places.map((p) => p.name), [places]);
   const place = placeNamed(board, destination);
   const source = useBoardStays(board, items, place?.id, place?.name);
+
+  // Airports chosen for places on this board come back for that place.
+  const savedCodeFor = useCallback(
+    (name: string) => placeNamed(board, name)?.airportCode,
+    [board],
+  );
+  // From and To both pick board places, so a code is the place's either way.
+  const saveAirportCode = (
+    _which: "origin" | "destination",
+    name: string,
+    code: string,
+  ) => {
+    const target = placeNamed(board, name);
+    if (!target || (target.airportCode ?? "") === code) return;
+    patchBoard(db, board.id, {
+      places: places.map((p) => {
+        if (p.id !== target.id) return p;
+        const { airportCode: _old, ...rest } = p;
+        return code ? { ...rest, airportCode: code } : rest;
+      }),
+    }).catch((error) => {
+      console.error(error);
+      toast.error(t("saveError"));
+    });
+  };
 
   const createPlace = (name: string) => {
     if (placeNamed(board, name) || places.length >= BOARD_MAX_PLACES) return;
@@ -212,7 +275,7 @@ export function BoardSearch({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SavedStaysList source={source} />
+            <SavedStaysList source={{ ...source, createPlace }} />
           </CardContent>
         </Card>
 
@@ -220,36 +283,26 @@ export function BoardSearch({
           className="shadow-soft rounded-2xl border"
           data-cy="accommodation-search-section"
         >
-          <CardHeader className="flex flex-row items-center gap-3">
-            <BedDouble className="text-primary" aria-hidden />
-            <CardTitle>
-              <h2 className="text-xl font-semibold">
-                {ts("accommodationTitle")}
-              </h2>
-            </CardTitle>
-          </CardHeader>
           <CardContent className="space-y-4">
-            <AccommodationSearchForm
+            <h2 className="sr-only">{ts("searchTitle")}</h2>
+            <TravelSearchForm
               initialValues={{
                 destination: leading?.name ?? "",
+                ...(board.origin ? { origin: board.origin } : {}),
                 ...(board.travellers
                   ? { adults: Math.min(board.travellers, 30) }
                   : {}),
               }}
-              renderDestination={(field) => (
-                <DestinationCombobox
-                  field={{
-                    ...field,
-                    onChange: (value) => {
-                      field.onChange(value);
-                      setDestination(value);
-                    },
-                  }}
-                  places={places.map((p) => p.name)}
-                  canCreate={places.length < BOARD_MAX_PLACES}
-                  onCreate={createPlace}
-                />
-              )}
+              savedCodeFor={savedCodeFor}
+              onCodeChosen={saveAirportCode}
+              boardPlaces={boardPlaceNames}
+              onCreatePlace={
+                places.length < BOARD_MAX_PLACES ? createPlace : undefined
+              }
+              onPlaceTextChange={(which, value) => {
+                // Saved stays follow the destination, not the origin.
+                if (which === "destination") setDestination(value);
+              }}
             />
           </CardContent>
         </Card>

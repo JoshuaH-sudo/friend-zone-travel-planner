@@ -46,3 +46,6 @@ yarn-error.log*
 next-env.d.ts
 .env*.local
 .env.local
+
+# place data downloads (scripts/build-places.ts)
+/.cache/

@@ -132,6 +132,12 @@
       "cookiesConsent": {
         "label": "Accept cookies",
         "description": "Allow cookies to be stored on your device for a better experience."
+      },
+      "homeAirport": {
+        "label": "Home airport",
+        "description": "Fills in “From” in flight searches. A city code like LON searches all of its airports.",
+        "placeholder": "City or code",
+        "clear": "Remove home airport"
       }
     },
     "backup": {
@@ -471,8 +477,8 @@
   },
   "search": {
     "eyebrow": "Research",
-    "title": "Find a place to stay",
-    "description": "Fill in your trip details once and open ready-to-go searches on popular booking sites.",
+    "title": "Find stays and flights",
+    "description": "Fill in your trip details once and open ready-to-go searches on popular booking and flight sites.",
     "accommodationTitle": "Accommodation",
     "destination": "Destination",
     "destinationPlaceholder": "e.g. Lisbon, Portugal",
@@ -515,7 +521,8 @@
         "price": "Price",
         "notes": "Notes",
         "priceBasis": "Price is",
-        "dates": "Dates"
+        "dates": "Dates",
+        "destination": "Destination"
       },
       "count": "{count, plural, one {# link} other {# links}}",
       "pricePlaceholder": "120",
@@ -544,7 +551,9 @@
       "noPrices": "No prices added yet",
       "noStays": "Nothing saved yet",
       "cheapestNight": "Cheapest per night",
-      "cheapestTotal": "Cheapest total"
+      "cheapestTotal": "Cheapest total",
+      "destinationPlaceholder": "e.g. Lisbon",
+      "noDestination": "No destination"
     },
     "providers": {
       "empty": "No providers in your list. Add the removed ones back below.",
@@ -573,7 +582,54 @@
       "copyStaysHint": "They are copied to the board; your saved stays here stay as they are."
     },
     "required": "required",
-    "needDestination": "Enter a destination to open prefilled searches."
+    "needDestination": "Enter a destination to open prefilled searches.",
+    "searchTitle": "Search stays and flights",
+    "tabs": {
+      "label": "Search for",
+      "stays": "Stays",
+      "flights": "Flights"
+    },
+    "flights": {
+      "origin": "From",
+      "originPlaceholder": "e.g. London",
+      "destination": "To",
+      "code": "Airport",
+      "originCodeLabel": "Airport code for {place}",
+      "destinationCodeLabel": "Airport code for {place}",
+      "codePlaceholder": "LHR",
+      "tripType": "Trip",
+      "return": "Return",
+      "oneWay": "One way",
+      "dates": "Dates",
+      "departure": "Departure",
+      "datesPlaceholder": "Depart – return",
+      "departurePlaceholder": "Pick a date",
+      "passengersNote": "Travellers and dates are shared with the stays search.",
+      "cabin": "Cabin",
+      "cabins": {
+        "economy": "Economy",
+        "premium": "Premium economy",
+        "business": "Business",
+        "first": "First"
+      },
+      "directOnly": "Direct flights only",
+      "needCodes": "needs codes",
+      "needPlaces": "Enter where you're flying from and to, to open prefilled searches.",
+      "errors": {
+        "originRequired": "Enter where you're flying from.",
+        "codeInvalid": "Enter a 3-letter code, like LIS."
+      },
+      "airport": {
+        "autoPicked": "Picked for you: {label}",
+        "home": "Your home airport: {label}",
+        "savedForPlace": "Saved for this place: {label}",
+        "choose": "Choose an airport for {place}",
+        "none": "No airport found for {place}. Type a code if you know it.",
+        "metroOption": "{city} – all airports",
+        "listLabel": "Airports",
+        "noResults": "No airports match."
+      }
+    }
   },
   "dateRangePicker": {
     "placeholder": "Add dates",
@@ -582,7 +638,10 @@
     "selectCheckOut": "Select check-out date",
     "nights": "{count, plural, one {# night} other {# nights}}",
     "clear": "Clear dates",
-    "done": "Done"
+    "done": "Done",
+    "tripFromOnly": "{date} – add return",
+    "selectDeparture": "Select departure date",
+    "selectReturn": "Select return date"
   },
   "research": {
     "pasteLabel": "Paste a link or type a note",
@@ -673,7 +732,34 @@
       "cancel": "Cancel",
       "booked": "Added to the itinerary and marked as booked."
     },
-    "sectionCount": "{kind, select, stay {{count, plural, one {# stay} other {# stays}}} flight {{count, plural, one {# flight} other {# flights}}} train {{count, plural, one {# train} other {# trains}}} activity {{count, plural, one {# activity} other {# activities}}} link {{count, plural, one {# link} other {# links}}} other {{count, plural, one {# note} other {# notes}}}}"
+    "sectionCount": "{kind, select, stay {{count, plural, one {# stay} other {# stays}}} flight {{count, plural, one {# flight} other {# flights}}} train {{count, plural, one {# train} other {# trains}}} activity {{count, plural, one {# activity} other {# activities}}} link {{count, plural, one {# link} other {# links}}} other {{count, plural, one {# note} other {# notes}}}}",
+    "flight": {
+      "outbound": "Outbound",
+      "return": "Return",
+      "tripType": "Trip",
+      "oneWay": "One way",
+      "roundTrip": "Return",
+      "departure": "Departs",
+      "arrival": "Arrives",
+      "departureZone": "Departure time zone",
+      "arrivalZone": "Arrival time zone",
+      "stops": "Stops",
+      "stopsUnset": "Not set",
+      "stopsCount": "{count, plural, =0 {Direct} one {# stop} other {# stops}}",
+      "stopsMore": "{count}+ stops",
+      "duration": "Duration",
+      "durationValue": "{hours}h {minutes}m",
+      "durationNeedsTimes": "Set both times to see the duration",
+      "arrivalBeforeDeparture": "Arrives before it departs: check the times and time zones.",
+      "nextDay": "+{count}",
+      "from": "From",
+      "to": "To",
+      "airportPlaceholder": "LHR",
+      "fromAirport": "From airport",
+      "toAirport": "To airport",
+      "placePlaceholder": "City or town",
+      "code": "Code"
+    }
   },
   "library": {
     "title": "Library",
@@ -751,7 +837,7 @@
     "cheapest": "Cheapest",
     "compareEmpty": "Add places to compare them side by side.",
     "compareLabel": "Places compared",
-    "estimateNote": "Estimates per person: cheapest journey there and back, the cheapest stay for the board's nights shared between its travellers, and shortlisted activities. Shortlisted and booked options are used when a place has any.",
+    "estimateNote": "Estimates per person: cheapest journey there and back, the cheapest stay for its check-in to check-out nights shared between the travellers, and shortlisted activities. Shortlisted and booked options are used when a place has any.",
     "summary": {
       "estimate": "Estimate pp",
       "flights": "Cheapest flights",
@@ -760,7 +846,7 @@
       "perNight": "{amount} / night",
       "activities": "Activities",
       "items": "Items",
-      "setNights": "Set nights to include stays",
+      "setStayDates": "Add check-in and check-out dates to include stays",
       "setTravellers": "Set travellers to include stays"
     },
     "panel": {
@@ -779,7 +865,6 @@
     },
     "form": {
       "createTitle": "New board",
-      "editTitle": "Edit board",
       "createDescription": "An open question you're researching, like “Where to in May?”.",
       "name": "Name",
       "namePlaceholder": "e.g. Where to in May?",
@@ -787,25 +872,33 @@
       "placesPlaceholder": "e.g. Lisbon, Porto, Seville",
       "placesHint": "Separate them with commas. You can add more later.",
       "travellers": "Travellers",
-      "nights": "Nights",
       "budget": "Budget per person",
       "currency": "Currency",
       "origin": "Starting point",
       "originPlaceholder": "e.g. Berlin",
       "description": "Details",
       "descriptionPlaceholder": "e.g. Any week in May",
-      "save": "Save",
       "create": "Create board",
       "cancel": "Cancel",
       "delete": "Delete board",
       "deleteTitle": "Delete this board?",
       "deleteDescription": "Its items move to the Inbox. Trips are not deleted.",
       "deleteConfirm": "Delete",
-      "saveError": "Couldn't save the board."
+      "saveError": "Couldn't save the board.",
+      "defaultName": "Untitled board"
+    },
+    "inline": {
+      "edit": "Edit {field}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "color": "Colour",
+      "addDescription": "Add details",
+      "addBudget": "Set a budget",
+      "addOrigin": "Add a starting point",
+      "addTravellers": "Set travellers"
     },
     "details": {
       "travellers": "{count, plural, one {just you} other {# friends}}",
-      "nights": "{count, plural, one {# night} other {# nights}}",
       "budget": "up to {amount} each",
       "origin": "from {place}"
     },
@@ -821,7 +914,6 @@
     "shareError": "Couldn't copy the share link.",
     "placesLabel": "Places",
     "emptyBoard": "Nothing saved to this board yet. Paste a link or note above.",
-    "editBoard": "Edit",
     "share": "Share board",
     "linkedTrip": "Trip: {name}",
     "viewLabel": "View",
@@ -834,14 +926,32 @@
     "noPlacesHint": "Add places to compare them",
     "pastePlaceholder": "Paste a link or note into this board",
     "search": {
-      "addToPlaces": "Add “{name}” to places",
       "placeAdded": "Added {name} to places",
-      "noPlaces": "No places yet: type a destination to add one",
       "savedTo": "Saved to {place}",
       "saved": "Saved to the board",
       "savedTitlePlace": "Saved to {place}",
       "saveError": "Couldn't save the link."
     },
     "planBoard": "Plan as a trip"
+  },
+  "places": {
+    "groups": {
+      "board": "On this board",
+      "stop": "Trip stops",
+      "recent": "Recent",
+      "cities": "Cities"
+    },
+    "noMatches": "No matching places. You can still use what you typed.",
+    "addToBoard": "Add “{name}” to places",
+    "listLabel": "Suggested places",
+    "attribution": "City data: <link>GeoNames</link> (CC BY 4.0)"
+  },
+  "support": {
+    "dataSources": {
+      "title": "Data sources",
+      "description": "Place suggestions and airport codes come from open data bundled with the app, so typing a place never sends it anywhere.",
+      "geonames": "City names, populations and locations from <link>GeoNames</link>, licensed under <licence>CC BY 4.0</licence>. Filtered to places of 25,000 people or more.",
+      "ourairports": "Airports from <link>OurAirports</link>, in the public domain. Thanks to OurAirports and its contributors."
+    }
   }
 }

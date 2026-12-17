@@ -81,10 +81,10 @@ describe("Search page", () => {
 
   /** Links need a destination; most tests only care about the rest. */
   const typeDestination = () =>
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
 
   const fillLisbonSearch = () => {
-    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal{esc}");
     pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=search-children-input]").clear().type("1");
     cy.get("[data-cy=search-child-age-input-0]").type("7");
@@ -128,7 +128,7 @@ describe("Search page", () => {
 
   it("flags a blank destination and shows no links without one", () => {
     visitSearch();
-    cy.get("[data-cy=search-destination-input]").type("   ");
+    cy.get("[data-cy=search-destination-input]").type("   {esc}");
     cy.get("[data-cy=search-destination-error]").should("be.visible");
     cy.get("[data-cy^=provider-link-]").should("not.exist");
     cy.get("[data-cy=provider-links-need-destination]").should("be.visible");
@@ -357,7 +357,7 @@ describe("Search page", () => {
   it("encodes special characters in the destination", () => {
     visitSearch();
     cy.get("[data-cy=search-destination-input]").type(
-      "São Paulo / Centro & Sé",
+      "São Paulo / Centro & Sé{esc}",
     );
     pickDates(searchDates, checkIn, checkOut);
     cy.get("[data-cy=provider-link-booking]")
@@ -393,7 +393,7 @@ describe("Search page", () => {
       .invoke("get", "ss")
       .should("eq", "Lisbon, Portugal");
 
-    cy.get("[data-cy=search-destination-input]").clear().type("Porto");
+    cy.get("[data-cy=search-destination-input]").clear().type("Porto{esc}");
     linkUrl("booking")
       .its("searchParams")
       .invoke("get", "ss")
@@ -406,7 +406,7 @@ describe("Search page", () => {
 
   it("picks both dates on one two-month calendar on desktop", () => {
     visitSearch("desktop");
-    cy.get("[data-cy=search-destination-input]").type("Lisbon");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
     cy.get(searchDates).click();
     cy.get("[data-cy=search-dates-input-calendar] [role=grid]").should(
       "have.length",
@@ -560,7 +560,7 @@ describe("Search page", () => {
 
     it("shows a provider-by-dates grid on wide screens", () => {
       visitSearch("desktop");
-      cy.get("[data-cy=search-destination-input]").type("Lisbon");
+      cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
       cy.get("[data-cy=provider-remove-airbnb]").click();
       pickDates(searchDates, checkIn, checkOut);
       addDates();
@@ -707,6 +707,154 @@ describe("Saved stays", () => {
     group("Booking.com")
       .find("[data-cy=saved-stay-name]")
       .should("have.attr", "href", bookingUrl);
+  });
+
+  it("treats a flight link as a flight, not a stay", () => {
+    visit();
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    group("Google Flights")
+      .find("[data-cy=saved-stay-kind]")
+      .should("have.attr", "data-kind", "flight");
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-price]").type("180");
+    // A flight's price is a total: there are no nights to price.
+    cy.get("[data-cy=saved-stay-edit-basis]").should("not.exist");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-price-total]").should("be.visible");
+    cy.get("[data-cy=saved-stay-price-night]").should("not.exist");
+  });
+
+  it("saves a flight's times, time zones and stops, with its duration", () => {
+    visit("mobile");
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    cy.get("[data-cy=saved-stay-edit]").click();
+    // A time zone is picked from the picker's dialog, by search.
+    const zone = (field: string, name: string) => {
+      cy.get(`[data-cy=${field}] button`).click();
+      cy.get("[role=dialog]").last().find("input").type(name);
+      cy.get("[role=dialog]").last().contains("button", name).click();
+    };
+    cy.get("[data-cy=flight-outbound-depart] input").type(`${year}-06-10T10:00`);
+    zone("flight-outbound-depart-zone", "Europe/London");
+    cy.get("[data-cy=flight-outbound-arrive] input").type(`${year}-06-10T13:00`);
+    zone("flight-outbound-arrive-zone", "America/New York");
+    // London to New York is 8 hours, not the 3 the clocks show. June keeps
+    // both sides on summer time, whatever the year.
+    cy.get("[data-cy=flight-outbound-duration]").should("contain.text", "8h 00m");
+    cy.get("[data-cy=flight-outbound-stops]").select("Direct");
+
+    // The return starts in the outbound's zones, swapped.
+    cy.get("[data-cy=flight-trip-return]").click();
+    cy.get("[data-cy=flight-return-depart-zone]").should(
+      "contain.text",
+      "America/New York",
+    );
+    cy.get("[data-cy=flight-return-arrive-zone]").should(
+      "contain.text",
+      "Europe/London",
+    );
+    cy.get("[data-cy=flight-return-depart] input").type(`${year}-06-17T18:00`);
+    cy.get("[data-cy=flight-return-arrive] input").type(`${year}-06-18T06:30`);
+    cy.get("[data-cy=flight-return-duration]").should("contain.text", "7h 30m");
+    cy.get("[data-cy=flight-return-stops]").select("1 stop");
+    cy.get("[data-cy=saved-stay-save]").click();
+
+    const summary = () => {
+      cy.get("[data-cy=flight-summary-outbound]")
+        .should("contain.text", "8h 00m")
+        .and("contain.text", "Direct");
+      cy.get("[data-cy=flight-summary-return]")
+        .should("contain.text", "7h 30m")
+        .and("contain.text", "1 stop")
+        .and("contain.text", "+1");
+    };
+    summary();
+    cy.reload();
+    summary();
+  });
+
+  it("saves the search's destination and airports with a link", () => {
+    visit("mobile");
+    pickDates(searchDates, `${year}-06-10`, `${year}-06-17`);
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+    cy.get("[data-cy=search-destination-input]").type("Wien{esc}");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "VIE");
+
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    cy.get("[data-cy=flight-summary-outbound]").should(
+      "contain.text",
+      "Potsdam (BER) → Wien (VIE)",
+    );
+    cy.get("[data-cy=flight-summary-return]").should(
+      "contain.text",
+      "Wien (VIE) → Potsdam (BER)",
+    );
+    paste(bookingUrl);
+
+    // Both links went to Wien, which they can now be grouped by.
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get('[data-cy=saved-stay-group][data-destination="Wien"]')
+      .find("[data-cy=saved-stay-card]")
+      .should("have.length", 2);
+
+    // The flight's form starts from the search's airports.
+    cy.get("[data-cy=flight-summary]")
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-edit]")
+      .click();
+    cy.get("[data-cy=flight-outbound-fromPlace]").should("have.value", "Potsdam");
+    cy.get("[data-cy=flight-outbound-from]").should("have.value", "BER");
+    cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Wien");
+    cy.get("[data-cy=flight-outbound-to]").should("have.value", "VIE");
+    cy.get("[data-cy=flight-return-fromPlace]").should("have.value", "Wien");
+    cy.get("[data-cy=flight-return-from]").should("have.value", "VIE");
+    cy.get("[data-cy=flight-outbound-toPlace]").clear().type("Bratislava{esc}");
+    cy.get("[data-cy=flight-outbound-to]").clear().type("BTS{esc}");
+    cy.get("[data-cy=saved-stay-edit-destination]")
+      .should("have.value", "Wien")
+      .clear()
+      .type("Bratislava");
+    cy.get("[data-cy=saved-stay-save]").click();
+
+    cy.reload();
+    cy.get('[data-cy=saved-stay-group][data-destination="Bratislava"]')
+      .find("[data-cy=flight-summary-outbound]")
+      .should("contain.text", "Potsdam (BER) → Bratislava (BTS)");
+    cy.get('[data-cy=saved-stay-group][data-destination="Wien"]')
+      .find("[data-cy=saved-stay-card]")
+      .should("have.length", 1);
+  });
+
+  it("groups links without a destination apart", () => {
+    visit("mobile");
+    paste(airbnbUrl);
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
+    paste(bookingUrl);
+    cy.get("[data-cy=saved-stays-group-by-destination]").click();
+    cy.get('[data-cy=saved-stay-group][data-destination="Lisbon"]').should(
+      "contain.text",
+      "booking.com",
+    );
+    cy.get('[data-cy=saved-stay-group][data-destination="No destination"]')
+      .should("contain.text", "airbnb.com");
+  });
+
+  it("flags an arrival before the departure", () => {
+    visit("mobile");
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=flight-outbound-duration]").should(
+      "contain.text",
+      "Set both times",
+    );
+    cy.get("[data-cy=flight-outbound-depart] input").type(`${year}-03-10T10:00`);
+    cy.get("[data-cy=flight-outbound-arrive] input").type(`${year}-03-10T09:00`);
+    cy.get("[data-cy=flight-outbound-duration]").should(
+      "contain.text",
+      "Arrives before it departs",
+    );
   });
 
   it("takes the link out of a pasted share message", () => {

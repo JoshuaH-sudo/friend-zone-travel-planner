@@ -33,6 +33,8 @@ export interface DateRangePickerProps {
   id?: string;
   className?: string;
   invalid?: boolean;
+  /** Wording: check-in/check-out for a stay, departure/return for a trip. */
+  wording?: "stay" | "trip";
   "data-cy"?: string;
 }
 
@@ -54,6 +56,7 @@ export function DateRangePicker({
   id,
   className,
   invalid,
+  wording = "stay",
   "data-cy": dataCy,
 }: DateRangePickerProps) {
   const t = useTranslations("dateRangePicker");
@@ -76,7 +79,9 @@ export function DateRangePicker({
     start && end
       ? format.formatRange(start, end)
       : start
-        ? t("fromOnly", { date: format.format(start) })
+        ? t(wording === "trip" ? "tripFromOnly" : "fromOnly", {
+            date: format.format(start),
+          })
         : undefined;
 
   const pick = (day: Date) => {
@@ -147,7 +152,9 @@ export function DateRangePicker({
           className="border-b px-4 py-2.5 text-sm font-medium"
           aria-live="polite"
         >
-          {!start || end ? t("selectCheckIn") : t("selectCheckOut")}
+          {wording === "trip"
+            ? t(!start || end ? "selectDeparture" : "selectReturn")
+            : t(!start || end ? "selectCheckIn" : "selectCheckOut")}
         </p>
         <div onMouseLeave={() => setHovered(undefined)}>
           <Calendar

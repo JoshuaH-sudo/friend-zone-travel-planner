@@ -1,0 +1,334 @@
+{
+ "source": {
+  "name": "OurAirports",
+  "url": "https://ourairports.com/data/",
+  "commit": "0ec71d52c0edb9cba004158ff72109191b0be96f",
+  "date": "2026-12-16"
+ },
+ "rows": [
+  [
+   "BER",
+   "Berlin Brandenburg Airport",
+   "Berlin",
+   "DE",
+   1,
+   52.36,
+   13.5
+  ],
+  [
+   "BGY",
+   "Il Caravaggio International Airport",
+   "Orio al Serio (BG)",
+   "IT",
+   1,
+   45.67,
+   9.71
+  ],
+  [
+   "BVA",
+   "Beauvais-Tillé airport",
+   "Beauvais",
+   "FR",
+   1,
+   49.45,
+   2.11
+  ],
+  [
+   "CDG",
+   "Charles de Gaulle International Airport",
+   "Paris (Roissy-en-France, Val-d'Oise)",
+   "FR",
+   1,
+   49.01,
+   2.55
+  ],
+  [
+   "CGH",
+   "Congonhas–Deputado Freitas Nobre Airport",
+   "São Paulo",
+   "BR",
+   1,
+   -23.63,
+   -46.65
+  ],
+  [
+   "CIA",
+   "Ciampino–G. B. Pastine International Airport",
+   "Rome",
+   "IT",
+   1,
+   41.8,
+   12.6
+  ],
+  [
+   "EWR",
+   "Newark Liberty International Airport",
+   "Newark",
+   "US",
+   1,
+   40.69,
+   -74.17
+  ],
+  [
+   "FAO",
+   "Faro - Gago Coutinho International Airport",
+   "Faro",
+   "PT",
+   1,
+   37.02,
+   -7.97
+  ],
+  [
+   "FCO",
+   "Rome–Fiumicino Leonardo da Vinci International Airport",
+   "Rome",
+   "IT",
+   1,
+   41.8,
+   12.25
+  ],
+  [
+   "FRA",
+   "Frankfurt Main Airport",
+   "Frankfurt am Main",
+   "DE",
+   1,
+   50.03,
+   8.56
+  ],
+  [
+   "GRU",
+   "São Paulo/Guarulhos–Governor André Franco Montoro International Airport",
+   "São Paulo",
+   "BR",
+   1,
+   -23.43,
+   -46.47
+  ],
+  [
+   "HHN",
+   "Frankfurt-Hahn Airport",
+   "Frankfurt am Main (Lautzenhausen)",
+   "DE",
+   1,
+   49.95,
+   7.26
+  ],
+  [
+   "HND",
+   "Tokyo Haneda International Airport",
+   "Tokyo",
+   "JP",
+   1,
+   35.55,
+   139.79
+  ],
+  [
+   "JFK",
+   "John F. Kennedy International Airport",
+   "New York",
+   "US",
+   1,
+   40.64,
+   -73.78
+  ],
+  [
+   "LCY",
+   "London City Airport",
+   "London",
+   "GB",
+   2,
+   51.51,
+   0.06
+  ],
+  [
+   "LGA",
+   "LaGuardia Airport",
+   "New York",
+   "US",
+   1,
+   40.78,
+   -73.87
+  ],
+  [
+   "LGW",
+   "London Gatwick Airport",
+   "London",
+   "GB",
+   1,
+   51.15,
+   -0.19
+  ],
+  [
+   "LHR",
+   "London Heathrow Airport",
+   "London",
+   "GB",
+   1,
+   51.47,
+   -0.46
+  ],
+  [
+   "LIN",
+   "Milano Linate Airport",
+   "Segrate (MI)",
+   "IT",
+   1,
+   45.45,
+   9.28
+  ],
+  [
+   "LIS",
+   "Lisbon Humberto Delgado Airport",
+   "Lisbon",
+   "PT",
+   1,
+   38.78,
+   -9.14
+  ],
+  [
+   "LTN",
+   "London Luton Airport",
+   "Luton, Luton",
+   "GB",
+   1,
+   51.87,
+   -0.37
+  ],
+  [
+   "MUC",
+   "Munich Airport",
+   "Munich",
+   "DE",
+   1,
+   48.35,
+   11.79
+  ],
+  [
+   "MXP",
+   "Milan Malpensa International Airport",
+   "Ferno (VA)",
+   "IT",
+   1,
+   45.63,
+   8.73
+  ],
+  [
+   "NRT",
+   "Narita International Airport",
+   "Narita",
+   "JP",
+   1,
+   35.77,
+   140.39
+  ],
+  [
+   "OPO",
+   "Francisco de Sá Carneiro Airport",
+   "Porto",
+   "PT",
+   1,
+   41.25,
+   -8.68
+  ],
+  [
+   "ORY",
+   "Paris-Orly Airport",
+   "Paris (Orly, Val-de-Marne)",
+   "FR",
+   1,
+   48.73,
+   2.36
+  ],
+  [
+   "PDX",
+   "Portland International Airport",
+   "Portland",
+   "US",
+   1,
+   45.59,
+   -122.6
+  ],
+  [
+   "POA",
+   "Porto Alegre-Salgado Filho International Airport",
+   "Porto Alegre",
+   "BR",
+   1,
+   -29.99,
+   -51.17
+  ],
+  [
+   "PWM",
+   "Portland International Jetport",
+   "Portland",
+   "US",
+   1,
+   43.65,
+   -70.31
+  ],
+  [
+   "PXO",
+   "Porto Santo Airport",
+   "Vila Baleira",
+   "PT",
+   2,
+   33.07,
+   -16.35
+  ],
+  [
+   "SEN",
+   "London Southend Airport",
+   "Southend-on-Sea, Essex",
+   "GB",
+   2,
+   51.57,
+   0.69
+  ],
+  [
+   "STN",
+   "London Stansted Airport",
+   "London, Essex",
+   "GB",
+   1,
+   51.88,
+   0.24
+  ],
+  [
+   "VCP",
+   "Viracopos International Airport",
+   "Campinas",
+   "BR",
+   1,
+   -23.01,
+   -47.13
+  ],
+  [
+   "YTZ",
+   "Billy Bishop Toronto City Airport",
+   "Toronto",
+   "CA",
+   2,
+   43.63,
+   -79.4
+  ],
+  [
+   "YXU",
+   "London International Airport",
+   "London",
+   "CA",
+   2,
+   43.03,
+   -81.15
+  ],
+  [
+   "YYZ",
+   "Toronto Pearson International Airport",
+   "Toronto",
+   "CA",
+   1,
+   43.68,
+   -79.63
+  ]
+ ]
+}

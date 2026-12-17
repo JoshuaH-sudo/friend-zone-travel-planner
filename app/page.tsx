@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutorialDialog } from "@/components/TutorialDialog";
-import { BoardForm } from "@/components/boards/BoardForm";
+import { useCreateBoard } from "@/components/boards/useCreateBoard";
 import { BoardCard } from "@/components/library/BoardCard";
 import { SaveBox } from "@/components/library/SaveBox";
 import { ItemTile } from "@/components/research/ItemCard";
@@ -40,7 +40,7 @@ export default function LibraryPage() {
   const trips = useRxQuery<TripDocument>(db.trips.find());
   const { toDefault, currency } = useConverter();
   const [filter, setFilter] = useState<Filter>("all");
-  const [creating, setCreating] = useState(false);
+  const createBoard = useCreateBoard();
 
   const itemsByBoard = useMemo(() => {
     const map = new Map<string, typeof items>();
@@ -71,7 +71,7 @@ export default function LibraryPage() {
         >
           <h2 className="font-serif text-2xl font-semibold">{t("emptyTitle")}</h2>
           <p className="text-muted-foreground max-w-md">{t("empty")}</p>
-          <Button onClick={() => setCreating(true)} data-cy="library-first-board">
+          <Button onClick={createBoard} data-cy="library-first-board">
             <Plus data-icon="inline-start" />
             {t("firstBoard")}
           </Button>
@@ -85,7 +85,7 @@ export default function LibraryPage() {
               </h2>
               <button
                 type="button"
-                onClick={() => setCreating(true)}
+                onClick={createBoard}
                 className="text-primary text-sm underline underline-offset-4"
                 data-cy="library-new-board"
               >
@@ -185,7 +185,6 @@ export default function LibraryPage() {
         </>
       )}
 
-      {creating && <BoardForm open onOpenChange={setCreating} />}
     </div>
   );
 }

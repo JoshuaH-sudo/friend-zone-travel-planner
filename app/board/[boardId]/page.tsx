@@ -3,25 +3,25 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import posthog from "posthog-js";
-import { ArrowLeft, ArrowRight, Plus, Settings2, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, Share2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasteBar } from "@/components/research/PasteBar";
 import { SavedItemRow } from "@/components/research/SavedItemRow";
-import { money } from "@/components/research/format";
 import {
   useBoard,
   useBoards,
   useConverter,
   useItems,
 } from "@/components/research/hooks";
-import { BoardForm } from "@/components/boards/BoardForm";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useDatabase } from "@/lib/DatabaseProvider";
 import {
+  deleteBoard,
   moveItemToBoard,
   newPlace,
   patchBoard,
@@ -29,6 +29,7 @@ import {
   removePlace,
   savedItemFromText,
 } from "@/lib/boards";
+import { placeIdsOf, totalsPlaceIdOf } from "@/lib/saved-items/place";
 import { copyBoardShareLink } from "@/lib/share";
 import {
   BOARD_MAX_PLACES,
@@ -48,32 +49,11 @@ import { CompareView } from "./components/CompareView";
 import { ItemPanel, type ItemPanelActions } from "./components/ItemPanel";
 import { PlanTripDialog } from "./components/PlanTripDialog";
 import { BoardSearch } from "./components/BoardSearch";
+import { BoardHeader } from "./components/BoardHeader";
 
 type View = "research" | "columns" | "compare";
 
 const VIEWS: View[] = ["research", "columns", "compare"];
-
-/** "4 friends · 4 nights · up to €900 each · from Berlin". */
-function BoardDetails({ board }: { board: BoardDocument }) {
-  const t = useTranslations("boards.details");
-  const locale = useLocale();
-  const parts = [
-    board.travellers && t("travellers", { count: board.travellers }),
-    board.nights && t("nights", { count: board.nights }),
-    board.budgetPerPerson !== undefined &&
-      board.currency &&
-      t("budget", {
-        amount: money(board.budgetPerPerson, board.currency, locale, false),
-      }),
-    board.origin && t("origin", { place: board.origin }),
-  ].filter(Boolean);
-  if (parts.length === 0) return null;
-  return (
-    <p className="text-muted-foreground" data-cy="board-details">
-      {parts.join(" · ")}
-    </p>
-  );
-}
 
 /** The dashed "+ Add a place" column. */
 function AddPlace({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
@@ -132,6 +112,7 @@ export default function BoardPage() {
   const params = useParams();
   const boardId = params.boardId as string;
   const t = useTranslations("boards");
+  const tForm = useTranslations("boards.form");
   const tr = useTranslations("research");
   const db = useDatabase();
   const board = useBoard(db, boardId);
@@ -154,7 +135,6 @@ export default function BoardPage() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
   const [selectedId, setSelectedId] = useState<string>();
-  const [editing, setEditing] = useState(false);
   const [planning, setPlanning] = useState<{ placeId?: string } | null>(null);
   const [mobilePlace, setMobilePlace] = useState<string>();
   const [trip, setTrip] = useState<TripDocument | null>(null);
@@ -170,12 +150,15 @@ export default function BoardPage() {
     return () => subscription.unsubscribe();
   }, [db, board?.tripId]);
 
+  // A flight shows under each board place it flies from or to, as well as
+  // its own; items under none are in "No place".
   const byPlace = useMemo(() => {
     const map = new Map<string, SavedItemDocument[]>();
-    const known = new Set(board?.places.map((p) => p.id));
     for (const item of items) {
-      const key = item.placeId && known.has(item.placeId) ? item.placeId : "";
-      map.set(key, [...(map.get(key) ?? []), item]);
+      const keys = placeIdsOf(item, board?.places ?? []);
+      for (const key of keys.length > 0 ? keys : [""]) {
+        map.set(key, [...(map.get(key) ?? []), item]);
+      }
     }
     return map;
   }, [items, board?.places]);
@@ -210,8 +193,9 @@ export default function BoardPage() {
     posthog.capture("saved_item_added", { board: true, kind: item.kind });
   };
 
+  // A place chosen by hand is the only one a flight is filed under.
   const moveItem = (item: SavedItemDocument, placeId: string | undefined) =>
-    patchSavedItem(db, item.id, { placeId });
+    patchSavedItem(db, item.id, { placeId, placePinned: true });
 
   const placeActions = (index: number): PlaceActions => {
     const place = places[index];
@@ -252,7 +236,7 @@ export default function BoardPage() {
     },
     moveTo: async (nextBoardId, placeId) => {
       if (nextBoardId === board.id) {
-        await patchSavedItem(db, selected.id, { placeId });
+        await patchSavedItem(db, selected.id, { placeId, placePinned: true });
         return;
       }
       await moveItemToBoard(
@@ -296,7 +280,12 @@ export default function BoardPage() {
         {...columnProps}
         place={place}
         items={placeItems}
-        summary={placeSummaryOf(placeItems, board, toDefault)}
+        summary={placeSummaryOf(
+          // Totals count a flight only for where it goes.
+          placeItems.filter((i) => totalsPlaceIdOf(i, places) === place.id),
+          board,
+          toDefault,
+        )}
         leading={place.id === board.leadingPlaceId}
         isFirst={index === 0}
         isLast={index === places.length - 1}
@@ -431,22 +420,9 @@ export default function BoardPage() {
             <ArrowLeft className="size-4" aria-hidden />
             {t("backToLibrary")}
           </Link>
-          <h1
-            className="font-serif text-4xl font-semibold break-words sm:text-5xl"
-            data-cy="board-title"
-          >
-            {board.name}
-          </h1>
-          <BoardDetails board={board} />
-          {board.description && (
-            <p className="max-w-2xl text-sm whitespace-pre-line">{board.description}</p>
-          )}
+          <BoardHeader board={board} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)} data-cy="board-edit">
-            <Settings2 data-icon="inline-start" />
-            {t("editBoard")}
-          </Button>
           <Button variant="outline" onClick={share} data-cy="board-share">
             <Share2 data-icon="inline-start" />
             {t("share")}
@@ -469,6 +445,28 @@ export default function BoardPage() {
               <ArrowRight data-icon="inline-end" />
             </Button>
           )}
+          <ConfirmationDialog
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive"
+                aria-label={tForm("delete")}
+                title={tForm("delete")}
+                data-cy="board-delete"
+              >
+                <Trash2 />
+              </Button>
+            }
+            title={tForm("deleteTitle")}
+            description={tForm("deleteDescription")}
+            confirmLabel={tForm("deleteConfirm")}
+            cancelLabel={tForm("cancel")}
+            onConfirm={async () => {
+              await deleteBoard(db, board.id);
+              router.push("/");
+            }}
+          />
         </div>
       </div>
 
@@ -530,9 +528,6 @@ export default function BoardPage() {
         </div>
       )}
 
-      {editing && (
-        <BoardForm board={board} open onOpenChange={setEditing} />
-      )}
       {planning && (
         <PlanTripDialog
           board={board}

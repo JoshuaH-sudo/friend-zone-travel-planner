@@ -1,19 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { nanoid } from "nanoid";
 import { parseStayUrl } from "@/lib/saved-stays/extract-url";
 import { platformOf } from "@/lib/saved-stays/platform";
+import { kindOf } from "@/lib/saved-items/kind";
+import {
+  cleanFlight,
+  flightFromSearch,
+  type FlightDetails,
+} from "@/lib/saved-items/flight";
+import type { SearchPlaces } from "./SearchDatesContext";
+import type { SavedItemKind } from "@/lib/rxdb-schema";
 import { nightsOf, priceBreakdown } from "@/lib/saved-items/price";
 
 export { parseStayUrl, nightsOf, priceBreakdown };
 
 const STORAGE_KEY = "fzt-saved-stays";
 
+/** What a saved link is, from its host. */
+export type LinkKind = Exclude<SavedItemKind, "note">;
+
+/**
+ * Whether a saved link is priced by the night. Links from sites we don't
+ * know are likely small stays, so only flights, trains and activities
+ * lose the nights and per-night price.
+ */
+export function isStayLike(stay: Pick<SavedStay, "kind">): boolean {
+  return stay.kind === "stay" || stay.kind === "link";
+}
+
 export type SavedStay = {
   id: string;
   /** The link as pasted. */
   url: string;
+  /** Stay, flight, train, activity or plain link. */
+  kind: LinkKind;
   /** Platform it is grouped under, e.g. "Airbnb", or the host name. */
   platform: string;
   name?: string;
@@ -27,6 +49,13 @@ export type SavedStay = {
   checkIn?: string;
   checkOut?: string;
   notes?: string;
+  /** The place searched for when it was saved, e.g. "Lisbon". */
+  destination?: string;
+  /**
+   * Flights only: airports, times, zones and stops; check-in and -out are
+   * its days.
+   */
+  flight?: FlightDetails;
 };
 
 export type PriceBasis = "night" | "total";
@@ -40,6 +69,8 @@ export type StayDetails = Pick<
   | "checkIn"
   | "checkOut"
   | "notes"
+  | "destination"
+  | "flight"
 >;
 
 export type StayGroup = { platform: string; stays: SavedStay[] };
@@ -76,6 +107,8 @@ export function cleanStayDetails(details: StayDetails): StayDetails {
     checkIn: date(details.checkIn),
     checkOut: date(details.checkOut),
     notes: text(details.notes),
+    destination: text(details.destination)?.slice(0, 100),
+    flight: cleanFlight(details.flight),
   };
 }
 
@@ -107,6 +140,39 @@ function legacyPrice(value: unknown): Pick<
     : { leftover: raw };
 }
 
+/**
+ * A new saved link with the search's dates and destination. A flight also
+ * takes the search's airports, leaving on its dates (and back on the
+ * check-out date for a round trip); its days then come from the flight.
+ */
+export function newSavedStay(
+  url: string,
+  dates: Pick<SavedStay, "checkIn" | "checkOut"> = {},
+  places?: SearchPlaces,
+): SavedStay {
+  const kind = kindOf(url);
+  const checkIn = date(dates.checkIn);
+  const checkOut = date(dates.checkOut);
+  const flight =
+    kind === "flight" && places
+      ? flightFromSearch(places, { checkIn, checkOut })
+      : undefined;
+  const stay: SavedStay = {
+    id: nanoid(),
+    url,
+    kind,
+    platform: platformOf(url),
+    checkIn: flight ? flight.outbound.depart : checkIn,
+    checkOut: flight ? flight.return?.depart : checkOut,
+    destination: text(places?.destination)?.slice(0, 100),
+    flight,
+  };
+  for (const key of Object.keys(stay) as (keyof SavedStay)[]) {
+    if (stay[key] === undefined) delete stay[key];
+  }
+  return stay;
+}
+
 /** The saved stays as last stored. */
 export function loadSavedStays(): SavedStay[] {
   try {
@@ -129,6 +195,7 @@ export function loadSavedStays(): SavedStay[] {
         {
           id: s.id,
           url,
+          kind: kindOf(url),
           platform: platformOf(url),
           name: text(s.name),
           price: price !== undefined && currency ? price : undefined,
@@ -142,6 +209,8 @@ export function loadSavedStays(): SavedStay[] {
           checkIn: date(s.checkIn),
           checkOut: date(s.checkOut),
           notes: notes || undefined,
+          destination: text(s.destination)?.slice(0, 100),
+          flight: cleanFlight(s.flight),
         },
       ];
     });
@@ -182,31 +251,33 @@ export function useSavedStays() {
   }, [stays, loaded]);
 
   /**
-   * Add a link, starting with the given dates (the search form's);
-   * returns "added", "invalid" or "duplicate".
+   * Add a link, starting with the given dates and places (the search
+   * form's); returns "added", "invalid" or "duplicate".
    */
   const add = useCallback(
     (
       input: string,
       dates: Pick<SavedStay, "checkIn" | "checkOut"> = {},
+      places?: SearchPlaces,
     ): "added" | "invalid" | "duplicate" => {
       const url = parseStayUrl(input);
       if (!url) return "invalid";
       if (stays.some((stay) => stay.url === url)) return "duplicate";
-      setStays((current) => [
-        {
-          id: nanoid(),
-          url,
-          platform: platformOf(url),
-          checkIn: date(dates.checkIn),
-          checkOut: date(dates.checkOut),
-        },
-        ...current,
-      ]);
+      setStays((current) => [newSavedStay(url, dates, places), ...current]);
       return "added";
     },
     [stays],
   );
+
+  // Destinations to group by, once any link has one.
+  const destinations = useMemo(() => {
+    const names = [
+      ...new Set(stays.flatMap((s) => (s.destination ? [s.destination] : []))),
+    ];
+    return names.length > 0
+      ? names.map((name) => ({ key: name, name }))
+      : undefined;
+  }, [stays]);
 
   const edit = useCallback((id: string, details: StayDetails) => {
     const cleaned = cleanStayDetails(details);
@@ -219,7 +290,16 @@ export function useSavedStays() {
     setStays((current) => current.filter((stay) => stay.id !== id));
   }, []);
 
-  return { stays, add, edit, remove };
+  return {
+    stays,
+    add,
+    edit,
+    remove,
+    destinations,
+    destinationOf: destinations
+      ? (stay: SavedStay) => (stay.destination ? [stay.destination] : [])
+      : undefined,
+  };
 }
 
 /** A candidate date range to compare stays by. */

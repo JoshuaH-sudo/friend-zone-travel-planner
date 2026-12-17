@@ -222,9 +222,41 @@ export function SearchDatesProvider({
 
   return (
     <SearchDatesContext.Provider value={value}>
-      {children}
+      <SearchPlacesProvider>{children}</SearchPlacesProvider>
     </SearchDatesContext.Provider>
   );
 }
 
 export const useSearchDates = () => useContext(SearchDatesContext);
+
+/**
+ * Where the search is for, as the search form last had it, for new saved
+ * links. Codes are only set when valid. Not kept between visits: the form
+ * restores its own fields.
+ */
+export type SearchPlaces = {
+  /** The flights search's From place, e.g. "Potsdam". */
+  origin?: string;
+  destination?: string;
+  originCode?: string;
+  destinationCode?: string;
+  /** The flights search is for a return trip. */
+  roundTrip: boolean;
+};
+
+const SearchPlacesContext = createContext<{
+  places: SearchPlaces;
+  setPlaces: (places: SearchPlaces) => void;
+}>({ places: { roundTrip: true }, setPlaces: () => {} });
+
+function SearchPlacesProvider({ children }: { children: ReactNode }) {
+  const [places, setPlaces] = useState<SearchPlaces>({ roundTrip: true });
+  const value = useMemo(() => ({ places, setPlaces }), [places]);
+  return (
+    <SearchPlacesContext.Provider value={value}>
+      {children}
+    </SearchPlacesContext.Provider>
+  );
+}
+
+export const useSearchPlaces = () => useContext(SearchPlacesContext);

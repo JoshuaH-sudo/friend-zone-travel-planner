@@ -20,6 +20,7 @@ import {
   SourceLine,
   useShortPrice,
 } from "@/components/research/ItemCard";
+import { FlightSummary } from "@/components/research/FlightFields";
 import { displayName } from "@/components/research/format";
 import {
   SavedItemForm,
@@ -115,6 +116,14 @@ function ItemDetails({
               <dt className="text-muted-foreground">{t("dates")}</dt>
               <dd className="font-semibold">{dates ?? t("noDates")}</dd>
             </div>
+            {item.kind === "flight" && item.flight && (
+              <div className="col-span-2">
+                <dt className="sr-only">{tr("kinds.flight")}</dt>
+                <dd>
+                  <FlightSummary flight={item.flight} />
+                </dd>
+              </div>
+            )}
           </dl>
         )}
 

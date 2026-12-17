@@ -103,8 +103,8 @@ export function CompareView({
     );
   }
 
-  const missing = rows.some((r) => r.summary.missing.includes("nights"))
-    ? t("summary.setNights")
+  const missing = rows.some((r) => r.summary.missing.includes("dates"))
+    ? t("summary.setStayDates")
     : rows.some((r) => r.summary.missing.includes("travellers"))
       ? t("summary.setTravellers")
       : undefined;

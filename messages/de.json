@@ -132,6 +132,12 @@
       "cookiesConsent": {
         "label": "Cookies akzeptieren",
         "description": "Erlaube das Speichern von Cookies auf deinem Gerät für eine bessere Nutzungserfahrung."
+      },
+      "homeAirport": {
+        "label": "Heimatflughafen",
+        "description": "Füllt „Von“ in der Flugsuche aus. Ein Städtecode wie LON sucht alle Flughäfen der Stadt.",
+        "placeholder": "Stadt oder Code",
+        "clear": "Heimatflughafen entfernen"
       }
     },
     "backup": {
@@ -471,8 +477,8 @@
   },
   "search": {
     "eyebrow": "Recherche",
-    "title": "Finde eine Unterkunft",
-    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungsseiten.",
+    "title": "Finde Unterkünfte und Flüge",
+    "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungs- und Flugseiten.",
     "accommodationTitle": "Unterkunft",
     "destination": "Reiseziel",
     "destinationPlaceholder": "z. B. Lissabon, Portugal",
@@ -515,7 +521,8 @@
         "price": "Preis",
         "notes": "Notizen",
         "priceBasis": "Preis gilt",
-        "dates": "Reisedaten"
+        "dates": "Reisedaten",
+        "destination": "Reiseziel"
       },
       "count": "{count, plural, one {# Link} other {# Links}}",
       "pricePlaceholder": "120",
@@ -544,7 +551,9 @@
       "noPrices": "Noch keine Preise eingetragen",
       "noStays": "Noch nichts gespeichert",
       "cheapestNight": "Günstigster Preis pro Nacht",
-      "cheapestTotal": "Günstigster Gesamtpreis"
+      "cheapestTotal": "Günstigster Gesamtpreis",
+      "destinationPlaceholder": "z. B. Lissabon",
+      "noDestination": "Kein Reiseziel"
     },
     "providers": {
       "empty": "Keine Anbieter in deiner Liste. Füge die entfernten unten wieder hinzu.",
@@ -573,7 +582,54 @@
       "copyStaysHint": "Sie werden auf das Board kopiert; deine gespeicherten Unterkünfte hier bleiben unverändert."
     },
     "required": "Pflichtfeld",
-    "needDestination": "Gib ein Reiseziel ein, um vorausgefüllte Suchen zu öffnen."
+    "needDestination": "Gib ein Reiseziel ein, um vorausgefüllte Suchen zu öffnen.",
+    "searchTitle": "Unterkünfte und Flüge suchen",
+    "tabs": {
+      "label": "Suchen nach",
+      "stays": "Unterkünfte",
+      "flights": "Flüge"
+    },
+    "flights": {
+      "origin": "Von",
+      "originPlaceholder": "z. B. London",
+      "destination": "Nach",
+      "code": "Flughafen",
+      "originCodeLabel": "Flughafencode für {place}",
+      "destinationCodeLabel": "Flughafencode für {place}",
+      "codePlaceholder": "LHR",
+      "tripType": "Reise",
+      "return": "Hin und zurück",
+      "oneWay": "Nur Hinflug",
+      "dates": "Reisedaten",
+      "departure": "Hinflug",
+      "datesPlaceholder": "Hinflug – Rückflug",
+      "departurePlaceholder": "Datum wählen",
+      "passengersNote": "Reisende und Reisedaten werden mit der Unterkunftssuche geteilt.",
+      "cabin": "Klasse",
+      "cabins": {
+        "economy": "Economy",
+        "premium": "Premium Economy",
+        "business": "Business",
+        "first": "First"
+      },
+      "directOnly": "Nur Direktflüge",
+      "needCodes": "braucht Codes",
+      "needPlaces": "Gib Abflug- und Zielort ein, um fertige Suchen zu öffnen.",
+      "errors": {
+        "originRequired": "Gib deinen Abflugort ein.",
+        "codeInvalid": "Gib einen dreibuchstabigen Code ein, z. B. LIS."
+      },
+      "airport": {
+        "autoPicked": "Automatisch gewählt: {label}",
+        "home": "Dein Heimatflughafen: {label}",
+        "savedForPlace": "Für diesen Ort gespeichert: {label}",
+        "choose": "Flughafen für {place} wählen",
+        "none": "Kein Flughafen für {place} gefunden. Gib einen Code ein, wenn du ihn kennst.",
+        "metroOption": "{city} – alle Flughäfen",
+        "listLabel": "Flughäfen",
+        "noResults": "Keine passenden Flughäfen."
+      }
+    }
   },
   "dateRangePicker": {
     "placeholder": "Daten hinzufügen",
@@ -582,7 +638,10 @@
     "selectCheckOut": "Check-out-Datum wählen",
     "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
     "clear": "Daten löschen",
-    "done": "Fertig"
+    "done": "Fertig",
+    "tripFromOnly": "{date} – Rückflug wählen",
+    "selectDeparture": "Hinflugdatum wählen",
+    "selectReturn": "Rückflugdatum wählen"
   },
   "research": {
     "pasteLabel": "Link einfügen oder Notiz schreiben",
@@ -673,7 +732,34 @@
       "cancel": "Abbrechen",
       "booked": "Zum Reiseplan hinzugefügt und als gebucht markiert."
     },
-    "sectionCount": "{kind, select, stay {{count, plural, one {# Unterkunft} other {# Unterkünfte}}} flight {{count, plural, one {# Flug} other {# Flüge}}} train {{count, plural, one {# Zug} other {# Züge}}} activity {{count, plural, one {# Aktivität} other {# Aktivitäten}}} link {{count, plural, one {# Link} other {# Links}}} other {{count, plural, one {# Notiz} other {# Notizen}}}}"
+    "sectionCount": "{kind, select, stay {{count, plural, one {# Unterkunft} other {# Unterkünfte}}} flight {{count, plural, one {# Flug} other {# Flüge}}} train {{count, plural, one {# Zug} other {# Züge}}} activity {{count, plural, one {# Aktivität} other {# Aktivitäten}}} link {{count, plural, one {# Link} other {# Links}}} other {{count, plural, one {# Notiz} other {# Notizen}}}}",
+    "flight": {
+      "outbound": "Hinflug",
+      "return": "Rückflug",
+      "tripType": "Reise",
+      "oneWay": "Nur Hinflug",
+      "roundTrip": "Hin und zurück",
+      "departure": "Abflug",
+      "arrival": "Ankunft",
+      "departureZone": "Zeitzone Abflug",
+      "arrivalZone": "Zeitzone Ankunft",
+      "stops": "Zwischenstopps",
+      "stopsUnset": "Nicht angegeben",
+      "stopsCount": "{count, plural, =0 {Direkt} one {# Stopp} other {# Stopps}}",
+      "stopsMore": "{count}+ Stopps",
+      "duration": "Dauer",
+      "durationValue": "{hours} Std. {minutes} Min.",
+      "durationNeedsTimes": "Beide Zeiten angeben, um die Dauer zu sehen",
+      "arrivalBeforeDeparture": "Ankunft liegt vor dem Abflug: Zeiten und Zeitzonen prüfen.",
+      "nextDay": "+{count}",
+      "from": "Von",
+      "to": "Nach",
+      "airportPlaceholder": "FRA",
+      "fromAirport": "Abflughafen",
+      "toAirport": "Zielflughafen",
+      "placePlaceholder": "Stadt oder Ort",
+      "code": "Code"
+    }
   },
   "library": {
     "title": "Bibliothek",
@@ -751,7 +837,7 @@
     "cheapest": "Günstigste",
     "compareEmpty": "Füge Orte hinzu, um sie nebeneinander zu vergleichen.",
     "compareLabel": "Orte im Vergleich",
-    "estimateNote": "Schätzungen pro Person: günstigste Hin- und Rückreise, die günstigste Unterkunft für die Nächte des Boards geteilt durch die Reisenden, und vorgemerkte Aktivitäten. Vorgemerkte und gebuchte Optionen zählen, wenn ein Ort welche hat.",
+    "estimateNote": "Schätzungen pro Person: günstigste Hin- und Rückreise, die günstigste Unterkunft für ihre Nächte von Check-in bis Check-out geteilt durch die Reisenden, und vorgemerkte Aktivitäten. Vorgemerkte und gebuchte Optionen zählen, wenn ein Ort welche hat.",
     "summary": {
       "estimate": "Schätzung p. P.",
       "flights": "Günstigste Flüge",
@@ -760,7 +846,7 @@
       "perNight": "{amount} / Nacht",
       "activities": "Aktivitäten",
       "items": "Einträge",
-      "setNights": "Nächte angeben, um Unterkünfte einzurechnen",
+      "setStayDates": "Check-in- und Check-out-Daten angeben, um Unterkünfte einzurechnen",
       "setTravellers": "Reisende angeben, um Unterkünfte einzurechnen"
     },
     "panel": {
@@ -779,7 +865,6 @@
     },
     "form": {
       "createTitle": "Neues Board",
-      "editTitle": "Board bearbeiten",
       "createDescription": "Eine offene Frage, die du recherchierst, etwa „Wohin im Mai?“.",
       "name": "Name",
       "namePlaceholder": "z. B. Wohin im Mai?",
@@ -787,25 +872,33 @@
       "placesPlaceholder": "z. B. Lissabon, Porto, Sevilla",
       "placesHint": "Mit Kommas trennen. Weitere kannst du später hinzufügen.",
       "travellers": "Reisende",
-      "nights": "Nächte",
       "budget": "Budget pro Person",
       "currency": "Währung",
       "origin": "Startort",
       "originPlaceholder": "z. B. Berlin",
       "description": "Details",
       "descriptionPlaceholder": "z. B. Irgendeine Woche im Mai",
-      "save": "Speichern",
       "create": "Board erstellen",
       "cancel": "Abbrechen",
       "delete": "Board löschen",
       "deleteTitle": "Dieses Board löschen?",
       "deleteDescription": "Seine Einträge kommen in den Eingang. Reisen werden nicht gelöscht.",
       "deleteConfirm": "Löschen",
-      "saveError": "Das Board konnte nicht gespeichert werden."
+      "saveError": "Das Board konnte nicht gespeichert werden.",
+      "defaultName": "Unbenanntes Board"
+    },
+    "inline": {
+      "edit": "{field} bearbeiten",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "color": "Farbe",
+      "addDescription": "Details hinzufügen",
+      "addBudget": "Budget festlegen",
+      "addOrigin": "Startpunkt hinzufügen",
+      "addTravellers": "Reisende festlegen"
     },
     "details": {
       "travellers": "{count, plural, one {nur du} other {# Freunde}}",
-      "nights": "{count, plural, one {# Nacht} other {# Nächte}}",
       "budget": "bis {amount} pro Person",
       "origin": "ab {place}"
     },
@@ -821,7 +914,6 @@
     "shareError": "Der Link konnte nicht kopiert werden.",
     "placesLabel": "Orte",
     "emptyBoard": "Noch nichts in diesem Board. Füge oben einen Link oder eine Notiz ein.",
-    "editBoard": "Bearbeiten",
     "share": "Board teilen",
     "linkedTrip": "Reise: {name}",
     "viewLabel": "Ansicht",
@@ -834,14 +926,32 @@
     "noPlacesHint": "Füge Orte hinzu, um sie zu vergleichen",
     "pastePlaceholder": "Link oder Notiz in dieses Board einfügen",
     "search": {
-      "addToPlaces": "„{name}“ zu den Orten hinzufügen",
       "placeAdded": "{name} zu den Orten hinzugefügt",
-      "noPlaces": "Noch keine Orte: Gib ein Reiseziel ein, um eines hinzuzufügen",
       "savedTo": "In {place} gespeichert",
       "saved": "Auf dem Board gespeichert",
       "savedTitlePlace": "In {place} gespeichert",
       "saveError": "Der Link konnte nicht gespeichert werden."
     },
     "planBoard": "Als Reise planen"
+  },
+  "places": {
+    "groups": {
+      "board": "Auf diesem Board",
+      "stop": "Reisestopps",
+      "recent": "Zuletzt",
+      "cities": "Städte"
+    },
+    "noMatches": "Keine passenden Orte. Du kannst deine Eingabe trotzdem verwenden.",
+    "addToBoard": "„{name}“ zu den Orten hinzufügen",
+    "listLabel": "Vorgeschlagene Orte",
+    "attribution": "Städtedaten: <link>GeoNames</link> (CC BY 4.0)"
+  },
+  "support": {
+    "dataSources": {
+      "title": "Datenquellen",
+      "description": "Ortsvorschläge und Flughafencodes stammen aus offenen Daten, die mit der App ausgeliefert werden. Was du eintippst, wird nirgendwohin gesendet.",
+      "geonames": "Städtenamen, Einwohnerzahlen und Lagen von <link>GeoNames</link>, lizenziert unter <licence>CC BY 4.0</licence>. Gefiltert auf Orte ab 25.000 Einwohnern.",
+      "ourairports": "Flughäfen von <link>OurAirports</link>, gemeinfrei. Danke an OurAirports und alle Mitwirkenden."
+    }
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +51,18 @@ const faq = [
   },
 ];
 
-export default function SupportPage() {
+const external = "text-primary font-medium underline-offset-2 hover:underline";
+
+export default async function SupportPage() {
+  const ds = await getTranslations("support.dataSources");
+  const link = (href: string) => {
+    const Anchor = (chunks: ReactNode) => (
+      <a href={href} target="_blank" rel="noreferrer" className={external}>
+        {chunks}
+      </a>
+    );
+    return Anchor;
+  };
   return (
     <div className="container flex flex-col gap-8 py-8 sm:py-12">
       <section className="from-primary/95 to-accent/90 shadow-elegant relative overflow-hidden rounded-3xl bg-linear-to-br p-8 text-white sm:p-10">
@@ -137,6 +149,24 @@ export default function SupportPage() {
             </Card>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3" data-cy="support-data-sources">
+        <h2 className="font-serif text-2xl font-semibold">{ds("title")}</h2>
+        <p className="text-muted-foreground text-sm">{ds("description")}</p>
+        <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+          <li>
+            {ds.rich("geonames", {
+              link: link("https://www.geonames.org/"),
+              licence: link("https://creativecommons.org/licenses/by/4.0/"),
+            })}
+          </li>
+          <li>
+            {ds.rich("ourairports", {
+              link: link("https://ourairports.com/"),
+            })}
+          </li>
+        </ul>
       </section>
 
       <section className="border-border bg-muted/40 rounded-2xl border p-6 text-sm">
