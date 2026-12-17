@@ -69,7 +69,8 @@ export function SiteFooter({ className }: { className?: string }) {
         </div>
 
         <div className="text-muted-foreground mt-10 flex flex-col items-center gap-3 border-t pt-6 text-xs sm:flex-row sm:justify-between">
-          <p data-cy="footer-copyright">
+          {/* The year can differ between server and browser at New Year. */}
+          <p data-cy="footer-copyright" suppressHydrationWarning>
             {tLayout("footer", { year: String(year) })}
           </p>
           <ul className="flex items-center gap-4" data-cy="footer-bottom-legal">
