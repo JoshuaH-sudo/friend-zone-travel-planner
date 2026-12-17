@@ -5,6 +5,10 @@
  */
 export const routes = {
   home: "/",
+  // Public pages outside the app.
+  contact: "/contact",
+  terms: "/terms",
+  privacy: "/privacy",
   app: "/app",
   trips: "/app/trips",
   inbox: "/app/inbox",

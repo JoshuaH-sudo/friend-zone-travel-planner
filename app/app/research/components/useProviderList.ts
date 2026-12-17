@@ -11,6 +11,11 @@ import {
   flightProviders,
   type FlightSearch,
 } from "@/lib/flight-links";
+import {
+  buildTrainLinks,
+  trainProviders,
+  type TrainSearch,
+} from "@/lib/train-links";
 
 type ProviderPrefs = {
   /** Ids of providers the user removed. */
@@ -44,6 +49,12 @@ export const flightCatalog: ProviderCatalog<FlightSearch> = {
   storageKey: "fzt-search-flight-providers",
   ids: flightProviders.map((p) => p.id),
   build: buildFlightLinks,
+};
+
+export const trainCatalog: ProviderCatalog<TrainSearch> = {
+  storageKey: "fzt-search-train-providers",
+  ids: trainProviders.map((p) => p.id),
+  build: buildTrainLinks,
 };
 
 const EMPTY: ProviderPrefs = { hidden: [], favourites: [] };

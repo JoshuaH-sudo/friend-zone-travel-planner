@@ -25,7 +25,7 @@ The marketing page SHALL have a call to action to start using the app in the her
 - **THEN** the Library opens at `/app`
 
 ### Requirement: Page sections
-The marketing page SHALL include, in order: a top bar with links to the Features, How it works and FAQ sections; a hero; a strip stating that the app is free, needs no account and keeps data on the device; a features section; a three-step "How it works" section; an illustrated product preview; a FAQ; a closing call to action; and a footer with links to the app and Support and the copyright line. It SHALL NOT show testimonials, customer logos or usage numbers.
+The marketing page SHALL include, in order: a top bar with links to the Features, How it works and FAQ sections; a hero; a strip stating that the app is free, needs no account and keeps data on the device; a features section; a three-step "How it works" section; an illustrated product preview; a FAQ; a closing call to action; and the site footer with links into the app, Support, Contact and the legal pages, and the copyright line. It SHALL NOT show testimonials, customer logos or usage numbers.
 
 #### Scenario: Section links
 - **WHEN** the visitor selects "FAQ" in the top bar

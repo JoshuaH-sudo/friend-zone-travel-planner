@@ -29,7 +29,7 @@ describe("Marketing home page", () => {
       "marketing-preview",
       "marketing-faq",
       "marketing-final",
-      "marketing-footer",
+      "site-footer",
     ].forEach((cy_) => cy.get(`[data-cy=${cy_}]`).should("exist"));
     cy.get("[data-cy=nav-inbox]").should("not.exist");
     cy.get("[data-cy=import-title]").should("not.exist");

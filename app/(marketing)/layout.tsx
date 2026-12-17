@@ -1,7 +1,10 @@
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
-import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
-/** The public site: its own top bar and footer, no app shell or database. */
+/**
+ * The public site (home, contact, terms, privacy): its own top bar and the
+ * shared site footer, no app shell or database.
+ */
 export default function MarketingLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -11,7 +14,7 @@ export default function MarketingLayout({
       <main id="main" className="flex-1">
         {children}
       </main>
-      <MarketingFooter />
+      <SiteFooter className="mt-0" />
     </div>
   );
 }

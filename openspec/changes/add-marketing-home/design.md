@@ -25,8 +25,9 @@
 app/
   layout.tsx              <html>, fonts, intl, theme only
   (marketing)/
-    layout.tsx            marketing top bar + footer
+    layout.tsx            marketing top bar + SiteFooter
     page.tsx              /
+    contact/ terms/ privacy/   public pages from CRT-12
   app/
     layout.tsx            DatabaseProvider, SettingsProvider, ImportListener, AppLayout, app metadata
     page.tsx              /app (Library)
@@ -42,6 +43,9 @@ The `(marketing)` group keeps the marketing layout away from the app without cha
 ```ts
 export const routes = {
   home: "/",
+  contact: "/contact",
+  terms: "/terms",
+  privacy: "/privacy",
   app: "/app",
   trips: "/app/trips",
   inbox: "/app/inbox",

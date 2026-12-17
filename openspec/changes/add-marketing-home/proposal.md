@@ -17,7 +17,7 @@ Linear: CRT-13 "Create marketing / home page".
   - a product preview: an illustrated, non-interactive mock of a board in brand colours (drawn in SVG/HTML, not a screenshot, so it stays sharp and theme-aware);
   - a FAQ (accordion built on `<details>`, so it works without JavaScript);
   - a closing call to action band with a corgi and a second "Start planning" button to `/app`;
-  - a simple footer with the logo, links to the app, Support and Settings, and the copyright line.
+  - the shared site footer from CRT-12 (`SiteFooter`), with its app links pointed at `/app`.
 - **Corgi art.** New SVG components in `components/brand/` in the CRT-10 palette (fur orange, ear pink, navy, lagoon, cream): a corgi with a suitcase (hero), a corgi with binoculars (compare), a corgi with a map (plan), a sleeping corgi (privacy), a waving corgi (closing CTA), plus decorations (paw-print trail, clouds, dotted route, map pins). They use `currentColor` for page-coloured parts so they work in light and dark themes, as the CRT-10 artwork does.
 - **The app moves under `/app`.** Every current app page moves one level down:
 
@@ -52,7 +52,7 @@ Linear: CRT-13 "Create marketing / home page".
 
 - Testimonials, customer logos and user counts. There are none yet and invented ones would mislead.
 - A pricing table. The app is free; the page says so in the promise strip and FAQ.
-- Legal pages (privacy, terms) and a full site footer: CRT-12 adds those. This change keeps a minimal footer that CRT-12 can replace or extend; whichever ticket merges second wires the two together.
+- New legal pages. CRT-12 (merged first) added `/terms`, `/privacy` and `/contact`; this change keeps them at the root, moves them into the `(marketing)` group so they get the marketing top bar and the site footer, and points the footer's app links at `/app`.
 - Sending returning users from `/` straight to `/app` automatically. The top bar's "Open the app" is one click.
 - Real screenshots or video of the app.
 

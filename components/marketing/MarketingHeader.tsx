@@ -13,9 +13,9 @@ import { ctaClass } from "./cta";
 export async function MarketingHeader() {
   const t = await getTranslations("marketing");
   const sections = [
-    { href: "#features", label: t("nav.features") },
-    { href: "#how-it-works", label: t("nav.how") },
-    { href: "#faq", label: t("nav.faq") },
+    { href: "/#features", label: t("nav.features") },
+    { href: "/#how-it-works", label: t("nav.how") },
+    { href: "/#faq", label: t("nav.faq") },
   ];
   return (
     <header className="bg-background/85 sticky top-0 z-40 border-b backdrop-blur">
