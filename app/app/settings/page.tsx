@@ -28,6 +28,7 @@ import {
 import posthog from "posthog-js";
 import { Download, Upload } from "lucide-react";
 import { HomeAirportSetting } from "./HomeAirportSetting";
+import { paths } from "@/lib/paths";
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -366,7 +367,7 @@ export default function SettingsPage() {
       <section className="border-border bg-muted/40 rounded-2xl border p-6 text-sm">
         <p className="text-muted-foreground">
           Need help?{" "}
-          <Link href="/support" className="text-primary font-medium underline-offset-2 hover:underline">
+          <Link href={paths.support} className="text-primary font-medium underline-offset-2 hover:underline">
             Visit the Support page
           </Link>.
         </p>

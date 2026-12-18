@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Info } from "lucide-react";
+import { paths } from "@/lib/paths";
 
 type Section = { id: string; title: string; body: string[] };
 
@@ -72,7 +73,7 @@ export async function LegalDocument({ doc }: { doc: "terms" | "privacy" }) {
           <p className="border-t pt-6 text-sm">
             {t.rich("questions", {
               link: (chunks: ReactNode) => (
-                <Link href="/contact" className={inlineLink}>
+                <Link href={paths.contact} className={inlineLink}>
                   {chunks}
                 </Link>
               ),

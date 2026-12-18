@@ -1,6 +1,8 @@
+import { paths } from "@/lib/paths";
+
 /**
  * Site-wide links and contact details shared by the footer and the public
- * pages. Keep hrefs here so a route move is a one-file change.
+ * pages. Paths come from `lib/paths.ts`.
  */
 
 /** Placeholder support address. Replace with the real inbox before launch. */
@@ -20,26 +22,26 @@ export type FooterColumn = {
 };
 
 export const legalLinks: FooterLink[] = [
-  { href: "/terms", labelKey: "terms", cy: "footer-link-terms" },
-  { href: "/privacy", labelKey: "privacy", cy: "footer-link-privacy" },
+  { href: paths.terms, labelKey: "terms", cy: "footer-link-terms" },
+  { href: paths.privacy, labelKey: "privacy", cy: "footer-link-privacy" },
 ];
 
 export const footerColumns: FooterColumn[] = [
   {
     id: "product",
     links: [
-      { href: "/", labelKey: "library", cy: "footer-link-library" },
-      { href: "/inbox", labelKey: "inbox", cy: "footer-link-inbox" },
-      { href: "/trips", labelKey: "trips", cy: "footer-link-trips" },
-      { href: "/research", labelKey: "research", cy: "footer-link-research" },
+      { href: paths.app, labelKey: "library", cy: "footer-link-library" },
+      { href: paths.inbox, labelKey: "inbox", cy: "footer-link-inbox" },
+      { href: paths.trips, labelKey: "trips", cy: "footer-link-trips" },
+      { href: paths.research, labelKey: "research", cy: "footer-link-research" },
     ],
   },
   {
     id: "support",
     links: [
-      { href: "/support", labelKey: "help", cy: "footer-link-help" },
-      { href: "/contact", labelKey: "contact", cy: "footer-link-contact" },
-      { href: "/settings", labelKey: "settings", cy: "footer-link-settings" },
+      { href: paths.support, labelKey: "help", cy: "footer-link-help" },
+      { href: paths.contact, labelKey: "contact", cy: "footer-link-contact" },
+      { href: paths.settings, labelKey: "settings", cy: "footer-link-settings" },
     ],
   },
   { id: "legal", links: legalLinks },

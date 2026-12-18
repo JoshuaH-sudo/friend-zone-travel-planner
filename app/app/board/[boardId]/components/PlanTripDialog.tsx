@@ -24,6 +24,7 @@ import { generateId } from "@/lib/rxdb-database";
 import { patchBoard, patchSavedItem } from "@/lib/boards";
 import { generateRandomBannerColor } from "@/lib/banner-color";
 import type { BoardDocument, SavedItemDocument } from "@/lib/rxdb-schema";
+import { paths } from "@/lib/paths";
 
 /** Shortlisted and booked items of a place, or of the whole board. */
 export function chosenItems(items: SavedItemDocument[], placeId?: string) {
@@ -142,7 +143,7 @@ export function PlanTripDialog({
       item_count: chosen.length,
     });
     onOpenChange(false);
-    router.push(`/trip/${tripId}?tab=research`);
+    router.push(`${paths.trip(tripId)}?tab=research`);
   };
 
   return (

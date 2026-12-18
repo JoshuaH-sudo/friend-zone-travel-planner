@@ -34,11 +34,11 @@ const summary = (place: string) => column(place).find("[data-cy=place-summary]")
 describe("Boards", () => {
   describe("creating and deleting", () => {
     it("creates a board with defaults → edited in place, listed and opens on its page", () => {
-      freshApp("/");
+      freshApp("/app");
       cy.get("[data-cy=nav-new-board]").click();
 
       // Created straight away with default values, then edited on the board.
-      cy.location("pathname").should("match", /^\/board\//);
+      cy.location("pathname").should("match", /^\/app\/board\//);
       cy.get("[data-cy=board-title]").should("have.text", "Untitled board");
       cy.get("[data-cy=board-travellers]").should("have.text", "just you");
 
@@ -73,11 +73,11 @@ describe("Boards", () => {
       cy.contains("[data-cy=board-card]", "Where to in May?")
         .should("contain", "4 people")
         .click();
-      cy.location("pathname").should("match", /^\/board\//);
+      cy.location("pathname").should("match", /^\/app\/board\//);
     });
 
     it("deletes a board with 3 items → the items are in the Inbox", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         name: "Ski trip ideas",
         items: [
@@ -89,7 +89,7 @@ describe("Boards", () => {
       cy.get("[data-cy=board-delete]").click();
       cy.get("[role=alertdialog]").contains("button", "Delete").click();
 
-      cy.location("pathname").should("eq", "/");
+      cy.location("pathname").should("eq", "/app");
       cy.contains("[data-cy=board-card]", "Ski trip ideas").should("not.exist");
       cy.get("[data-cy=nav-inbox-count]").should("have.text", "3");
       cy.get("[data-cy=nav-inbox]").click();
@@ -99,7 +99,7 @@ describe("Boards", () => {
 
   describe("places", () => {
     beforeEach(() => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         name: "Where to in May?",
         places: ["Lisbon", "Porto", "Seville"],
@@ -154,7 +154,7 @@ describe("Boards", () => {
 
   describe("columns and compare", () => {
     it("summarises a place → the spec's Porto example", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
       cy.get("[data-cy=board-travellers]").should("have.text", "4 friends");
       cy.get("[data-cy=board-origin]").should("have.text", "from Berlin");
@@ -173,7 +173,7 @@ describe("Boards", () => {
     });
 
     it("leaves stays out without check-in and check-out dates → says so", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         ...whereToInMay,
         items: whereToInMay.items!.map(({ endDate: _end, ...item }) => item),
@@ -183,7 +183,7 @@ describe("Boards", () => {
     });
 
     it("shows a board with no places like the Research tab", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         name: "Copenhagen weekend",
         items: [
@@ -199,7 +199,7 @@ describe("Boards", () => {
     });
 
     it("compares places → one column each, cheapest marked with ties, back to columns", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         name: "Where to in May?",
         places: ["Lisbon", "Porto", "Seville"],
@@ -221,7 +221,7 @@ describe("Boards", () => {
     });
 
     it("scrolls the compare table sideways inside its box on a phone", () => {
-      freshApp("/", 390);
+      freshApp("/app", 390);
       seedBoard(whereToInMay);
       cy.get("[data-cy=board-view-compare]").click();
       cy.get("[data-cy=compare-scroll]").should(($box) => {
@@ -245,7 +245,7 @@ describe("Boards", () => {
     };
 
     it("edits a price in the side panel → row, summary and Compare update (wide)", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
       editPorto();
       cy.get("[data-cy=item-aside]").should("be.visible");
@@ -256,7 +256,7 @@ describe("Boards", () => {
     });
 
     it("edits a price in the sheet → row, summary and Compare update (phone)", () => {
-      freshApp("/", 390);
+      freshApp("/app", 390);
       seedBoard(whereToInMay);
       cy.contains("[data-cy=place-chip]", "Porto").click();
       editPorto();
@@ -271,7 +271,7 @@ describe("Boards", () => {
     });
 
     it("moves an item from Porto to Lisbon from the row menu → both summaries update", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
       summary("Lisbon").find("[data-cy=place-summary-stay]").should("contain", "$142 / night");
       boardItem("Ribeira riverside flat").find("[data-cy=board-item-menu]").click();
@@ -283,7 +283,7 @@ describe("Boards", () => {
     });
 
     it("moves an item to another place and board from the panel", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({ name: "Japan food", items: [] });
       seedBoard(whereToInMay);
       boardItem("Casa do Largo").find("[data-cy=board-item-select]").click();
@@ -296,7 +296,7 @@ describe("Boards", () => {
     });
 
     it("moves an item to another board and place from the item form", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
       cy.get("[data-cy=nav-inbox]").click();
       cy.get("[data-cy=library-save-input]").type("A note to sort{enter}");
@@ -312,7 +312,7 @@ describe("Boards", () => {
 
   describe("plan as a trip", () => {
     it("plans Lisbon → trip with stop and 3 shortlisted items; ideas stay on the board", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard({
         name: "Where to in May?",
         places: ["Lisbon", "Porto"],
@@ -333,7 +333,7 @@ describe("Boards", () => {
       cy.get("[data-cy=plan-trip-items]").should("contain", "3 shortlisted items");
       cy.get("[data-cy=plan-trip-submit]").click();
 
-      cy.location("pathname").should("match", /^\/trip\//);
+      cy.location("pathname").should("match", /^\/app\/trip\//);
       cy.location("search").should("eq", "?tab=research");
       cy.get("[data-cy=research-tab]").should("be.visible");
       cy.contains("Where to in May? — Lisbon").should("exist");
@@ -351,7 +351,7 @@ describe("Boards", () => {
 
   describe("export, import and sharing", () => {
     it("opens a shared board → added to the Library with no trip", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
       cy.get("[data-cy=nav-library]").click();
       cy.contains("[data-cy=board-card]", "Where to in May?").should("exist");
@@ -360,7 +360,7 @@ describe("Boards", () => {
     });
 
     it("opens an old trip share link → imported as a trip", () => {
-      freshApp("/");
+      freshApp("/app");
       const now = Date.now();
       const bundle = {
         v: 1,
@@ -373,7 +373,7 @@ describe("Boards", () => {
       visit(`/?import=${compressToEncodedURIComponent(JSON.stringify(bundle))}`);
       cy.get("[data-cy=import-title]").should("contain", "trip");
       cy.get("[data-cy=import-confirm]").click();
-      cy.location("pathname").should("match", /^\/trip\//);
+      cy.location("pathname").should("match", /^\/app\/trip\//);
       cy.contains("Shared Lisbon").should("exist");
     });
 
@@ -404,9 +404,9 @@ describe("Boards", () => {
     };
 
     it("exports and imports → boards and items' board links come back", () => {
-      freshApp("/");
+      freshApp("/app");
       seedBoard(whereToInMay);
-      visit("/settings");
+      visit("/app/settings");
       captureExport();
       cy.contains("button", "Export App Data").click();
       cy.window().its("exported").should("be.a", "string").then((text) => {
@@ -427,7 +427,7 @@ describe("Boards", () => {
     });
 
     it("imports an export from before boards → its trip gets a board, once", () => {
-      freshApp("/settings");
+      freshApp("/app/settings");
       const now = Date.now();
       const item = (i: number) => ({
         id: `old-${i}`,

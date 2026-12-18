@@ -21,6 +21,7 @@ import type { SavedItemKind, TripDocument } from "@/lib/rxdb-schema";
 import { KIND_ORDER } from "@/lib/saved-items/sort";
 import { cn } from "@/lib/utils";
 import { CorgiRunner } from "@/components/brand/Corgi";
+import { paths } from "@/lib/paths";
 
 type Filter = "all" | SavedItemKind;
 
@@ -179,7 +180,7 @@ export default function LibraryPage() {
                           : t("inboxNotSorted")
                       }
                       onOpen={() =>
-                        router.push(board ? `/board/${board.id}` : "/inbox")
+                        router.push(board ? paths.board(board.id) : paths.inbox)
                       }
                     />
                   );

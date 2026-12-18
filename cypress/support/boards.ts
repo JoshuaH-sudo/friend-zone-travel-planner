@@ -38,7 +38,7 @@ export const may = (day: number, time?: string) =>
   `${year}-05-${String(day).padStart(2, "0")}${time ? `T${time}` : ""}`;
 
 /** Offline, no tutorial, stubbed exchange rates; the app at `path`. */
-export const freshApp = (path = "/", width = 1280) => {
+export const freshApp = (path = "/app", width = 1280) => {
   cy.clearAppStorage();
   cy.intercept({ hostname: /^(?!localhost$).+/ }, { statusCode: 204 });
   cy.intercept("GET", "https://api.frankfurter.dev/**", {
@@ -100,7 +100,7 @@ export const showColumns = () => {
 /** Open a board from the sidebar, in its Columns view. */
 export const openBoard = (name: string) => {
   cy.contains("[data-cy=nav-board]", name).click();
-  cy.location("pathname").should("match", /^\/board\//);
+  cy.location("pathname").should("match", /^\/app\/board\//);
   // When starting from another board the pathname already matches, so wait
   // for the target board to render before switching views; otherwise the
   // Columns click lands on the old board and cancels the navigation.
@@ -114,10 +114,10 @@ export const openBoard = (name: string) => {
  */
 export const seedBoard = (seed: SeedBoard) => {
   const encoded = compressToEncodedURIComponent(JSON.stringify(boardBundle(seed)));
-  visit(`/?import=${encoded}`);
+  visit(`/app?import=${encoded}`);
   cy.get("[data-cy=import-title]").should("contain", "board");
   cy.get("[data-cy=import-confirm]").click();
-  cy.location("pathname").should("match", /^\/board\//);
+  cy.location("pathname").should("match", /^\/app\/board\//);
   cy.get("[data-cy=board-title]").should("have.text", seed.name);
   showColumns();
 };

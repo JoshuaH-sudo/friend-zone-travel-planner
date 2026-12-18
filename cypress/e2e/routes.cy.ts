@@ -45,7 +45,7 @@ const openRoutes = () => {
 
 describe("Routes", () => {
   it("lists the planned order and one route per way through the options", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(portugal);
     openRoutes();
 
@@ -69,7 +69,7 @@ describe("Routes", () => {
   });
 
   it("shows the best route by default, toggles more and remembers them", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(portugal);
     openRoutes();
 
@@ -90,7 +90,7 @@ describe("Routes", () => {
   });
 
   it("opens an item from a route in the item panel", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard(portugal);
     openRoutes();
     cy.contains("[data-cy=route-row]", "$980").within(() => {
@@ -101,7 +101,7 @@ describe("Routes", () => {
   });
 
   it("shows only the planned order for a board with no dated items", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard({ name: "Somewhere", places: ["Lisbon", "Porto", "Seville"] });
     openRoutes();
     rows().should("have.length", 1).first().should("contain", "Lisbon → Porto → Seville");
@@ -110,7 +110,7 @@ describe("Routes", () => {
   });
 
   it("lists places it can't find as not on the map", () => {
-    freshApp("/");
+    freshApp("/app");
     seedBoard({ name: "Cabin", places: ["Lisbon", "Our cabin xq"] });
     openRoutes();
     cy.get("[data-cy=routes-unmapped]", { timeout: 15000 }).should("contain", "Our cabin xq")
@@ -118,7 +118,7 @@ describe("Routes", () => {
   });
 
   it("uses a bottom sheet on a phone", () => {
-    freshApp("/", 390);
+    freshApp("/app", 390);
     seedBoard(portugal);
     openRoutes();
     cy.get("[data-cy=route-sheet]").should("be.visible");
@@ -127,7 +127,7 @@ describe("Routes", () => {
   });
 
   it("opens the trip Routes tab from an old ?tab=map link, with the booked route", () => {
-    freshApp("/");
+    freshApp("/app");
     const now = Date.now();
     const bundle = {
       v: 1,
@@ -146,7 +146,7 @@ describe("Routes", () => {
     };
     visit(`/?import=${compressToEncodedURIComponent(JSON.stringify(bundle))}`);
     cy.get("[data-cy=import-confirm]").click();
-    cy.location("pathname").should("match", /^\/trip\//);
+    cy.location("pathname").should("match", /^\/app\/trip\//);
     cy.location("pathname").then((path) => visit(`${path}?tab=map`));
 
     cy.get("[data-cy=routes-tab-trigger]").should("have.attr", "aria-selected", "true");
