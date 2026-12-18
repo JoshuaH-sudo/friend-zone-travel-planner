@@ -12,18 +12,18 @@ Each train provider link SHALL include every search detail that provider accepts
 ## ADDED Requirements
 
 ### Requirement: Direct trains option
-The train form SHALL have a "Direct trains only" checkbox, shared with the flights direct-only option.
+The train form SHALL have a "Direct trains only" checkbox. It SHALL be separate from the flights "Direct flights only" option.
 
 #### Scenario: Direct trains on Deutsche Bahn
 - **WHEN** the visitor ticks Direct trains only
 - **THEN** the Deutsche Bahn link has `d=true`
 
 ### Requirement: Field highlighting on hover
-While the visitor hovers a train provider's link, or focuses it, the form SHALL outline the fields that provider's link fills in and SHALL grey out and make inert the fields it ignores. When the visitor moves off, the form SHALL return to normal.
+While the visitor hovers a train provider's link, or focuses it, the form SHALL outline the fields that provider's link fills in and SHALL grey out the fields it ignores, which stay usable. Removing the hovered provider SHALL end the highlighting. When the visitor moves off, the form SHALL return to normal.
 
 #### Scenario: Hovering Trainline
 - **WHEN** the visitor hovers the Trainline link
-- **THEN** From and To are outlined, and Class, Dates, Adults, Children and Direct trains only are greyed out and can't be used
+- **THEN** From and To are outlined, and Class, Dates, Adults, Children and Direct trains only are greyed out
 
 #### Scenario: Leaving the link
 - **WHEN** the visitor moves the pointer off the link

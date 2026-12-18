@@ -93,6 +93,8 @@ export type TravelSearchValues = Omit<
   cabin: CabinClass;
   directOnly: boolean;
   railClass: RailClass;
+  /** Direct trains only; kept apart from the flights' direct-only. */
+  trainDirectOnly: boolean;
 };
 
 const defaultValues: TravelSearchValues = {
@@ -109,6 +111,7 @@ const defaultValues: TravelSearchValues = {
   cabin: "economy",
   directOnly: false,
   railClass: "second",
+  trainDirectOnly: false,
 };
 
 /** Clamp a possibly-NaN child count into the renderable range. */
@@ -223,6 +226,7 @@ export function TravelSearchForm({
       tripType: z.enum(["return", "oneWay"]),
       cabin: z.enum(CABIN_CLASSES),
       directOnly: z.boolean(),
+      trainDirectOnly: z.boolean(),
       railClass: z.enum(RAIL_CLASSES),
     });
   }, [t, tf]);
@@ -422,6 +426,7 @@ export function TravelSearchForm({
   const trainSearchFor = (dates: { checkIn: string; checkOut: string }) =>
     toTrainSearch({
       ...values,
+      directOnly: values.trainDirectOnly,
       departDate: dates.checkIn,
       returnDate: dates.checkOut,
     });
@@ -1071,7 +1076,7 @@ export function TravelSearchForm({
                   type="checkbox"
                   className="accent-primary size-4"
                   data-cy="search-train-direct-only-input"
-                  {...register("directOnly")}
+                  {...register("trainDirectOnly")}
                 />
                 {tt("directOnly")}
               </label>

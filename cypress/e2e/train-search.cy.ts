@@ -211,7 +211,7 @@ describe("Train search", () => {
     const state = (selector: string) =>
       cy.get(selector).closest("[data-field-state]");
 
-    // Trainline only takes the places: the rest is greyed out and inert.
+    // Trainline only takes the places: the rest is greyed out.
     item("trainline").trigger("mouseover");
     state("[data-cy=search-origin-input]").should(
       "have.attr",
@@ -220,7 +220,7 @@ describe("Train search", () => {
     );
     state("[data-cy=search-rail-class-select]")
       .should("have.attr", "data-field-state", "unused")
-      .and("have.attr", "inert");
+      .and("not.have.attr", "inert");
     state("[data-cy=search-adults-input]").should(
       "have.attr",
       "data-field-state",
@@ -257,6 +257,28 @@ describe("Train search", () => {
     );
     cy.get("[data-cy=provider-link-omio]").blur();
     cy.get("[data-field-state]").should("not.exist");
+
+    // Removing the hovered provider ends the highlighting.
+    item("rome2rio").trigger("mouseover");
+    cy.get("[data-field-state]").should("exist");
+    cy.get("[data-cy=provider-remove-rome2rio]").click();
+    cy.get("[data-field-state]").should("not.exist");
+  });
+
+  it("keeps direct trains apart from direct flights", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("Berlin", "München");
+    cy.get("[data-cy=search-train-direct-only-input]").check();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-direct-only-input]").should("not.be.checked");
+    cy.get("[data-cy=search-direct-only-input]").check();
+    openTrains();
+    cy.get("[data-cy=search-train-direct-only-input]").should("be.checked");
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-direct-only-input]").uncheck();
+    openTrains();
+    cy.get("[data-cy=search-train-direct-only-input]").should("be.checked");
   });
 
   it("removes an airport code typed with a place", () => {

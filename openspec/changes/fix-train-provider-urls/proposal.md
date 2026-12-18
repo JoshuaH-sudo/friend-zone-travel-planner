@@ -13,9 +13,9 @@ CRT-14: the train provider links drop details the sites can take. Deutsche Bahn 
   - Google Maps: `/maps/dir/<From>/<To>/data=…!8j<ts>!3e3`, which is transit with a departure time.
   - Trainline: unchanged route page, because its results page needs station URNs the browser can't look up.
 - Route slugs fold letters that have no accent to strip (`Wrocław` → `wroclaw`).
-- A **Direct trains only** checkbox on the trains form, sharing `directOnly` with flights.
+- A **Direct trains only** checkbox on the trains form, kept apart from the flights' direct-only option (`trainDirectOnly`).
 - Each train provider declares the form **fields** its link carries.
-- **Hover highlighting:** hovering a provider's link, or focusing it with the keyboard, outlines the form fields that provider uses and greys out (and makes inert) the ones it ignores. Leaving the link restores the form. A one-line note above the links explains this. There are no per-provider info buttons or popovers.
+- **Hover highlighting:** hovering a provider's link, or focusing it with the keyboard, outlines the form fields that provider uses and greys out the ones it ignores. Greyed-out fields stay usable. Leaving the link restores the form. A one-line note above the links explains this. There are no per-provider info buttons or popovers.
 
 ## Capabilities
 

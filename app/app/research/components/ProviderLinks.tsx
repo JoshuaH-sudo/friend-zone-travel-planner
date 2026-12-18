@@ -54,7 +54,16 @@ export function ProviderLinks<S>({
   onProviderHover?: (id: string | null) => void;
 }) {
   const t = useTranslations("search");
-  const list = useProviderList(catalog, search);
+  const providerList = useProviderList(catalog, search);
+  // Removing a provider unmounts its pill under the pointer, so neither
+  // mouseleave nor blur fires: end the hover here.
+  const list = {
+    ...providerList,
+    remove: (id: string) => {
+      onProviderHover?.(null);
+      providerList.remove(id);
+    },
+  };
   const wide = useMediaQuery("(min-width: 1024px)");
   const compare = optionSearches.length >= 2;
 

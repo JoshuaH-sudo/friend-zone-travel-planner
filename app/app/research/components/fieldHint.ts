@@ -3,7 +3,9 @@ import type { TrainField } from "@/lib/train-links";
 
 /**
  * How a form field looks while a provider's link is hovered: outlined when
- * the provider's link carries it, greyed out and inert when it doesn't.
+ * the provider's link carries it, greyed out when it doesn't. Greyed-out
+ * fields stay usable: a pointer passing over a link mustn't take focus
+ * from a field being typed in.
  * Nothing changes while no provider is hovered.
  */
 export function fieldHintProps(
@@ -11,7 +13,6 @@ export function fieldHintProps(
   fields: readonly TrainField[],
 ): {
   className?: string;
-  inert?: boolean;
   "data-field-state"?: "used" | "unused";
 } {
   if (!used) return {};
@@ -23,7 +24,6 @@ export function fieldHintProps(
       }
     : {
         className: "opacity-40 transition-opacity",
-        inert: true,
         "data-field-state": "unused",
       };
 }
