@@ -166,6 +166,7 @@ function useBoardStays(
         ? undefined
         : flightPlaceId(details.flight, board.places);
       void patchSavedItem(db, id, {
+        ...(details.kind ? { kind: details.kind } : {}),
         name: details.name,
         price: details.price,
         currency: details.currency,

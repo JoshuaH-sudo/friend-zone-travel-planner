@@ -49,14 +49,17 @@ import { useRangeLabel } from "./dateOptionLabel";
 import {
   compareOptions,
   groupByDates,
+  groupByKind,
   groupByPlatform,
   isStayLike,
+  LINK_KINDS,
   parseStayUrl,
   priceBreakdown,
   useSavedStays,
   type PriceBasis,
   type CheapestPrice,
   type DateGroup,
+  type LinkKind,
   type SavedStay,
   type StayDetails,
   type StayGroup,
@@ -73,9 +76,9 @@ const BoardPlacesContext = createContext<{
   createPlace?: (name: string) => void;
 }>({});
 
-type GroupBy = "platform" | "dates" | "destination";
+type GroupBy = "platform" | "kind" | "dates" | "destination";
 
-/** Platform, dates or destination grouping for the saved list, kept in localStorage. */
+/** Platform, type, dates or destination grouping for the saved list, kept in localStorage. */
 function useGroupBy(key: string, initial: GroupBy) {
   const [groupBy, setGroupBy] = useState<GroupBy>(initial);
   useEffect(() => {
@@ -83,6 +86,7 @@ function useGroupBy(key: string, initial: GroupBy) {
       const stored = window.localStorage.getItem(key);
       if (
         stored === "platform" ||
+        stored === "kind" ||
         stored === "dates" ||
         stored === "destination"
       ) {
@@ -277,6 +281,7 @@ export function SavedStaysPanel() {
 /** The saved stays panel over any source, e.g. a board place's items. */
 export function SavedStaysList({ source }: { source: SavedStaysSource }) {
   const t = useTranslations("search.savedStays");
+  const tr = useTranslations("research");
   const { stays, add, edit, remove, destinations, destinationOf } = source;
   const { dates, validOptions } = useSearchDates();
   const { places } = useSearchPlaces();
@@ -286,8 +291,8 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
     source.grouping?.initial ?? "platform",
   );
   const groupOptions: GroupBy[] = byDestination
-    ? ["destination", "platform", "dates"]
-    : ["platform", "dates"];
+    ? ["destination", "platform", "kind", "dates"]
+    : ["platform", "kind", "dates"];
   const groupBy = groupOptions.includes(chosenGroupBy)
     ? chosenGroupBy
     : "platform";
@@ -419,7 +424,9 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                       ? "groupByDates"
                       : value === "destination"
                         ? "groupByDestination"
-                        : "groupByPlatform",
+                        : value === "kind"
+                          ? "groupByKind"
+                          : "groupByPlatform",
                   )}
                 </button>
               ))}
@@ -462,6 +469,20 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   name={group.platform}
                   stays={group.stays}
                   data={{ "data-platform": group.platform }}
+                  destinationName={destinationName}
+                  destinationEditable={source.destinationEditable}
+                  onEdit={edit}
+                  onRemove={remove}
+                />
+              ))
+            : groupBy === "kind"
+            ? groupByKind(stays).map((group) => (
+                <StayGroupSection
+                  key={group.kind}
+                  id={`stay-group-kind-${group.kind}`}
+                  name={tr(`kinds.${group.kind}`)}
+                  stays={group.stays}
+                  data={{ "data-kind": group.kind }}
                   destinationName={destinationName}
                   destinationEditable={source.destinationEditable}
                   onEdit={edit}
@@ -664,12 +685,14 @@ type Draft = Record<
   | "destination",
   string
 > & {
+  kind: LinkKind;
   priceBasis: PriceBasis;
   /** Flights only: times, zones and stops in place of the dates. */
   flight: FlightDraft;
 };
 
 const emptyDraft: Draft = {
+  kind: "link",
   name: "",
   destination: "",
   price: "",
@@ -702,12 +725,14 @@ function StayRow({
   const { dates } = useSearchDates();
   const [editing, setEditing] = useState(false);
   const isStay = isStayLike(stay);
-  const isFlight = stay.kind === "flight";
   const { places: boardPlaces, createPlace } = useContext(BoardPlacesContext);
   // The destination field is the search's place field.
   const tripStops = useTripStopPlaces();
   const [pickedDestination, setPickedDestination] = useState<PlaceRef>();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  // While editing, the form follows the type picked in it.
+  const draftIsStay = isStayLike({ kind: draft.kind });
+  const draftIsFlight = draft.kind === "flight";
 
   const startEditing = () => {
     // A link saved before dates were chosen picks up the search's dates.
@@ -716,6 +741,7 @@ function StayRow({
     const checkOut =
       stay.checkOut ?? (stay.checkIn ? "" : (dates.checkOut ?? ""));
     setDraft({
+      kind: stay.kind,
       name: stay.name ?? "",
       price: stay.price?.toString() ?? "",
       currency: stay.currency ?? defaultCurrency,
@@ -735,12 +761,15 @@ function StayRow({
   const save = (event: FormEvent) => {
     event.preventDefault();
     const price = draft.price.trim() ? Number(draft.price) : undefined;
-    if (isFlight) {
+    // Only stays are priced by the night.
+    const priceBasis: PriceBasis = draftIsStay ? draft.priceBasis : "total";
+    if (draftIsFlight) {
       // The list groups a flight by the days of its times.
       const flight = flightFromDraft(draft.flight);
       const times = flightDates(flight);
       onEdit({
         ...draft,
+        priceBasis,
         price:
           price !== undefined && Number.isFinite(price) ? price : undefined,
         checkIn: times.start?.slice(0, 10),
@@ -754,6 +783,7 @@ function StayRow({
     const end = parseLocalDate(draft.checkOut);
     onEdit({
       ...draft,
+      priceBasis,
       price: price !== undefined && Number.isFinite(price) ? price : undefined,
       // Drop a check-out that isn't after check-in.
       checkOut: end && (!start || end > start) ? draft.checkOut : undefined,
@@ -871,6 +901,37 @@ function StayRow({
       {editing && (
         <form onSubmit={save} className="mt-3 space-y-2">
           <div className="space-y-1">
+            <span className="text-xs font-medium" id={id("kind")}>
+              {t("fields.kind")}
+            </span>
+            {/* The type is guessed from the link's site; this corrects it. */}
+            <div
+              role="radiogroup"
+              aria-labelledby={id("kind")}
+              className="bg-muted flex flex-wrap gap-0.5 rounded-2xl p-0.5"
+              data-cy="saved-stay-edit-kind"
+            >
+              {LINK_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.kind === kind}
+                  onClick={() => setDraft((d) => ({ ...d, kind }))}
+                  className={cn(
+                    "focus-visible:ring-ring/50 rounded-full px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px]",
+                    draft.kind === kind
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  data-cy={`saved-stay-edit-kind-${kind}`}
+                >
+                  {tr(`kinds.${kind}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1">
             <Label htmlFor={id("name")} className="text-xs">
               {t("fields.name")}
             </Label>
@@ -910,7 +971,7 @@ function StayRow({
                 />
               </div>
             </div>
-            {isStay && (
+            {draftIsStay && (
               <div
                 role="radiogroup"
                 aria-label={t("fields.priceBasis")}
@@ -940,7 +1001,7 @@ function StayRow({
               </div>
             )}
           </div>
-          {isFlight ? (
+          {draftIsFlight ? (
             <FlightFields
               idPrefix={id("flight")}
               places={boardPlaces}

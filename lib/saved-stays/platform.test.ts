@@ -16,3 +16,17 @@ describe("Google Travel links", () => {
     expect(platformOf(hotels)).toBe("Google Hotels");
   });
 });
+
+describe("Rome2rio links", () => {
+  test("a Rome2rio link is a train unless its route is a flight", () => {
+    expect(
+      kindOf(
+        "https://www.rome2rio.com/map/Berlin/Wroc%C5%82aw?accom_comparison=true&route=Train",
+      ),
+    ).toBe("train");
+    expect(kindOf("https://www.rome2rio.com/map/London/Paris")).toBe("train");
+    expect(
+      kindOf("https://www.rome2rio.com/map/Berlin/Lisbon?route=Fly"),
+    ).toBe("flight");
+  });
+});
