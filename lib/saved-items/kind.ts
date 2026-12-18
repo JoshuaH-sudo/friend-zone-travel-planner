@@ -90,6 +90,12 @@ export function kindOf(url: string): Exclude<SavedItemKind, "note"> {
     return "link";
   }
   if (first === "airbnb" && path.startsWith("/experiences")) return "activity";
+  // Rome2rio plans any way to get there; `route=` names the one picked.
+  // Its links come from the train search, so trains unless it says flight.
+  if (first === "rome2rio") {
+    const route = parsed.searchParams.get("route")?.toLowerCase() ?? "";
+    return route.includes("fl") ? "flight" : "train";
+  }
   // Kayak and Trip.com sell both; their paths say which.
   if ((first === "kayak" || first === "trip") && path.includes("flight")) {
     return "flight";

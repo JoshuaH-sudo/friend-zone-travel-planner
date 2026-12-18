@@ -27,6 +27,13 @@ bun run test:unit   # unit tests (bun test), e.g. the airport matcher
 bun run cy:run:e2e  # end-to-end tests; needs `bun dev` running
 ```
 
+## Working with agents
+
+Code changes start with an OpenSpec proposal in `openspec/changes/<change-id>/` that a person reviews before any code is written. `.claude/settings.json` enforces this for Claude Code:
+
+- `scripts/claude/openspec-session-start.sh` runs at the start of every session and adds the rule and the list of active changes to the session.
+- `scripts/claude/openspec-guard.sh` blocks file edits outside `openspec/` until the current branch adds or changes a proposal. Set `OPENSPEC_GUARD=off` to turn it off for a session.
+
 ## Data sources
 
 The flight search fills in airport codes, and place fields can suggest cities, from bundled data in `public/data/places/` (see its `NOTICE.md`):

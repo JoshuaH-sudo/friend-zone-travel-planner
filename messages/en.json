@@ -527,6 +527,7 @@
       "save": "Save",
       "cancel": "Cancel",
       "fields": {
+        "kind": "Type",
         "name": "Name",
         "price": "Price",
         "notes": "Notes",
@@ -551,6 +552,7 @@
       "basisTotal": "Total stay",
       "groupBy": "Group by",
       "groupByPlatform": "Platform",
+      "groupByKind": "Type",
       "groupByDates": "Dates",
       "groupByDestination": "Destination",
       "noDates": "No dates",

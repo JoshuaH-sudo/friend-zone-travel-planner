@@ -724,6 +724,61 @@ describe("Saved stays", () => {
     cy.get("[data-cy=saved-stay-price-night]").should("not.exist");
   });
 
+  it("treats a Rome2rio train route as a train", () => {
+    visit();
+    paste(
+      "https://www.rome2rio.com/map/Berlin/Wroc%C5%82aw?accom_comparison=true&route=Train",
+    );
+    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+  });
+
+  it("changes a link's type by hand and keeps it after a reload", () => {
+    visit();
+    paste(otherUrl);
+    // A link from a site it doesn't know is priced like a stay.
+    cy.get("[data-cy=saved-stay-kind]").should("not.exist");
+    cy.get("[data-cy=saved-stay-edit]").click();
+    cy.get("[data-cy=saved-stay-edit-basis]").should("exist");
+    cy.get("[data-cy=saved-stay-edit-kind-train]").click();
+    cy.get("[data-cy=saved-stay-edit-kind-train]").should(
+      "have.attr",
+      "aria-checked",
+      "true",
+    );
+    // A train has no nights to price.
+    cy.get("[data-cy=saved-stay-edit-basis]").should("not.exist");
+    cy.get("[data-cy=saved-stay-save]").click();
+    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+    cy.reload();
+    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+  });
+
+  it("groups links by type, stays first, and keeps the choice", () => {
+    visit();
+    paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+    paste(airbnbUrl);
+    paste("https://www.rome2rio.com/map/Berlin/Wroc%C5%82aw?route=Train");
+    paste(bookingUrl);
+    cy.get("[data-cy=saved-stays-group-by-kind]").click();
+    cy.get("[data-cy=saved-stay-group-name]").then(($names) => {
+      expect([...$names].map((n) => n.textContent)).to.deep.equal([
+        "Stay",
+        "Flight",
+        "Train",
+      ]);
+    });
+    cy.get('[data-cy=saved-stay-group][data-kind="stay"]')
+      .find("[data-cy=saved-stay-card]")
+      .should("have.length", 2);
+    cy.reload();
+    cy.get("[data-cy=saved-stays-group-by-kind]").should(
+      "have.attr",
+      "aria-checked",
+      "true",
+    );
+    cy.get("[data-cy=saved-stay-group]").should("have.length", 3);
+  });
+
   it("saves a flight's times, time zones and stops, with its duration", () => {
     visit("mobile");
     paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");

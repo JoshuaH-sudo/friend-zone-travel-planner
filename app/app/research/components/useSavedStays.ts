@@ -18,8 +18,20 @@ export { parseStayUrl, nightsOf, priceBreakdown };
 
 const STORAGE_KEY = "fzt-saved-stays";
 
-/** What a saved link is, from its host. */
+/** What a saved link is, from its host or picked by hand. */
 export type LinkKind = Exclude<SavedItemKind, "note">;
+
+/** The types a link can be set to, in the order the edit form offers. */
+export const LINK_KINDS: readonly LinkKind[] = [
+  "stay",
+  "flight",
+  "train",
+  "activity",
+  "link",
+];
+
+const linkKind = (value: unknown): LinkKind | undefined =>
+  LINK_KINDS.find((kind) => kind === value);
 
 /**
  * Whether a saved link is priced by the night. Links from sites we don't
@@ -36,6 +48,8 @@ export type SavedStay = {
   url: string;
   /** Stay, flight, train, activity or plain link. */
   kind: LinkKind;
+  /** Set when `kind` was picked by hand; otherwise it is guessed on load. */
+  kindPicked?: true;
   /** Platform it is grouped under, e.g. "Airbnb", or the host name. */
   platform: string;
   name?: string;
@@ -71,7 +85,10 @@ export type StayDetails = Pick<
   | "notes"
   | "destination"
   | "flight"
->;
+> & {
+  /** A type picked by hand, when the guess from the host was wrong. */
+  kind?: LinkKind;
+};
 
 export type StayGroup = { platform: string; stays: SavedStay[] };
 
@@ -95,6 +112,7 @@ const date = (value: unknown) =>
 export function cleanStayDetails(details: StayDetails): StayDetails {
   const price = amount(details.price);
   return {
+    kind: linkKind(details.kind),
     name: text(details.name),
     price,
     currency: price !== undefined ? text(details.currency) : undefined,
@@ -195,7 +213,11 @@ export function loadSavedStays(): SavedStay[] {
         {
           id: s.id,
           url,
-          kind: kindOf(url),
+          // A type picked by hand is kept; others are guessed again, so
+          // better guesses reach older saves.
+          ...(s.kindPicked === true && linkKind(s.kind)
+            ? { kind: linkKind(s.kind)!, kindPicked: true as const }
+            : { kind: kindOf(url) }),
           platform: platformOf(url),
           name: text(s.name),
           price: price !== undefined && currency ? price : undefined,
@@ -217,6 +239,19 @@ export function loadSavedStays(): SavedStay[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Group stays by type, in the edit form's order (stays first). The stays
+ * in each group keep list order (newest first).
+ */
+export function groupByKind(
+  stays: SavedStay[],
+): { kind: LinkKind; stays: SavedStay[] }[] {
+  return LINK_KINDS.map((kind) => ({
+    kind,
+    stays: stays.filter((stay) => stay.kind === kind),
+  })).filter((group) => group.stays.length > 0);
 }
 
 /**
@@ -282,7 +317,17 @@ export function useSavedStays() {
   const edit = useCallback((id: string, details: StayDetails) => {
     const cleaned = cleanStayDetails(details);
     setStays((current) =>
-      current.map((stay) => (stay.id === id ? { ...stay, ...cleaned } : stay)),
+      current.map((stay) =>
+        stay.id === id
+          ? {
+              ...stay,
+              ...cleaned,
+              ...(cleaned.kind && cleaned.kind !== stay.kind
+                ? { kind: cleaned.kind, kindPicked: true as const }
+                : { kind: stay.kind }),
+            }
+          : stay,
+      ),
     );
   }, []);
 
