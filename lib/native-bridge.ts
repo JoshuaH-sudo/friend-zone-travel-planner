@@ -52,16 +52,16 @@ interface ThemeConfig {
  *
  * backgroundColor values are hex equivalents of the CSS custom properties
  * defined in globals.css:
- *   light → --background: hsl(40 33% 97%)  ≈ #faf8f5
- *   dark  → --background: hsl(200 25% 8%)  ≈ #0f1619
+ *   light → --background: #fff8f0
+ *   dark  → --background: #0e1320
  */
 const THEME_CONFIGS: Record<string, ThemeConfig> = {
   light: {
-    backgroundColor: "#faf8f5",
+    backgroundColor: "#fff8f0",
     statusBarStyle: "dark-content",
   },
   dark: {
-    backgroundColor: "#0f1619",
+    backgroundColor: "#0e1320",
     statusBarStyle: "light-content",
   },
 };
