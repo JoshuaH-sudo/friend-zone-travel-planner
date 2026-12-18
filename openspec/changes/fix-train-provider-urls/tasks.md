@@ -11,6 +11,6 @@ Unit tests: `bun test lib`. Types: `npx tsc --noEmit`. UI: `npx cypress run --e2
 
 ## 2. Hover highlighting
 
-- [ ] 2.1 Replace the info-button row with hover/focus on provider pills and grid rows (design §2). Verify with `npx tsc --noEmit`.
-- [ ] 2.2 Update the note text in both message files and drop the unused `fieldHints`/`fieldNames` keys.
-- [ ] 2.3 Update the Cypress field-hints test to hover (design §3). Verify that `train-search.cy.ts`, `flight-search.cy.ts`, `search.cy.ts` and `board-search.cy.ts` pass.
+- [x] 2.1 Replace the info-button row with hover/focus on provider pills and grid rows (design §2). Verify with `npx tsc --noEmit`.
+- [x] 2.2 Update the note text in both message files and drop the unused `fieldHints`/`fieldNames` keys.
+- [x] 2.3 Update the Cypress field-hints test to hover (design §3). Verify that `train-search.cy.ts`, `flight-search.cy.ts`, `search.cy.ts` and `board-search.cy.ts` pass.

@@ -200,41 +200,63 @@ describe("Train search", () => {
     });
   });
 
-  it("shows which fields each provider's link fills in", () => {
+  it("highlights the fields a provider's link fills in on hover", () => {
     visitSearch();
     openTrains();
     enterPlaces("Berlin", "München");
     cy.get("[data-cy=train-providers-note]").should("be.visible");
-    cy.get("[data-cy^=provider-field-hint-]").should("have.length", 5);
     cy.get("[data-field-state]").should("not.exist");
+    const item = (id: string) =>
+      cy.get(`[data-cy=provider-item][data-provider=${id}]`);
+    const state = (selector: string) =>
+      cy.get(selector).closest("[data-field-state]");
 
     // Trainline only takes the places: the rest is greyed out and inert.
-    cy.get("[data-cy=provider-field-hint-trainline]").click();
-    cy.get("[data-cy=provider-field-hint-popup-trainline]").should("be.visible");
-    cy.get("[data-cy=search-origin-input]")
-      .closest("[data-field-state]")
-      .should("have.attr", "data-field-state", "used");
-    cy.get("[data-cy=search-rail-class-select]")
-      .closest("[data-field-state]")
+    item("trainline").trigger("mouseover");
+    state("[data-cy=search-origin-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-rail-class-select]")
       .should("have.attr", "data-field-state", "unused")
       .and("have.attr", "inert");
-    cy.get("[data-cy=search-adults-input]")
-      .closest("[data-field-state]")
-      .should("have.attr", "data-field-state", "unused");
+    state("[data-cy=search-adults-input]").should(
+      "have.attr",
+      "data-field-state",
+      "unused",
+    );
+    item("trainline").trigger("mouseout");
+    cy.get("[data-field-state]").should("not.exist");
 
     // Deutsche Bahn takes class, adults and direct trains, not children.
-    cy.get("body").type("{esc}");
+    item("deutsche-bahn").trigger("mouseover");
+    state("[data-cy=search-rail-class-select]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-train-direct-only-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-children-input]").should(
+      "have.attr",
+      "data-field-state",
+      "unused",
+    );
+    item("deutsche-bahn").trigger("mouseout");
+
+    // Keyboard focus on a link does the same.
+    cy.get("[data-cy=provider-link-omio]").focus();
+    state("[data-cy=search-dates-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    cy.get("[data-cy=provider-link-omio]").blur();
     cy.get("[data-field-state]").should("not.exist");
-    cy.get("[data-cy=provider-field-hint-deutsche-bahn]").click();
-    cy.get("[data-cy=search-rail-class-select]")
-      .closest("[data-field-state]")
-      .should("have.attr", "data-field-state", "used");
-    cy.get("[data-cy=search-train-direct-only-input]")
-      .closest("[data-field-state]")
-      .should("have.attr", "data-field-state", "used");
-    cy.get("[data-cy=search-children-input]")
-      .closest("[data-field-state]")
-      .should("have.attr", "data-field-state", "unused");
   });
 
   it("removes an airport code typed with a place", () => {

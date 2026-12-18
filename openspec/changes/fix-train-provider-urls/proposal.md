@@ -31,4 +31,4 @@ CRT-14: the train provider links drop details the sites can take. Deutsche Bahn 
 
 ## Impact
 
-- `lib/train-links/*`, `app/app/research/components/{TravelSearchForm,ProviderLinks,ProviderFieldHints}.tsx`, `messages/{en,de}.json`, `cypress/e2e/train-search.cy.ts`.
+- `lib/train-links/*`, `app/app/research/components/{TravelSearchForm,ProviderLinks}.tsx`, `app/app/research/components/fieldHint.ts`, `messages/{en,de}.json`, `cypress/e2e/train-search.cy.ts`.

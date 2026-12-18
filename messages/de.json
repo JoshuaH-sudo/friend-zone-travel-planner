@@ -667,23 +667,7 @@
         "originRequired": "Gib deinen Startort ein."
       },
       "directOnly": "Nur Direktverbindungen",
-      "fieldHints": {
-        "intro": "Nicht jede Seite übernimmt alle Angaben. Öffne eine Seite, um zu sehen, welche Felder ihr Link ausfüllt; den Rest gibst du dort ein.",
-        "button": "Welche Felder {provider} ausfüllt",
-        "uses": "{provider} füllt aus",
-        "skips": "Bei {provider} eingeben",
-        "legend": "Umrandete Felder gehen in den Link. Ausgegraute Felder bleiben außen vor, solange dies offen ist."
-      },
-      "fieldNames": {
-        "origin": "Von",
-        "destination": "Nach",
-        "departDate": "Hinfahrt",
-        "returnDate": "Rückfahrt",
-        "adults": "Erwachsene",
-        "children": "Kinder",
-        "railClass": "Klasse",
-        "directOnly": "Nur Direktverbindungen"
-      }
+      "providersNote": "Nicht jede Seite übernimmt alle Angaben. Fahre über eine Seite, um zu sehen, welche Felder ihr Link ausfüllt."
     }
   },
   "dateRangePicker": {

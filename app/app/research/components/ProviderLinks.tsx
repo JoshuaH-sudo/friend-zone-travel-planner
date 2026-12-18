@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { FocusEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, RotateCcw, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,8 @@ export function ProviderLinks<S>({
   search,
   optionSearches = [],
   unavailableText,
-  renderHints,
+  note,
+  onProviderHover,
 }: {
   /** Which providers to link to. */
   catalog: ProviderCatalog<S>;
@@ -45,8 +46,12 @@ export function ProviderLinks<S>({
   optionSearches?: OptionSearch<S>[];
   /** Shown in place of a link a provider can't build, e.g. "Add airport codes". */
   unavailableText?: string;
-  /** Shown above the links, given the providers the user kept. */
-  renderHints?: (providers: ListedProvider[]) => ReactNode;
+  /** Shown above the links. */
+  note?: ReactNode;
+  /**
+   * A provider's link is hovered or focused (its id), or left (null).
+   */
+  onProviderHover?: (id: string | null) => void;
 }) {
   const t = useTranslations("search");
   const list = useProviderList(catalog, search);
@@ -68,7 +73,7 @@ export function ProviderLinks<S>({
         </p>
       </div>
 
-      {renderHints?.(list.providers)}
+      {note}
 
       {list.providers.length === 0 ? (
         <p className="text-muted-foreground text-sm" data-cy="providers-empty">
@@ -79,18 +84,21 @@ export function ProviderLinks<S>({
           optionSearches={optionSearches}
           list={list}
           unavailableText={unavailableText}
+          onProviderHover={onProviderHover}
         />
       ) : compare ? (
         <ProviderTabs
           optionSearches={optionSearches}
           list={list}
           unavailableText={unavailableText}
+          onProviderHover={onProviderHover}
         />
       ) : (
         <ProviderPills
           providers={list.providers}
           list={list}
           unavailableText={unavailableText}
+          onProviderHover={onProviderHover}
         />
       )}
 
@@ -108,6 +116,27 @@ export function ProviderLinks<S>({
       )}
     </section>
   );
+}
+
+/**
+ * Report a provider as hovered or focused while the pointer or focus is
+ * inside its pill or row, and as left when both are gone.
+ */
+function hoverProps(
+  id: string,
+  onProviderHover?: (id: string | null) => void,
+) {
+  if (!onProviderHover) return {};
+  return {
+    onMouseEnter: () => onProviderHover(id),
+    onMouseLeave: () => onProviderHover(null),
+    onFocus: () => onProviderHover(id),
+    onBlur: (e: FocusEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+        onProviderHover(null);
+      }
+    },
+  };
 }
 
 type ProviderList<S> = ReturnType<typeof useProviderList<S>>;
@@ -169,10 +198,12 @@ function ProviderPills({
   providers,
   list,
   unavailableText,
+  onProviderHover,
 }: {
   providers: ListedProvider[];
   list: ProviderActionsList;
   unavailableText?: string;
+  onProviderHover?: (id: string | null) => void;
 }) {
   const t = useTranslations("search");
   return (
@@ -190,6 +221,7 @@ function ProviderPills({
           data-cy="provider-item"
           data-provider={provider.id}
           data-favourite={provider.favourite || undefined}
+          {...hoverProps(provider.id, onProviderHover)}
         >
           {provider.url ? (
             <a
@@ -232,10 +264,12 @@ function ProviderGrid<S>({
   optionSearches,
   list,
   unavailableText,
+  onProviderHover,
 }: {
   optionSearches: OptionSearch<S>[];
   list: ProviderList<S>;
   unavailableText?: string;
+  onProviderHover?: (id: string | null) => void;
 }) {
   const t = useTranslations("search");
   const { active, setActive } = useSearchDates();
@@ -290,6 +324,7 @@ function ProviderGrid<S>({
               data-cy="provider-item"
               data-provider={provider.id}
               data-favourite={provider.favourite || undefined}
+              {...hoverProps(provider.id, onProviderHover)}
             >
               <th
                 scope="row"
@@ -364,10 +399,12 @@ function ProviderTabs<S>({
   optionSearches,
   list,
   unavailableText,
+  onProviderHover,
 }: {
   optionSearches: OptionSearch<S>[];
   list: ProviderList<S>;
   unavailableText?: string;
+  onProviderHover?: (id: string | null) => void;
 }) {
   const t = useTranslations("search");
   const { active, setActive } = useSearchDates();
@@ -402,6 +439,7 @@ function ProviderTabs<S>({
         providers={list.buildFor(selected.search)}
         list={list}
         unavailableText={unavailableText}
+        onProviderHover={onProviderHover}
       />
     </div>
   );

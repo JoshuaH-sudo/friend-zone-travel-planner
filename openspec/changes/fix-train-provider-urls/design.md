@@ -12,7 +12,7 @@
   - unused → `opacity-40`, `inert`, `data-field-state="unused"`.
   `inert` is used instead of `disabled` so react-hook-form keeps the values.
 - A note (`train-providers-note`) above the links: "Not every site takes every detail. Hover a site to see which fields its link fills in."
-- The popover row (`ProviderFieldHints`) from the first PR revision is removed. `fieldHintProps` stays in `ProviderFieldHints.tsx`.
+- The popover row from the first PR revision is removed. `fieldHintProps` and `hintClass` live in `fieldHint.ts`.
 
 ## 3. Tests
 

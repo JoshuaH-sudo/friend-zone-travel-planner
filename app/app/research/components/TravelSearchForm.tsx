@@ -60,11 +60,7 @@ import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
 import { useSearchDates, useSearchPlaces } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
-import {
-  ProviderFieldHints,
-  fieldHintProps,
-  hintClass,
-} from "./ProviderFieldHints";
+import { fieldHintProps, hintClass } from "./fieldHint";
 import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
@@ -187,7 +183,7 @@ export function TravelSearchForm({
   const airportLabel = useAirportLabel();
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
-  /** The train provider whose field hint is open, if any. */
+  /** The train provider whose link is hovered or focused, if any. */
   const [hintProvider, setHintProvider] = useState<string | null>(null);
   const hintFields = useMemo(
     () =>
@@ -196,7 +192,7 @@ export function TravelSearchForm({
         : null,
     [hintProvider],
   );
-  /** Props for a trains field's wrapper while a provider hint is open. */
+  /** Props for a trains field's wrapper while a provider is hovered. */
   const hint = (fields: TrainField[], className?: string) =>
     hintClass(fieldHintProps(hintFields, fields), className);
 
@@ -1092,14 +1088,15 @@ export function TravelSearchForm({
               search={trainSearch}
               optionSearches={trainOptionSearches}
               unavailableText={tt("needBothPlaces")}
-              renderHints={(providers) => (
-                <ProviderFieldHints
-                  providers={providers}
-                  fieldsFor={(id) => trainProviderFields[id] ?? []}
-                  openId={hintProvider}
-                  onOpenChange={setHintProvider}
-                />
-              )}
+              note={
+                <p
+                  className="text-muted-foreground text-xs"
+                  data-cy="train-providers-note"
+                >
+                  {tt("providersNote")}
+                </p>
+              }
+              onProviderHover={setHintProvider}
             />
           ) : (
             <p

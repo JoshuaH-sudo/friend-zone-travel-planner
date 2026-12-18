@@ -667,23 +667,7 @@
         "originRequired": "Enter where you're travelling from."
       },
       "directOnly": "Direct trains only",
-      "fieldHints": {
-        "intro": "Not every site takes every detail. Open a site to see which fields its link fills in; the rest you enter on the site.",
-        "button": "Which fields {provider} fills in",
-        "uses": "{provider} fills in",
-        "skips": "Enter on {provider}",
-        "legend": "Outlined fields go into the link. Greyed-out fields are left out while this is open."
-      },
-      "fieldNames": {
-        "origin": "From",
-        "destination": "To",
-        "departDate": "Outward date",
-        "returnDate": "Return date",
-        "adults": "Adults",
-        "children": "Children",
-        "railClass": "Class",
-        "directOnly": "Direct trains only"
-      }
+      "providersNote": "Not every site takes every detail. Hover a site to see which fields its link fills in."
     }
   },
   "dateRangePicker": {
