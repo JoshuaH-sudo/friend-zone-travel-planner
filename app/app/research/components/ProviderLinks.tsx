@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, RotateCcw, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function ProviderLinks<S>({
   search,
   optionSearches = [],
   unavailableText,
+  renderHints,
 }: {
   /** Which providers to link to. */
   catalog: ProviderCatalog<S>;
@@ -43,6 +45,8 @@ export function ProviderLinks<S>({
   optionSearches?: OptionSearch<S>[];
   /** Shown in place of a link a provider can't build, e.g. "Add airport codes". */
   unavailableText?: string;
+  /** Shown above the links, given the providers the user kept. */
+  renderHints?: (providers: ListedProvider[]) => ReactNode;
 }) {
   const t = useTranslations("search");
   const list = useProviderList(catalog, search);
@@ -63,6 +67,8 @@ export function ProviderLinks<S>({
           {t(compare ? "resultsDescriptionCompare" : "resultsDescription")}
         </p>
       </div>
+
+      {renderHints?.(list.providers)}
 
       {list.providers.length === 0 ? (
         <p className="text-muted-foreground text-sm" data-cy="providers-empty">

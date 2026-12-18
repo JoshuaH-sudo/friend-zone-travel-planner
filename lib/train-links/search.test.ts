@@ -18,6 +18,8 @@ describe("placeSlug", () => {
     expect(placeSlug("Frankfurt am Main")).toBe("frankfurt-am-main");
     expect(placeSlug("Zürich")).toBe("zurich");
     expect(placeSlug("São Paulo")).toBe("sao-paulo");
+    expect(placeSlug("Wrocław Główny")).toBe("wroclaw-glowny");
+    expect(placeSlug("København")).toBe("copenhagen");
   });
   test("uses the English name route pages use", () => {
     expect(placeSlug("München")).toBe("munich");
@@ -72,6 +74,11 @@ describe("toTrainSearch", () => {
     expect(search.railClass).toBe("second");
     expect(search.childAges).toBeUndefined();
     expect(hasPlaces(search)).toBe(false);
+  });
+
+  test("keeps direct trains only when ticked", () => {
+    expect(toTrainSearch({ ...base, directOnly: true }).directOnly).toBe(true);
+    expect(toTrainSearch({ ...base, directOnly: false }).directOnly).toBeUndefined();
   });
 
   test("drops a return date that isn't after departure", () => {

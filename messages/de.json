@@ -659,11 +659,28 @@
         "first": "1. Klasse"
       },
       "passengersNote": "Orte, Reisende und Reisedaten werden mit der Unterkunfts- und Flugsuche geteilt.",
-      "providersNote": "Die Deutsche Bahn öffnet mit deinem Datum, deiner Klasse und den Erwachsenen. Die anderen Seiten öffnen die Strecke, dort wählst du das Datum.",
       "needPlaces": "Gib Start- und Zielort ein, um fertige Suchen zu öffnen.",
       "needBothPlaces": "braucht beide Orte",
       "errors": {
         "originRequired": "Gib deinen Startort ein."
+      },
+      "directOnly": "Nur Direktverbindungen",
+      "fieldHints": {
+        "intro": "Nicht jede Seite übernimmt alle Angaben. Öffne eine Seite, um zu sehen, welche Felder ihr Link ausfüllt; den Rest gibst du dort ein.",
+        "button": "Welche Felder {provider} ausfüllt",
+        "uses": "{provider} füllt aus",
+        "skips": "Bei {provider} eingeben",
+        "legend": "Umrandete Felder gehen in den Link. Ausgegraute Felder bleiben außen vor, solange dies offen ist."
+      },
+      "fieldNames": {
+        "origin": "Von",
+        "destination": "Nach",
+        "departDate": "Hinfahrt",
+        "returnDate": "Rückfahrt",
+        "adults": "Erwachsene",
+        "children": "Kinder",
+        "railClass": "Klasse",
+        "directOnly": "Nur Direktverbindungen"
       }
     }
   },
