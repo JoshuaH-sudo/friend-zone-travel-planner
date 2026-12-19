@@ -1,0 +1,8 @@
+# Secret scanning rules for gitleaks (https://github.com/gitleaks/gitleaks).
+# Used by the husky pre-commit hook and the gitleaks GitHub workflow.
+# To silence a false positive, add a `gitleaks:allow` comment on the line,
+# or add an [allowlist] entry here with a comment explaining why.
+title = "friend-zone-travel-planner gitleaks config"
+
+[extend]
+useDefault = true
