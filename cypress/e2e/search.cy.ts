@@ -1263,3 +1263,156 @@ describe("Saved stays", () => {
     });
   });
 });
+
+describe("Use a saved link in the search", () => {
+  const year = new Date().getFullYear() + 1;
+  const day = (d: number) => `${year}-03-${String(d).padStart(2, "0")}`;
+  const chip = (index: number) =>
+    cy.get(`[data-cy=date-option][data-index=${index}]`);
+
+  /** Open /app/research with these saved links and date options. */
+  const visitWith = (
+    stays: Record<string, unknown>[],
+    dates?: { checkIn: string; checkOut: string }[],
+  ) => {
+    cy.clearAppStorage();
+    cy.intercept("GET", "https://api.frankfurter.dev/**", {
+      body: { rates: { EUR: 0.93, GBP: 0.79, USD: 1 } },
+    });
+    cy.viewport(375, 900);
+    cy.visit("/app/research", {
+      onBeforeLoad(win) {
+        win.localStorage.setItem("fzt-tutorial-seen", "true");
+        win.localStorage.setItem("fzt-saved-stays", JSON.stringify(stays));
+        if (dates) {
+          const options = dates.map((d, i) => ({ id: `opt${i}`, ...d }));
+          win.localStorage.setItem(
+            "fzt-search-dates",
+            JSON.stringify({ options, activeId: options.at(-1)!.id }),
+          );
+        }
+      },
+    });
+    cy.get("[data-cy=saved-stay-card]").should("have.length", stays.length);
+  };
+
+  const useLink = (url: string) =>
+    cy
+      .get(`[data-cy=saved-stay-name][href="${url}"]`)
+      .closest("[data-cy=saved-stay-card]")
+      .find("[data-cy=saved-stay-use-in-search]")
+      .click();
+
+  const lisbonStay = {
+    id: "lisbon",
+    url: "https://www.airbnb.com/rooms/12345",
+    name: "Casa Azul",
+    destination: "Lisbon",
+    checkIn: day(10),
+    checkOut: day(14),
+  };
+
+  it("fills the destination and dates, and keeps the other fields", () => {
+    visitWith([lisbonStay]);
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-destination-input]").type("Porto{esc}");
+    cy.get("[data-cy=search-adults-input]").clear().type("3");
+
+    useLink(lisbonStay.url);
+    cy.get("[data-cy=search-kind-stays]").should(
+      "have.attr",
+      "aria-selected",
+      "true",
+    );
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Lisbon");
+    cy.get("[data-cy=search-dates-input]")
+      .should("have.attr", "data-from", day(10))
+      .and("have.attr", "data-to", day(14));
+    cy.get("[data-cy=search-adults-input]").should("have.value", "3");
+    cy.get("[data-cy=search-prefill-status]")
+      .should("be.visible")
+      .and("contain.text", "Casa Azul");
+    cy.get("[data-cy=provider-link-booking]")
+      .invoke("attr", "href")
+      .should("contain", "Lisbon");
+  });
+
+  it("makes a matching date option active instead of adding one", () => {
+    visitWith(
+      [lisbonStay],
+      [
+        { checkIn: day(10), checkOut: day(14) },
+        { checkIn: day(17), checkOut: day(21) },
+      ],
+    );
+    chip(1).should("have.attr", "data-active");
+    useLink(lisbonStay.url);
+    chip(0).should("have.attr", "data-active");
+    cy.get("[data-cy=date-option]").should("have.length", 2);
+  });
+
+  it("adds the dates as a new option when the active one has others", () => {
+    visitWith([lisbonStay], [{ checkIn: day(17), checkOut: day(21) }]);
+    useLink(lisbonStay.url);
+    cy.get("[data-cy=date-option]").should("have.length", 2);
+    chip(0).should("have.attr", "data-from", day(17));
+    chip(1).should("have.attr", "data-active");
+    chip(1).should("have.attr", "data-from", day(10));
+  });
+
+  it("fills an empty active option rather than adding one", () => {
+    visitWith([lisbonStay], [{ checkIn: "", checkOut: "" }]);
+    useLink(lisbonStay.url);
+    cy.get("[data-cy=date-option]").should("not.exist");
+    cy.get("[data-cy=search-dates-input]").should(
+      "have.attr",
+      "data-from",
+      day(10),
+    );
+  });
+
+  it("fills a one-way flight's places, airports and trip type", () => {
+    const flight = {
+      id: "flight",
+      url: "https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8",
+      kind: "flight",
+      kindPicked: true,
+      checkIn: day(10),
+      flight: {
+        outbound: {
+          fromPlace: "Potsdam",
+          from: "BER",
+          toPlace: "Lisbon",
+          to: "LIS",
+          depart: `${day(10)}T07:15`,
+        },
+      },
+    };
+    visitWith([flight]);
+    useLink(flight.url);
+    cy.get("[data-cy=search-kind-flights]").should(
+      "have.attr",
+      "aria-selected",
+      "true",
+    );
+    cy.get("[data-cy=search-origin-input]").should("have.value", "Potsdam");
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Lisbon");
+    cy.get("[data-cy=search-trip-type-select]:visible").should(
+      "have.value",
+      "oneWay",
+    );
+    // Once the airport list has loaded, the link's codes are still there.
+    cy.get("[data-cy=search-destinationCode-note]").should("be.visible");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    // One way: only the departure day, in the native date input on mobile.
+    cy.get("[data-cy=search-departure-input]").should("have.value", day(10));
+  });
+
+  it("offers no button for a link with nothing to fill", () => {
+    visitWith([
+      { id: "bare", url: "https://www.booking.com/hotel/pt/somewhere.html" },
+    ]);
+    cy.get("[data-cy=saved-stay-use-in-search]").should("not.exist");
+  });
+});

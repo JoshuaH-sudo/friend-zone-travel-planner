@@ -303,7 +303,7 @@ export function TravelSearchForm({
   const values = watch();
 
   // New saved links take the search's destination and airports.
-  const { setPlaces } = useSearchPlaces();
+  const { setPlaces, prefill } = useSearchPlaces();
   const validCode = (code?: string) =>
     code && AIRPORT_CODE_REGEX.test(code.trim()) ? code.trim().toUpperCase() : undefined;
   const placesOrigin = values.origin?.trim() || undefined;
@@ -320,6 +320,50 @@ export function TravelSearchForm({
       roundTrip,
     });
   }, [setPlaces, placesOrigin, placesDestination, placesFrom, placesTo, roundTrip]);
+
+  // A saved link asked to fill the form ("Use in search"). Its dates are
+  // already in the date options; this sets the fields it holds, once.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [prefillStatus, setPrefillStatus] = useState("");
+  // A request made before this form mounted is not this visit's to apply.
+  const appliedPrefill = useRef(prefill?.id ?? 0);
+  useEffect(() => {
+    if (!prefill || prefill.id === appliedPrefill.current) return;
+    appliedPrefill.current = prefill.id;
+    const { values: fill } = prefill;
+    const set = { shouldValidate: true, shouldDirty: true } as const;
+    for (const name of ["origin", "destination"] as const) {
+      if (fill[name] === undefined) continue;
+      setValue(name, fill[name], set);
+      // Coordinates picked for the old text no longer apply.
+      setPicked((all) => ({ ...all, [name]: undefined }));
+    }
+    // Codes from the link count as the user's, so autofill keeps them.
+    if (fill.originCode !== undefined) {
+      setOriginCode(fill.originCode, {
+        source: "manual",
+        forPlace: fill.origin ?? getValues("origin") ?? "",
+      });
+    }
+    if (fill.destinationCode !== undefined) {
+      setDestinationCode(fill.destinationCode, {
+        source: "manual",
+        forPlace: fill.destination ?? getValues("destination") ?? "",
+      });
+    }
+    if (fill.tripType) setValue("tripType", fill.tripType, set);
+    if (fill.kind) setKind(fill.kind);
+    setPrefillStatus(t("savedStays.usedInSearch", { name: prefill.from }));
+    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [
+    prefill,
+    setValue,
+    getValues,
+    setOriginCode,
+    setDestinationCode,
+    setKind,
+    t,
+  ]);
 
   const originMatch = useAirportAutofill({
     index: airports,
@@ -677,7 +721,18 @@ export function TravelSearchForm({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={rootRef} className="flex scroll-mt-4 flex-col gap-6">
+      {/* Always present, so screen readers announce the message. */}
+      <div role="status" className="empty:hidden">
+        {prefillStatus && (
+          <p
+            className="bg-primary/10 text-primary rounded-xl px-3 py-2 text-sm font-medium"
+            data-cy="search-prefill-status"
+          >
+            {prefillStatus}
+          </p>
+        )}
+      </div>
       <Tabs
         value={kind}
         onValueChange={(value) => setKind(value as SearchKind)}

@@ -523,6 +523,8 @@
       "duplicate": "Dieser Link ist bereits gespeichert.",
       "opensInNewTab": "(öffnet in einem neuen Tab)",
       "edit": "Details bearbeiten",
+      "useInSearch": "In der Suche verwenden",
+      "usedInSearch": "Suche mit „{name}“ ausgefüllt",
       "remove": "Entfernen",
       "save": "Speichern",
       "cancel": "Abbrechen",

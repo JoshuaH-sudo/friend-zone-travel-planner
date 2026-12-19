@@ -11,6 +11,7 @@ import {
 } from "react";
 import { nanoid } from "nanoid";
 import { parseLocalDate } from "@/components/ui/date-picker";
+import type { SearchPrefill } from "@/lib/saved-items/prefill";
 
 const STORAGE_KEY = "fzt-search-dates";
 
@@ -44,6 +45,11 @@ type SearchDatesValue = {
   /** Add an empty option and make it active (up to MAX_DATE_OPTIONS). */
   addOption: () => void;
   removeOption: (id: string) => void;
+  /**
+   * Bring in dates from elsewhere (a saved link) without losing options:
+   * see `withDates`.
+   */
+  applyDates: (dates: { checkIn: string; checkOut: string }) => void;
 };
 
 const newOption = (): DateOption => ({
@@ -113,6 +119,34 @@ export function validDateOptions(options: DateOption[]): ValidDateOption[] {
   return valid;
 }
 
+/**
+ * The options with `dates` brought in: an option that already has them
+ * becomes active; else they fill the active option when it has no dates;
+ * else they are added as a new active option; and with no room left they
+ * replace the active option's dates.
+ */
+export function withDates(
+  state: State,
+  dates: { checkIn: string; checkOut: string },
+): State {
+  const same = state.options.find(
+    (o) => o.checkIn === dates.checkIn && o.checkOut === dates.checkOut,
+  );
+  if (same) return { ...state, activeId: same.id };
+  const active = state.options.find((o) => o.id === state.activeId);
+  const activeEmpty = !active?.checkIn && !active?.checkOut;
+  if (!activeEmpty && state.options.length < MAX_DATE_OPTIONS) {
+    const option = { ...newOption(), ...dates };
+    return { options: [...state.options, option], activeId: option.id };
+  }
+  return {
+    ...state,
+    options: state.options.map((o) =>
+      o.id === state.activeId ? { ...o, ...dates } : o,
+    ),
+  };
+}
+
 const fallback = initialState();
 
 const SearchDatesContext = createContext<SearchDatesValue>({
@@ -124,6 +158,7 @@ const SearchDatesContext = createContext<SearchDatesValue>({
   updateActive: () => {},
   addOption: () => {},
   removeOption: () => {},
+  applyDates: () => {},
 });
 
 /**
@@ -193,6 +228,12 @@ export function SearchDatesProvider({
     });
   }, []);
 
+  const applyDates = useCallback(
+    (dates: { checkIn: string; checkOut: string }) =>
+      setState((s) => withDates(s, dates)),
+    [],
+  );
+
   const value = useMemo<SearchDatesValue>(() => {
     const active =
       state.options.find((o) => o.id === state.activeId) ?? state.options[0];
@@ -217,8 +258,9 @@ export function SearchDatesProvider({
       updateActive,
       addOption,
       removeOption,
+      applyDates,
     };
-  }, [state, setActive, updateActive, addOption, removeOption]);
+  }, [state, setActive, updateActive, addOption, removeOption, applyDates]);
 
   return (
     <SearchDatesContext.Provider value={value}>
@@ -244,14 +286,39 @@ export type SearchPlaces = {
   roundTrip: boolean;
 };
 
+/** A request to fill the form; `id` changes so a repeat still applies. */
+export type PrefillRequest = {
+  id: number;
+  values: SearchPrefill;
+  /** What it was filled from, for the status message. */
+  from: string;
+};
+
 const SearchPlacesContext = createContext<{
   places: SearchPlaces;
   setPlaces: (places: SearchPlaces) => void;
-}>({ places: { roundTrip: true }, setPlaces: () => {} });
+  /** The last request to fill the form, which the form applies once. */
+  prefill: PrefillRequest | null;
+  requestPrefill: (values: SearchPrefill, from: string) => void;
+}>({
+  places: { roundTrip: true },
+  setPlaces: () => {},
+  prefill: null,
+  requestPrefill: () => {},
+});
 
 function SearchPlacesProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<SearchPlaces>({ roundTrip: true });
-  const value = useMemo(() => ({ places, setPlaces }), [places]);
+  const [prefill, setPrefill] = useState<PrefillRequest | null>(null);
+  const requestPrefill = useCallback(
+    (values: SearchPrefill, from: string) =>
+      setPrefill((last) => ({ id: (last?.id ?? 0) + 1, values, from })),
+    [],
+  );
+  const value = useMemo(
+    () => ({ places, setPlaces, prefill, requestPrefill }),
+    [places, prefill, requestPrefill],
+  );
   return (
     <SearchPlacesContext.Provider value={value}>
       {children}
