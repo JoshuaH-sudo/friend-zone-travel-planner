@@ -1,0 +1,7 @@
+# Scan staged changes for secrets before each commit.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner --verbose
+else
+  echo "gitleaks is not installed, so this commit was not scanned for secrets."
+  echo "Install it with: brew install gitleaks (see https://github.com/gitleaks/gitleaks#installing)"
+fi

@@ -34,6 +34,19 @@ Code changes start with an OpenSpec proposal in `openspec/changes/<change-id>/` 
 - `scripts/claude/openspec-session-start.sh` runs at the start of every session and adds the rule and the list of active changes to the session.
 - `scripts/claude/openspec-guard.sh` blocks file edits outside `openspec/` until the current branch adds or changes a proposal. Set `OPENSPEC_GUARD=off` to turn it off for a session.
 
+## Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) stops API keys, tokens and other secrets from being committed. Rules live in `.gitleaks.toml` (gitleaks' defaults).
+
+- **Pre-commit**: `.husky/pre-commit` scans your staged changes and blocks the commit if it finds a secret. Install gitleaks to turn it on: `brew install gitleaks` (or see the [install options](https://github.com/gitleaks/gitleaks#installing)). Without it, the hook prints a reminder and lets the commit through.
+- **CI**: the `gitleaks` workflow scans every pull request and push to `main`, and fails the check on a finding.
+- **Scan by hand**: `gitleaks git --redact` (history) or `gitleaks dir --redact` (working tree).
+
+If it finds something:
+
+1. **Real secret**: remove it from the commit and **rotate it**. Once it has been pushed, treat it as leaked even if the PR is closed.
+2. **False positive**: add a `gitleaks:allow` comment on that line, or add an `[allowlist]` entry to `.gitleaks.toml` with a comment saying why.
+
 ## Data sources
 
 The flight search fills in airport codes, and place fields can suggest cities, from bundled data in `public/data/places/` (see its `NOTICE.md`):
