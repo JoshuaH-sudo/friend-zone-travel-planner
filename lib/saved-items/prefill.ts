@@ -41,6 +41,9 @@ const day = (value?: string) => (value && DAY.test(value) ? value.slice(0, 10) :
 
 const text = (value?: string) => value?.trim() || undefined;
 
+/** An airport code as the form takes it, or undefined when blank. */
+const code = (value?: string) => text(value)?.toUpperCase();
+
 /**
  * The form values a saved link holds. A flight gives its outbound places
  * and airports, a return trip when it has a return leg, and the outbound
@@ -59,8 +62,8 @@ export function prefillFromLink(
   if (flight) {
     const outbound = flight.outbound;
     prefill.origin = text(outbound.fromPlace);
-    prefill.originCode = outbound.from;
-    prefill.destinationCode = outbound.to;
+    prefill.originCode = code(outbound.from);
+    prefill.destinationCode = code(outbound.to);
     prefill.destination = text(outbound.toPlace);
     prefill.tripType = flight.return ? "return" : "oneWay";
     // A one-way flight's check-out is its arrival, not a return date.

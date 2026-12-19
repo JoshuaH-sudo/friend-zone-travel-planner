@@ -333,10 +333,17 @@ export function TravelSearchForm({
     const { values: fill } = prefill;
     const set = { shouldValidate: true, shouldDirty: true } as const;
     for (const name of ["origin", "destination"] as const) {
-      if (fill[name] === undefined) continue;
-      setValue(name, fill[name], set);
+      const place = fill[name];
+      if (place === undefined) continue;
+      setValue(name, place, set);
       // Coordinates picked for the old text no longer apply.
       setPicked((all) => ({ ...all, [name]: undefined }));
+      // Nor does a code kept for the old place: let autofill find one.
+      if (fill[`${name}Code`] === undefined) {
+        setCode(`${name}Code`, "", { source: "auto", forPlace: "" });
+      }
+      // Tell the page, as typing would (e.g. a board's saved links follow it).
+      onPlaceTextChange?.(name, place);
     }
     // Codes from the link count as the user's, so autofill keeps them.
     if (fill.originCode !== undefined) {
@@ -359,6 +366,8 @@ export function TravelSearchForm({
     prefill,
     setValue,
     getValues,
+    setCode,
+    onPlaceTextChange,
     setOriginCode,
     setDestinationCode,
     setKind,
