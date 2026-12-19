@@ -21,7 +21,7 @@ A commit SHALL be blocked when its staged changes contain a secret that gitleaks
 
 #### Scenario: Secret staged
 
-- **WHEN** a contributor with gitleaks installed stages a file containing an API key and runs `git commit`
+- **WHEN** a contributor with gitleaks installed stages a file containing an API key or token and runs `git commit`
 - **THEN** the commit is blocked and the finding is printed with the secret redacted
 
 #### Scenario: Clean commit

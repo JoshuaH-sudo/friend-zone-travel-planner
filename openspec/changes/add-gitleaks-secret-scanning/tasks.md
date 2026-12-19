@@ -15,6 +15,6 @@ Checks: run gitleaks over history and the working tree with the new config; make
 ## 3. Verify
 
 - [x] 3.1 `gitleaks git` and `gitleaks dir` with the new config report no leaks.
-- [x] 3.2 Staging a file with a fake AWS-style key blocks the commit with a redacted finding; unstaging it lets the commit through.
+- [x] 3.2 Staging a file with a fake GitHub token blocks the commit with a redacted finding; unstaging it lets the commit through.
 - [x] 3.3 With `gitleaks` off `PATH`, the hook prints the install hint and the commit goes through.
-- [ ] 3.4 The `gitleaks` workflow runs and passes on the PR.
+- [x] 3.4 The `gitleaks` workflow runs and passes on the PR.
