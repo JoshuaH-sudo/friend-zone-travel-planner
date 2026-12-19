@@ -523,6 +523,8 @@
       "duplicate": "That link is already saved.",
       "opensInNewTab": "(opens in a new tab)",
       "edit": "Edit details",
+      "useInSearch": "Use in search",
+      "usedInSearch": "Search filled in from \"{name}\"",
       "remove": "Remove",
       "save": "Save",
       "cancel": "Cancel",

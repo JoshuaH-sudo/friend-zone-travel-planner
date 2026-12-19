@@ -15,6 +15,7 @@ import {
   ExternalLink,
   MapPin,
   Pencil,
+  SearchCheck,
   Trash2,
   Trophy,
 } from "lucide-react";
@@ -45,6 +46,7 @@ import type { PlaceRef } from "@/lib/places/types";
 import { PlaceCombobox } from "@/components/places/PlaceCombobox";
 import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
 import { useSearchDates, useSearchPlaces, type SearchPlaces } from "./SearchDatesContext";
+import { isEmptyPrefill, prefillFromLink } from "@/lib/saved-items/prefill";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
   compareOptions,
@@ -306,6 +308,15 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
             .filter(Boolean)
             .join(" · ") || undefined
       : undefined;
+  // The first place a link is filed under, whatever the grouping, for
+  // "Use in search" when the link has no destination of its own.
+  const searchPlaceOf =
+    destinations && destinationOf
+      ? (stay: SavedStay) => {
+          const key = destinationOf(stay).find((k) => k !== "");
+          return destinations.find((d) => d.key === key)?.name;
+        }
+      : undefined;
   const locale = useLocale();
 
   /** "10 – 14 Mar · 4 nights", "From 1 Apr 2027", or "No dates". */
@@ -457,6 +468,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                     stays={group.stays}
                     data={{ "data-destination": group.name }}
                     destinationEditable={source.destinationEditable}
+                    searchPlaceOf={searchPlaceOf}
                     onEdit={edit}
                     onRemove={remove}
                   />
@@ -471,6 +483,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   data={{ "data-platform": group.platform }}
                   destinationName={destinationName}
                   destinationEditable={source.destinationEditable}
+                  searchPlaceOf={searchPlaceOf}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -485,6 +498,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   data={{ "data-kind": group.kind }}
                   destinationName={destinationName}
                   destinationEditable={source.destinationEditable}
+                  searchPlaceOf={searchPlaceOf}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -498,6 +512,7 @@ export function SavedStaysList({ source }: { source: SavedStaysSource }) {
                   data={{ "data-dates": group.key }}
                   destinationName={destinationName}
                   destinationEditable={source.destinationEditable}
+                  searchPlaceOf={searchPlaceOf}
                   onEdit={edit}
                   onRemove={remove}
                 />
@@ -517,6 +532,7 @@ function StayGroupSection({
   data,
   destinationName,
   destinationEditable,
+  searchPlaceOf,
   onEdit,
   onRemove,
 }: {
@@ -527,6 +543,8 @@ function StayGroupSection({
   /** The destination to show beside each link, if any. */
   destinationName?: (stay: SavedStay) => string | undefined;
   destinationEditable?: boolean;
+  /** The place a link is filed under, for "Use in search". */
+  searchPlaceOf?: (stay: SavedStay) => string | undefined;
   onEdit: (id: string, details: StayDetails) => void;
   onRemove: (id: string) => void;
 }) {
@@ -549,6 +567,7 @@ function StayGroupSection({
             stay={stay}
             destination={destinationName?.(stay)}
             destinationEditable={destinationEditable}
+            searchPlace={searchPlaceOf?.(stay)}
             onEdit={(details) => onEdit(stay.id, details)}
             onRemove={() => onRemove(stay.id)}
           />
@@ -708,6 +727,7 @@ function StayRow({
   stay,
   destination,
   destinationEditable,
+  searchPlace,
   onEdit,
   onRemove,
 }: {
@@ -716,15 +736,25 @@ function StayRow({
   destination?: string;
   /** Offer the destination in the edit form, as text. */
   destinationEditable?: boolean;
+  /** The place the link is filed under, searched when it has no destination. */
+  searchPlace?: string;
   onEdit: (details: StayDetails) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations("search.savedStays");
   const tr = useTranslations("research");
   const { defaultCurrency, timezone } = useSettings();
-  const { dates } = useSearchDates();
+  const { dates, applyDates } = useSearchDates();
+  const { requestPrefill } = useSearchPlaces();
   const [editing, setEditing] = useState(false);
   const isStay = isStayLike(stay);
+
+  // What "Use in search" would put back into the search form.
+  const prefill = prefillFromLink(stay, searchPlace);
+  const searchWithLink = () => {
+    if (prefill.dates) applyDates(prefill.dates);
+    requestPrefill(prefill, stay.name?.trim() || shortUrl(stay.url));
+  };
   const { places: boardPlaces, createPlace } = useContext(BoardPlacesContext);
   // The destination field is the search's place field.
   const tripStops = useTripStopPlaces();
@@ -874,6 +904,19 @@ function StayRow({
           )}
         </div>
         <div className="flex shrink-0 gap-1">
+          {!editing && !isEmptyPrefill(prefill) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("useInSearch")}
+              title={t("useInSearch")}
+              onClick={searchWithLink}
+              data-cy="saved-stay-use-in-search"
+            >
+              <SearchCheck className="h-4 w-4" />
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
