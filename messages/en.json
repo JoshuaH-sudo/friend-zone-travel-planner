@@ -661,12 +661,13 @@
         "first": "1st class"
       },
       "passengersNote": "Places, travellers and dates are shared with the stays and flights searches.",
-      "providersNote": "Deutsche Bahn opens with your date, class and adults. The other sites open on the route, where you pick the date.",
       "needPlaces": "Enter where you're travelling from and to, to open prefilled searches.",
       "needBothPlaces": "needs both places",
       "errors": {
         "originRequired": "Enter where you're travelling from."
-      }
+      },
+      "directOnly": "Direct trains only",
+      "providersNote": "Not every site takes every detail. Hover a site to see which fields its link fills in."
     }
   },
   "dateRangePicker": {

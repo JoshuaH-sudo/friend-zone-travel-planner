@@ -10,13 +10,15 @@ import { googleMapsProvider } from "./providers/google-maps";
 import { omioProvider } from "./providers/omio";
 import { rome2rioProvider } from "./providers/rome2rio";
 import { trainlineProvider } from "./providers/trainline";
-import type { TrainSearch } from "./search";
+import type { TrainField, TrainSearch } from "./search";
 
 export * from "./search";
 
 export type TrainProvider = {
   id: string;
   label: string;
+  /** The form fields its link carries; the user enters the rest there. */
+  fields: readonly TrainField[];
   build: (search: TrainSearch) => string | undefined;
 };
 
@@ -28,6 +30,10 @@ export const trainProviders: TrainProvider[] = [
   rome2rioProvider,
   googleMapsProvider,
 ];
+
+/** The form fields a provider's link carries, by provider id. */
+export const trainProviderFields: Record<string, readonly TrainField[]> =
+  Object.fromEntries(trainProviders.map((p) => [p.id, p.fields]));
 
 export type TrainProviderLink = {
   id: string;

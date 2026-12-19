@@ -143,12 +143,14 @@ describe("Train search", () => {
       expect(hash.get("so")).to.eq("Berlin");
       expect(hash.get("zo")).to.eq("München");
       expect(hash.get("hd")).to.eq(`${depart}T08:00:00`);
+      expect(hash.get("rd")).to.eq(`${back}T08:00:00`);
       expect(hash.get("kl")).to.eq("2");
       expect(hash.get("r")).to.eq("13:16:KLASSENLOS:2");
+      expect(hash.get("d")).to.be.null;
     });
     linkUrl("deutsche-bahn").then((url) => {
       expect(url.origin + url.pathname).to.eq(
-        "https://www.bahn.de/buchung/fahrplan/suche",
+        "https://int.bahn.de/en/buchung/fahrplan/suche",
       );
     });
     linkUrl("trainline").then((url) => {
@@ -156,18 +158,33 @@ describe("Train search", () => {
         "https://www.thetrainline.com/en/train-times/berlin-to-munich",
       );
     });
+    const ddmmyyyy = (iso: string) => iso.split("-").reverse().join("/");
     linkUrl("omio").then((url) => {
-      expect(url.href).to.eq("https://www.omio.com/trains/berlin/munich");
+      expect(url.origin + url.pathname).to.eq(
+        "https://www.omio.com/trains/berlin/munich",
+      );
+      expect(url.searchParams.get("departure_date")).to.eq(ddmmyyyy(depart));
+      expect(url.searchParams.get("return_date")).to.eq(ddmmyyyy(back));
     });
     linkUrl("rome2rio").then((url) => {
-      expect(url.href).to.eq(
+      expect(url.origin + url.pathname).to.eq(
         "https://www.rome2rio.com/map/Berlin/M%C3%BCnchen",
       );
+      expect(url.searchParams.get("route")).to.eq("Train");
+      expect(url.searchParams.get("departureDate")).to.eq(depart);
+      expect(url.searchParams.get("returnDate")).to.eq(back);
     });
     linkUrl("google-maps").then((url) => {
-      expect(url.searchParams.get("origin")).to.eq("Berlin");
-      expect(url.searchParams.get("destination")).to.eq("München");
-      expect(url.searchParams.get("travelmode")).to.eq("transit");
+      const seconds = Date.UTC(year, 2, 10, 8) / 1000;
+      expect(url.href).to.eq(
+        `https://www.google.com/maps/dir/Berlin/M%C3%BCnchen/data=!4m6!4m5!2m3!6e0!7e2!8j${seconds}!3e3`,
+      );
+    });
+
+    // Direct trains reach Deutsche Bahn.
+    cy.get("[data-cy=search-train-direct-only-input]").check();
+    dbHash().then((hash) => {
+      expect(hash.get("d")).to.eq("true");
     });
 
     // Class, travellers and a one-way date reach Deutsche Bahn.
@@ -179,7 +196,89 @@ describe("Train search", () => {
       expect(hash.get("kl")).to.eq("1");
       expect(hash.get("r")).to.eq("13:16:KLASSENLOS:4");
       expect(hash.get("hd")).to.eq(`${year}-03-12T08:00:00`);
+      expect(hash.get("rd")).to.be.null;
     });
+  });
+
+  it("highlights the fields a provider's link fills in on hover", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("Berlin", "München");
+    cy.get("[data-cy=train-providers-note]").should("be.visible");
+    cy.get("[data-field-state]").should("not.exist");
+    const item = (id: string) =>
+      cy.get(`[data-cy=provider-item][data-provider=${id}]`);
+    const state = (selector: string) =>
+      cy.get(selector).closest("[data-field-state]");
+
+    // Trainline only takes the places: the rest is greyed out.
+    item("trainline").trigger("mouseover");
+    state("[data-cy=search-origin-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-rail-class-select]")
+      .should("have.attr", "data-field-state", "unused")
+      .and("not.have.attr", "inert");
+    state("[data-cy=search-adults-input]").should(
+      "have.attr",
+      "data-field-state",
+      "unused",
+    );
+    item("trainline").trigger("mouseout");
+    cy.get("[data-field-state]").should("not.exist");
+
+    // Deutsche Bahn takes class, adults and direct trains, not children.
+    item("deutsche-bahn").trigger("mouseover");
+    state("[data-cy=search-rail-class-select]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-train-direct-only-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    state("[data-cy=search-children-input]").should(
+      "have.attr",
+      "data-field-state",
+      "unused",
+    );
+    item("deutsche-bahn").trigger("mouseout");
+
+    // Keyboard focus on a link does the same.
+    cy.get("[data-cy=provider-link-omio]").focus();
+    state("[data-cy=search-dates-input]").should(
+      "have.attr",
+      "data-field-state",
+      "used",
+    );
+    cy.get("[data-cy=provider-link-omio]").blur();
+    cy.get("[data-field-state]").should("not.exist");
+
+    // Removing the hovered provider ends the highlighting.
+    item("rome2rio").trigger("mouseover");
+    cy.get("[data-field-state]").should("exist");
+    cy.get("[data-cy=provider-remove-rome2rio]").click();
+    cy.get("[data-field-state]").should("not.exist");
+  });
+
+  it("keeps direct trains apart from direct flights", () => {
+    visitSearch();
+    openTrains();
+    enterPlaces("Berlin", "München");
+    cy.get("[data-cy=search-train-direct-only-input]").check();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-direct-only-input]").should("not.be.checked");
+    cy.get("[data-cy=search-direct-only-input]").check();
+    openTrains();
+    cy.get("[data-cy=search-train-direct-only-input]").should("be.checked");
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-direct-only-input]").uncheck();
+    openTrains();
+    cy.get("[data-cy=search-train-direct-only-input]").should("be.checked");
   });
 
   it("removes an airport code typed with a place", () => {
@@ -187,7 +286,9 @@ describe("Train search", () => {
     openTrains();
     enterPlaces("Lisbon (LIS)", "Porto");
     linkUrl("rome2rio").then((url) => {
-      expect(url.href).to.eq("https://www.rome2rio.com/map/Lisbon/Porto");
+      expect(url.href).to.eq(
+        "https://www.rome2rio.com/map/Lisbon/Porto?route=Train",
+      );
     });
   });
 

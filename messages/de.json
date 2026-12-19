@@ -661,12 +661,13 @@
         "first": "1. Klasse"
       },
       "passengersNote": "Orte, Reisende und Reisedaten werden mit der Unterkunfts- und Flugsuche geteilt.",
-      "providersNote": "Die Deutsche Bahn öffnet mit deinem Datum, deiner Klasse und den Erwachsenen. Die anderen Seiten öffnen die Strecke, dort wählst du das Datum.",
       "needPlaces": "Gib Start- und Zielort ein, um fertige Suchen zu öffnen.",
       "needBothPlaces": "braucht beide Orte",
       "errors": {
         "originRequired": "Gib deinen Startort ein."
-      }
+      },
+      "directOnly": "Nur Direktverbindungen",
+      "providersNote": "Nicht jede Seite übernimmt alle Angaben. Fahre über eine Seite, um zu sehen, welche Felder ihr Link ausfüllt."
     }
   },
   "dateRangePicker": {

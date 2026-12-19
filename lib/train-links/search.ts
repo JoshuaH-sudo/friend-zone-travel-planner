@@ -28,7 +28,25 @@ export type TrainSearch = {
   /** One age (0-17) per child; undefined omits children entirely. */
   childAges?: number[];
   railClass: RailClass;
+  /** Only trains without changes; undefined when not asked for. */
+  directOnly?: true;
 };
+
+/**
+ * The form fields a provider can carry into its link. Places are needed by
+ * every provider; the rest each provider lists in `fields`.
+ */
+export const TRAIN_FIELDS = [
+  "origin",
+  "destination",
+  "departDate",
+  "returnDate",
+  "adults",
+  "children",
+  "railClass",
+  "directOnly",
+] as const;
+export type TrainField = (typeof TRAIN_FIELDS)[number];
 
 /** Raw form values, which may be empty, NaN or out of range. */
 export type TrainSearchInput = {
@@ -41,6 +59,7 @@ export type TrainSearchInput = {
   children: number;
   childAges: number[];
   railClass: string;
+  directOnly?: boolean;
 };
 
 /** Travellers have the same limits as on the stays and flights searches. */
@@ -76,6 +95,30 @@ export function trainPlace(text: string): string | undefined {
 }
 
 /**
+ * Letters that have no accent to strip, so `normalise` keeps them
+ * ("Wrocław" would stay "wrocław"), written as route pages write them.
+ */
+const LETTER_FOLDS: Record<string, string> = {
+  ł: "l",
+  Ł: "l",
+  ø: "o",
+  Ø: "o",
+  đ: "d",
+  Đ: "d",
+  æ: "ae",
+  Æ: "ae",
+  œ: "oe",
+  Œ: "oe",
+  ı: "i",
+  þ: "th",
+  Þ: "th",
+};
+
+function foldLetters(text: string): string {
+  return text.replace(/[łŁøØđĐæÆœŒıþÞ]/g, (letter) => LETTER_FOLDS[letter]);
+}
+
+/**
  * A place as a route page's path segment: the part before the first comma
  * ("Lisbon, Portugal" → "lisbon"), without accents, lower case, with
  * anything but letters and digits turned into single hyphens. Cities with a
@@ -83,7 +126,7 @@ export function trainPlace(text: string): string | undefined {
  * are named in English.
  */
 export function placeSlug(place: string): string {
-  const slug = normalise(place.split(",")[0]).replace(/ /g, "-");
+  const slug = normalise(foldLetters(place.split(",")[0])).replace(/ /g, "-");
   return CITY_SLUGS[slug] ?? slug;
 }
 
@@ -109,6 +152,7 @@ export function toTrainSearch(input: TrainSearchInput): TrainSearch {
       search.returnDate = input.returnDate;
     }
   }
+  if (input.directOnly === true) search.directOnly = true;
   if (inRange(input.adults, TRAIN_LIMITS.adults)) {
     search.adults = input.adults;
   }

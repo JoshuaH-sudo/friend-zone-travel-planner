@@ -41,7 +41,13 @@ import {
   type CabinClass,
   type TripType,
 } from "@/lib/flight-links";
-import { RAIL_CLASSES, toTrainSearch, type RailClass } from "@/lib/train-links";
+import {
+  RAIL_CLASSES,
+  toTrainSearch,
+  trainProviderFields,
+  type RailClass,
+  type TrainField,
+} from "@/lib/train-links";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { optionForCode, type AirportResolution } from "@/lib/places/airports";
 import { useAirportData } from "@/lib/places/useAirportData";
@@ -54,6 +60,7 @@ import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
 import { useSearchDates, useSearchPlaces } from "./SearchDatesContext";
 import { DateOptionChips } from "./DateOptionChips";
 import { ProviderLinks } from "./ProviderLinks";
+import { fieldHintProps, hintClass } from "./fieldHint";
 import { CreateBoardFromSearch } from "./CreateBoardFromSearch";
 import { useRangeLabel } from "./dateOptionLabel";
 import {
@@ -86,6 +93,8 @@ export type TravelSearchValues = Omit<
   cabin: CabinClass;
   directOnly: boolean;
   railClass: RailClass;
+  /** Direct trains only; kept apart from the flights' direct-only. */
+  trainDirectOnly: boolean;
 };
 
 const defaultValues: TravelSearchValues = {
@@ -102,6 +111,7 @@ const defaultValues: TravelSearchValues = {
   cabin: "economy",
   directOnly: false,
   railClass: "second",
+  trainDirectOnly: false,
 };
 
 /** Clamp a possibly-NaN child count into the renderable range. */
@@ -176,6 +186,18 @@ export function TravelSearchForm({
   const airportLabel = useAirportLabel();
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
+  /** The train provider whose link is hovered or focused, if any. */
+  const [hintProvider, setHintProvider] = useState<string | null>(null);
+  const hintFields = useMemo(
+    () =>
+      hintProvider
+        ? new Set<TrainField>(trainProviderFields[hintProvider] ?? [])
+        : null,
+    [hintProvider],
+  );
+  /** Props for a trains field's wrapper while a provider is hovered. */
+  const hint = (fields: TrainField[], className?: string) =>
+    hintClass(fieldHintProps(hintFields, fields), className);
 
   const schema = useMemo(() => {
     const count = (min: number, max: number, message: string) =>
@@ -204,6 +226,7 @@ export function TravelSearchForm({
       tripType: z.enum(["return", "oneWay"]),
       cabin: z.enum(CABIN_CLASSES),
       directOnly: z.boolean(),
+      trainDirectOnly: z.boolean(),
       railClass: z.enum(RAIL_CLASSES),
     });
   }, [t, tf]);
@@ -403,6 +426,7 @@ export function TravelSearchForm({
   const trainSearchFor = (dates: { checkIn: string; checkOut: string }) =>
     toTrainSearch({
       ...values,
+      directOnly: values.trainDirectOnly,
       departDate: dates.checkIn,
       returnDate: dates.checkOut,
     });
@@ -680,7 +704,10 @@ export function TravelSearchForm({
     <div className="flex flex-col gap-6">
       <Tabs
         value={kind}
-        onValueChange={(value) => setKind(value as SearchKind)}
+        onValueChange={(value) => {
+          setHintProvider(null);
+          setKind(value as SearchKind);
+        }}
         className="gap-4"
       >
         <TabsList
@@ -939,7 +966,7 @@ export function TravelSearchForm({
             data-cy="train-search-form"
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
+              <div {...hint(["returnDate"], "space-y-2")}>
                 <Label htmlFor="search-trip-type">{tt("tripType")}</Label>
                 <NativeSelect
                   id="search-trip-type"
@@ -955,7 +982,7 @@ export function TravelSearchForm({
                   </NativeSelectOption>
                 </NativeSelect>
               </div>
-              <div className="space-y-2">
+              <div {...hint(["railClass"], "space-y-2")}>
                 <Label htmlFor="search-rail-class">{tt("railClass")}</Label>
                 <NativeSelect
                   id="search-rail-class"
@@ -972,7 +999,7 @@ export function TravelSearchForm({
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div {...hint(["origin"], "space-y-2")}>
               <Label htmlFor="search-origin">
                 {tt("origin")}
                 {requiredMark}
@@ -983,7 +1010,7 @@ export function TravelSearchForm({
               </FieldError>
             </div>
 
-            <div className="space-y-2">
+            <div {...hint(["destination"], "space-y-2")}>
               <Label htmlFor="search-destination">
                 {tt("destination")}
                 {requiredMark}
@@ -992,7 +1019,7 @@ export function TravelSearchForm({
               {destinationError}
             </div>
 
-            <div className="space-y-2">
+            <div {...hint(["departDate", "returnDate"], "space-y-2")}>
               <Label htmlFor="search-dates">
                 {oneWay ? tt("departure") : tt("dates")}
               </Label>
@@ -1031,11 +1058,29 @@ export function TravelSearchForm({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {numberField("adults", 1, 30)}
-              {numberField("children", 0, MAX_CHILDREN)}
+              <div {...hint(["adults"])}>{numberField("adults", 1, 30)}</div>
+              <div {...hint(["children"])}>
+                {numberField("children", 0, MAX_CHILDREN)}
+              </div>
             </div>
 
-            {childAgeFields}
+            {childAgeFields && <div {...hint(["children"])}>{childAgeFields}</div>}
+
+            <div {...hint(["directOnly"], "w-fit")}>
+              <label
+                htmlFor="search-train-direct-only"
+                className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"
+              >
+                <input
+                  id="search-train-direct-only"
+                  type="checkbox"
+                  className="accent-primary size-4"
+                  data-cy="search-train-direct-only-input"
+                  {...register("trainDirectOnly")}
+                />
+                {tt("directOnly")}
+              </label>
+            </div>
 
             <p className="text-muted-foreground text-xs">
               {tt("passengersNote")}
@@ -1043,20 +1088,21 @@ export function TravelSearchForm({
           </form>
 
           {hasPlaces ? (
-            <div className="space-y-2">
-              <ProviderLinks
-                catalog={trainCatalog}
-                search={trainSearch}
-                optionSearches={trainOptionSearches}
-                unavailableText={tt("needBothPlaces")}
-              />
-              <p
-                className="text-muted-foreground text-xs"
-                data-cy="train-providers-note"
-              >
-                {tt("providersNote")}
-              </p>
-            </div>
+            <ProviderLinks
+              catalog={trainCatalog}
+              search={trainSearch}
+              optionSearches={trainOptionSearches}
+              unavailableText={tt("needBothPlaces")}
+              note={
+                <p
+                  className="text-muted-foreground text-xs"
+                  data-cy="train-providers-note"
+                >
+                  {tt("providersNote")}
+                </p>
+              }
+              onProviderHover={setHintProvider}
+            />
           ) : (
             <p
               className="text-muted-foreground bg-secondary/60 rounded-xl p-4 text-sm"
