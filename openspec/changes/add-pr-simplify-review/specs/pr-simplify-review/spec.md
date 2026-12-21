@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pull requests get an automatic `/simplify` pass, then a `/code-review --fix` pass. Together they remove duplication, apply reuse and quality fixes, and fix bugs before a person reviews the PR.
+Pull requests get an automatic `/simplify` pass, then a `/code-review --fix` pass. Together they remove duplication, apply reuse and quality fixes, and fix bugs. When the result is clean and safe, the PR is merged automatically.
 
 ## ADDED Requirements
 
@@ -13,12 +13,12 @@ The repo SHALL run Claude Code's `/simplify` skill on a pull request from this r
 #### Scenario: PR opened as ready
 
 - **WHEN** a non-draft pull request is opened from a branch in this repo
-- **THEN** the `claude-simplify` workflow runs `/simplify` on the PR's diff against its base branch
+- **THEN** the `claude-pr-review` workflow runs `/simplify` on the PR's diff against its base branch
 
 #### Scenario: Draft marked ready
 
 - **WHEN** a draft pull request is marked ready for review
-- **THEN** the `claude-simplify` workflow runs
+- **THEN** the `claude-pr-review` workflow runs
 
 #### Scenario: Draft opened
 
@@ -47,7 +47,7 @@ The workflow SHALL commit and push any changes `/simplify` makes to the PR branc
 #### Scenario: Bot commit
 
 - **WHEN** the workflow pushes its commit
-- **THEN** the `claude-simplify` workflow does not run again for that push
+- **THEN** the `claude-pr-review` workflow does not run again for that push
 
 ### Requirement: Run /code-review after /simplify and fix its findings
 
@@ -73,6 +73,59 @@ After the `/simplify` pass, the workflow SHALL run Claude Code's `/code-review` 
 - **WHEN** the `/simplify` step fails
 - **THEN** the `/code-review` step still runs
 
+### Requirement: Auto-merge when the review is clean and CI is green
+
+After both passes, the workflow SHALL squash-merge the PR when `/code-review` reports no unresolved findings, no owner-approval rule applies, and every check on the PR's latest commit has passed. In any other case it SHALL NOT merge, and it SHALL comment why.
+
+#### Scenario: Clean and green
+
+- **WHEN** both passes succeed, `/code-review` reports 0 unresolved findings, no approval rule applies, and all checks on the latest commit pass
+- **THEN** the PR is squash-merged at exactly that commit, and a comment states the rollback plan
+
+#### Scenario: Unresolved findings
+
+- **WHEN** `/code-review` leaves one or more findings unresolved
+- **THEN** the PR is not merged, and a comment says why
+
+#### Scenario: CI fails or doesn't finish
+
+- **WHEN** a check on the latest commit fails, or the checks don't finish within 20 minutes
+- **THEN** the PR is not merged, and a comment names the failing checks or the timeout
+
+#### Scenario: Bot commit needs CI
+
+- **WHEN** a review pass pushed a commit
+- **THEN** the gate re-runs the CI workflows on that commit and waits for them before merging
+
+#### Scenario: Unreadable review result
+
+- **WHEN** a review step fails, or its result is missing or can't be parsed
+- **THEN** the PR is not merged
+
+#### Scenario: New commits during the run
+
+- **WHEN** someone pushes to the PR while the gate is waiting
+- **THEN** the PR is not merged
+
+### Requirement: Owner approval for risky changes
+
+The workflow SHALL NOT auto-merge a PR that adds a migration that drops or renames data, has irreversible effects, or has no verified rollback. Instead it SHALL label the PR `needs-owner-approval` and @mention the repo owner with the reasons.
+
+#### Scenario: RxDB schema version bump
+
+- **WHEN** the PR changes a schema `version` in `lib/rxdb-schema.ts` or `migrationStrategies` in `lib/rxdb-database.ts`
+- **THEN** the PR is held for owner approval, even if Claude's assessment says it's safe
+
+#### Scenario: SQL that drops or renames data
+
+- **WHEN** the diff adds `DROP`, `RENAME`, `TRUNCATE` or `ALTER TABLE … DROP` SQL, or changes files in a migrations directory
+- **THEN** the PR is held for owner approval
+
+#### Scenario: Irreversible effect or no verified rollback
+
+- **WHEN** `/code-review` judges that the PR has an irreversible effect, or that reverting it wouldn't fully restore the previous behaviour and data
+- **THEN** the PR is held for owner approval, with Claude's reasons in the comment
+
 ### Requirement: Missing credentials do not fail the PR
 
 The workflow SHALL skip with a notice, not fail, when the Claude token secret is not set.
@@ -80,4 +133,4 @@ The workflow SHALL skip with a notice, not fail, when the Claude token secret is
 #### Scenario: No secret
 
 - **WHEN** `CLAUDE_CODE_OAUTH_TOKEN` is not set
-- **THEN** the job finishes successfully with a notice that `/simplify` was skipped
+- **THEN** the job finishes successfully with a notice that the review and auto-merge were skipped

@@ -1,18 +1,23 @@
-name: claude-simplify
+name: claude-pr-review
 
-# Runs Claude Code's /simplify and then /code-review --fix on a PR once it is
-# ready for review, and pushes any fixes to the PR branch.
-# See openspec/changes/add-pr-simplify-review.
+# When a PR is ready for review: run Claude Code's /simplify, then
+# /code-review --fix, push their fixes, and auto-merge the PR if the review is
+# clean, CI is green on the latest commit, and nothing needs the owner's
+# approval. See openspec/changes/add-pr-simplify-review.
 on:
   pull_request:
     types: [opened, ready_for_review]
 
 permissions:
-  contents: write # push the review commits
-  pull-requests: write # post the summary comments
+  contents: write # push review commits, merge
+  pull-requests: write # comments, labels, merge
+  issues: write # create the needs-owner-approval label
+  actions: write # re-run CI on bot commits (workflow_dispatch)
+  checks: read # wait for CI on the latest commit
+  statuses: read
 
 concurrency:
-  group: claude-simplify-${{ github.event.pull_request.number }}
+  group: claude-pr-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
@@ -22,18 +27,23 @@ env:
   GH_TOKEN: ${{ github.token }}
   PR_NUMBER: ${{ github.event.pull_request.number }}
   BASE_REF: ${{ github.event.pull_request.base.ref }}
+  HEAD_REF: ${{ github.event.pull_request.head.ref }}
   # Shared by both Claude steps: read/edit files, subagents, git, lint, unit
   # tests and PR read/comment. Nothing else runs with the write token.
   ALLOWED_TOOLS: "Read,Glob,Grep,Edit,Write,Agent,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git restore:*),Bash(git checkout:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+  # /code-review's final answer, read by the merge gate.
+  REVIEW_SCHEMA: '{"type":"object","additionalProperties":false,"required":["unresolved_findings","needs_owner_approval","approval_reasons","rollback"],"properties":{"unresolved_findings":{"type":"integer","minimum":0},"needs_owner_approval":{"type":"boolean"},"approval_reasons":{"type":"array","items":{"type":"string"}},"rollback":{"type":"string"}}}'
 
 jobs:
-  simplify:
+  review:
+    # The check-run name; the merge gate ignores its own check.
+    name: claude-pr-review
     # Skip drafts (they run when marked ready) and forks (no secrets, can't push).
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Check for Claude token
         id: token
@@ -41,7 +51,7 @@ jobs:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping /simplify and /code-review."
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping /simplify, /code-review and auto-merge."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -61,6 +71,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: /simplify
+        id: simplify
         uses: anthropics/claude-code-action@v1
         if: steps.token.outputs.present == 'true'
         with:
@@ -83,6 +94,7 @@ jobs:
       # Runs after /simplify (and even if it failed) so bugs are checked on the
       # final code, including anything /simplify changed.
       - name: /code-review --fix
+        id: review
         uses: anthropics/claude-code-action@v1
         if: ${{ !cancelled() && steps.token.outputs.present == 'true' }}
         with:
@@ -98,7 +110,38 @@ jobs:
             - Fix only findings you are confident are real bugs. Follow AGENTS.md: reuse existing code in fixes.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
             - If you changed files, commit them with the message "fix: apply /code-review findings" and run `git push`.
-            - Finally, run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short "/code-review"
+            - Then run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short "/code-review"
               summary: each finding, whether you fixed it, and why any were left for a person to look at.
               If there were no findings, say so.
-          claude_args: --allowedTools "${{ env.ALLOWED_TOOLS }}"
+
+            The PR is merged automatically if your result below says the review is clean and nothing needs
+            the owner's approval, so be strict. Your final answer must match the JSON schema:
+            - `unresolved_findings`: findings you did not fix, or whose fix you reverted. 0 only if none are left.
+            - `needs_owner_approval`: true if the PR does ANY of these:
+              1. A data migration that drops or renames data: RxDB schema version bumps or
+                 `migrationStrategies` that remove or rename fields, SQL DROP/RENAME/TRUNCATE, or deleting or
+                 renaming keys in stored data (localStorage, IndexedDB, saved links, external services).
+              2. Irreversible effects: anything a revert can't undo, such as sending email or notifications,
+                 deleting or overwriting user or external data, publishing, paying, rotating credentials, or
+                 one-way changes to infrastructure, DNS, third-party settings or repo settings.
+              3. No verified rollback: you can't confirm that reverting the merge commit fully restores the
+                 previous behaviour and data (for example new persisted data the old code can't read, a
+                 change in what's stored, or changes outside this repo).
+              When unsure, set it to true.
+            - `approval_reasons`: one plain sentence per rule that applies, naming the file. Empty if none.
+            - `rollback`: one sentence on how to roll this PR back (usually "Revert the merge commit.").
+          claude_args: >-
+            --allowedTools "${{ env.ALLOWED_TOOLS }}"
+            --json-schema '${{ env.REVIEW_SCHEMA }}'
+
+      - name: Merge gate
+        if: ${{ !cancelled() && steps.token.outputs.present == 'true' }}
+        env:
+          SIMPLIFY_OUTCOME: ${{ steps.simplify.outcome }}
+          REVIEW_OUTCOME: ${{ steps.review.outcome }}
+          REVIEW_JSON: ${{ steps.review.outputs.structured_output }}
+          PR_HEAD_SHA_AT_START: ${{ github.event.pull_request.head.sha }}
+          SELF_CHECK_NAME: claude-pr-review
+          OWNER: ${{ github.repository_owner }}
+          CI_DISPATCH_WORKFLOWS: gitleaks.yml
+        run: scripts/ci/pr-merge-gate.sh

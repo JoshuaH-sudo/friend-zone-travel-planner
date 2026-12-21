@@ -47,18 +47,27 @@ If it finds something:
 1. **Real secret**: remove it from the commit and **rotate it**. Once it has been pushed, treat it as leaked even if the PR is closed.
 2. **False positive**: add a `gitleaks:allow` comment on that line, or add an `[allowlist]` entry to `.gitleaks.toml` with a comment saying why.
 
-## Automatic /simplify and /code-review
+## Automatic review and merge
 
-When a pull request is opened as ready for review, or a draft is marked ready, the `claude-simplify` workflow runs two Claude Code passes on the PR, one after the other:
+When a pull request is opened as ready for review, or a draft is marked ready, the `claude-pr-review` workflow runs these steps on the PR, in order:
 
 1. **`/simplify`** looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). Its fixes are pushed as a `chore: apply /simplify review` commit.
-2. **`/code-review --fix`** then reviews the PR, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
+2. **`/code-review --fix`** reviews the PR, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
+3. **Merge gate** (`scripts/ci/pr-merge-gate.sh`): it squash-merges the PR when both passes succeeded, the review left no unresolved findings, and every check on the latest commit is green. It re-runs gitleaks on bot commits itself.
 
-Each pass keeps a fix only if lint and unit tests still pass, and leaves a summary comment on the PR.
+Each Claude pass keeps a fix only if lint and unit tests still pass, and leaves a summary comment.
 
-- It runs once per PR, not on later pushes. Drafts and fork PRs are skipped.
-- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice.
-- It is advisory and never blocks merging. If you don't want a pass's changes, revert its commit.
+The gate never merges these. Instead it labels the PR `needs-owner-approval` and @mentions the repo owner:
+
+- **Migrations that drop or rename data.** This includes any RxDB schema version bump or `migrationStrategies` change: they run once in users' browsers and a revert doesn't undo them.
+- **Irreversible effects**, such as sending messages, deleting or overwriting data, or external or infrastructure changes.
+- **No verified rollback**: changes where reverting the merge wouldn't fully restore the previous behaviour and data.
+
+If anything else stops it (failed checks, a timeout, conflicts, new pushes, or a step error), it doesn't merge and comments why.
+
+- It runs once per PR, not on later pushes. Drafts and fork PRs are skipped. To merge by hand, keep the PR as a draft.
+- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice and nothing is merged.
+- To try the gate locally without changing anything: `DRY_RUN=1 PR_NUMBER=… BASE_REF=main HEAD_REF=… OWNER=… SIMPLIFY_OUTCOME=success REVIEW_OUTCOME=success REVIEW_JSON='{…}' scripts/ci/pr-merge-gate.sh`.
 
 ## Data sources
 
