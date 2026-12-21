@@ -1,0 +1,74 @@
+name: claude-simplify
+
+# Runs Claude Code's /simplify on a PR once it is ready for review and pushes
+# any fixes to the PR branch. See openspec/changes/add-pr-simplify-review.
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: write # push the /simplify commit
+  pull-requests: write # post the summary comment
+
+concurrency:
+  group: claude-simplify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  simplify:
+    # Skip drafts (they run when marked ready) and forks (no secrets, can't push).
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check for Claude token
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping /simplify."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.token.outputs.present == 'true'
+
+      - name: Install dependencies
+        if: steps.token.outputs.present == 'true'
+        run: bun install --frozen-lockfile
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.token.outputs.present == 'true'
+        env:
+          # The repo's OpenSpec guard is for authoring sessions; this run applies
+          # review fixes to a PR whose proposal is already approved.
+          OPENSPEC_GUARD: "off"
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            /simplify Review the changes on this branch compared with origin/${{ github.event.pull_request.base.ref }}
+            (see `git diff origin/${{ github.event.pull_request.base.ref }}...HEAD`) and apply the fixes.
+
+            - This is an automated review of PR #${{ github.event.pull_request.number }}. Its OpenSpec proposal is
+              already approved, so do not write a proposal or stop to ask for review.
+            - Follow AGENTS.md. Prefer reusing existing code in the repo over new code.
+            - Only change files this PR already touches, unless reusing an existing helper needs an import elsewhere.
+            - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
+            - If you changed files, commit them with the message "chore: apply /simplify review" and run `git push`.
+            - Finally, run `gh pr comment ${{ github.event.pull_request.number }} --body "..."` once, with a short
+              "/simplify review" summary of what you changed and why, or saying nothing needed changing.
+          claude_args: >-
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr comment:*)"

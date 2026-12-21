@@ -4,17 +4,17 @@ Checks: `actionlint` on the workflow; with the secret set, open a test PR as rea
 
 ## 1. Workflow
 
-- [ ] 1.1 Add `.github/workflows/claude-simplify.yml` per design 1.
+- [x] 1.1 Add `.github/workflows/claude-simplify.yml` per design 1.
 - [ ] 1.2 Repo owner adds the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (design 2).
 
 ## 2. Agent instructions
 
-- [ ] 2.1 Add `AGENTS.md` and `CLAUDE.md` per design 3.
-- [ ] 2.2 Add the README section per design 4.
+- [x] 2.1 Add `AGENTS.md` and `CLAUDE.md` per design 3.
+- [x] 2.2 Add the README section per design 4.
 
 ## 3. Verify
 
-- [ ] 3.1 `actionlint .github/workflows/claude-simplify.yml` passes.
+- [x] 3.1 `actionlint .github/workflows/claude-simplify.yml` passes.
 - [ ] 3.2 A non-draft test PR triggers the job, `/simplify` runs, and the PR gets a summary comment.
 - [ ] 3.3 A draft PR doesn't trigger the job. Marking it ready does.
 - [ ] 3.4 The bot commit doesn't start another `claude-simplify` run.

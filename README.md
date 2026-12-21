@@ -47,6 +47,14 @@ If it finds something:
 1. **Real secret**: remove it from the commit and **rotate it**. Once it has been pushed, treat it as leaked even if the PR is closed.
 2. **False positive**: add a `gitleaks:allow` comment on that line, or add an `[allowlist]` entry to `.gitleaks.toml` with a comment saying why.
 
+## Automatic /simplify review
+
+When a pull request is opened as ready for review, or a draft is marked ready, the `claude-simplify` workflow runs Claude Code's `/simplify` on the PR's changes. It looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). If it changes anything and lint and unit tests still pass, it pushes a `chore: apply /simplify review` commit to the PR branch. Either way it leaves a summary comment.
+
+- It runs once per PR, not on later pushes. Drafts and fork PRs are skipped.
+- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice.
+- It is advisory and never blocks merging. If you don't want its changes, revert the bot commit.
+
 ## Data sources
 
 The flight search fills in airport codes, and place fields can suggest cities, from bundled data in `public/data/places/` (see its `NOTICE.md`):
