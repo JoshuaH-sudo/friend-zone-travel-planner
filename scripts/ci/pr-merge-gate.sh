@@ -44,10 +44,13 @@ risk_reasons() {
   local range="$1" diff schema_diff db_diff changed_files
   # Captured first and matched with <<<: piping into `grep -q` under pipefail
   # can SIGPIPE git and turn a match into "no risk".
-  diff="$(git diff "$range" -- . ':(exclude)openspec/**' ':(exclude)*.md')"
+  # If the diff can't be computed, hold the PR rather than reporting "no risk".
+  diff="$(git diff "$range" -- . ':(exclude)openspec/**' ':(exclude)*.md')" \
+    || { echo "Couldn't compute the diff to check for risky changes (no verified rollback)."; return; }
   schema_diff="$(git diff "$range" -- 'lib/rxdb-schema.ts' | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ')"
   db_diff="$(git diff "$range" -- 'lib/rxdb-database.ts' | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ')"
-  changed_files="$(git diff --name-only --diff-filter=AM "$range")"
+  changed_files="$(git diff --name-only --diff-filter=AM "$range")" \
+    || { echo "Couldn't list the changed files to check for risky changes (no verified rollback)."; return; }
 
   # RxDB migrations run once, in each user's browser, and can't be undone by
   # reverting the code: a schema version bump has no verified rollback.
@@ -83,7 +86,7 @@ if [ "${SIMPLIFY_OUTCOME:-}" != "success" ] || [ "${REVIEW_OUTCOME:-}" != "succe
 fi
 
 # 2. The review must be clean.
-if ! printf '%s' "${REVIEW_JSON:-}" | jq -e 'type == "object" and (.unresolved_findings | type == "number") and (.needs_owner_approval | type == "boolean")' >/dev/null 2>&1; then
+if ! printf '%s' "${REVIEW_JSON:-}" | jq -e 'type == "object" and (.unresolved_findings | type == "number" and . >= 0 and . == floor) and (.needs_owner_approval | type == "boolean")' >/dev/null 2>&1; then
   stop "\`/code-review\` didn't return a readable result, so the gate can't tell whether the review is clean."
 fi
 unresolved="$(printf '%s' "$REVIEW_JSON" | jq -r '.unresolved_findings')"
