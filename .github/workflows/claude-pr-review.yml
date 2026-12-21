@@ -30,7 +30,7 @@ env:
   HEAD_REF: ${{ github.event.pull_request.head.ref }}
   # Shared by both Claude steps: read/edit files, subagents, git, lint, unit
   # tests and PR read/comment. Nothing else runs with the write token.
-  ALLOWED_TOOLS: "Read,Glob,Grep,Edit,Write,Agent,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git restore:*),Bash(git checkout:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+  ALLOWED_TOOLS: "Read,Glob,Grep,Edit,Write,Agent,Skill,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git restore:*),Bash(git checkout:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
   # /code-review's final answer, read by the merge gate.
   REVIEW_SCHEMA: '{"type":"object","additionalProperties":false,"required":["unresolved_findings","needs_owner_approval","approval_reasons","rollback"],"properties":{"unresolved_findings":{"type":"integer","minimum":0},"needs_owner_approval":{"type":"boolean"},"approval_reasons":{"type":"array","items":{"type":"string"}},"rollback":{"type":"string"}}}'
 
@@ -86,6 +86,8 @@ jobs:
             - Follow AGENTS.md. Prefer reusing existing code in the repo over new code.
             - Only change files this PR already touches, unless reusing an existing helper needs an import elsewhere.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
+              If lint fails the same way without your fixes (it is broken on the base branch), treat that as
+              pre-existing, rely on the unit tests, and mention it in the comment.
             - If you changed files, commit them with the message "chore: apply /simplify review" and run `git push`.
             - Finally, run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short
               "/simplify review" summary of what you changed and why, or saying nothing needed changing.
@@ -101,7 +103,9 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           prompt: |
-            /code-review medium --fix ${{ env.PR_NUMBER }}
+            Use the Skill tool to run the `code-review` skill with args `medium --fix ${{ env.PR_NUMBER }}`.
+            When it finishes, continue with the steps below and end with the JSON answer. (The skill is called
+            as a tool, not as a leading slash command, so this session gets its result back and can answer.)
 
             - This is an automated review of PR #${{ env.PR_NUMBER }}, run after the /simplify pass. Review the
               branch as it is now (`git diff origin/${{ env.BASE_REF }}...HEAD`), including any
@@ -109,6 +113,8 @@ jobs:
               a proposal or stop to ask for review.
             - Fix only findings you are confident are real bugs. Follow AGENTS.md: reuse existing code in fixes.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
+              If lint fails the same way without your fixes (it is broken on the base branch), treat that as
+              pre-existing, rely on the unit tests, and mention it in the comment.
             - If you changed files, commit them with the message "fix: apply /code-review findings" and run `git push`.
             - Then run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short "/code-review"
               summary: each finding, whether you fixed it, and why any were left for a person to look at.

@@ -23,5 +23,6 @@ Checks: `actionlint` on the workflow; with the secret set, open a test PR as rea
 - [ ] 3.4 The bot commits don't start another `claude-pr-review` run.
 - [x] 3.7 `shellcheck` passes on the gate. `GATE_MODE=risk` flags past RxDB schema-bump PRs (#65, #67, FZT-63) and a sample `DROP COLUMN` migration, and doesn't flag recent PRs without migrations.
 - [x] 3.8 A dry run against PR #80 covers each path: clean (stops only because the PR is a draft), unresolved findings, owner approval (label and @mention), missing JSON, failed step, a bot commit (dispatches gitleaks), and a failed GitHub API call (fails closed).
+- [x] 3.10 First live run on PR #80: `/simplify` found nothing, and `/code-review` fixed two gate bugs (fail-open on a `git diff` error, loose `unresolved_findings` check). The step then failed with no structured output, and the gate held the PR. Fixed by calling the skill through the Skill tool (design 1).
 - [ ] 3.9 Live: a clean PR is auto-merged after its checks pass, and a PR with a schema bump is held with the label.
 - [ ] 3.5 With no secret, the job ends green with the "skipping" notice.
