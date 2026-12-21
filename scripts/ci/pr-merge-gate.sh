@@ -98,6 +98,11 @@ git fetch -q origin "$BASE_REF" "$HEAD_REF" || stop "Couldn't fetch \`$BASE_REF\
 head_sha="$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)"
 [ -n "$head_sha" ] || stop "Couldn't read the PR's latest commit from GitHub."
 range="origin/${BASE_REF}...${head_sha}"
+# The local checkout is what the review passes saw (plus their own pushes). A
+# different remote head means someone else pushed during the run: unreviewed.
+if [ "$DRY_RUN" != "1" ] && [ "$head_sha" != "$(git rev-parse HEAD)" ]; then
+  stop "New commits were pushed to the PR during the review, so they weren't reviewed. Mark the PR ready again or merge by hand."
+fi
 
 # 3. Owner approval: Claude's assessment plus the deterministic backstop.
 reasons="$(printf '%s' "$REVIEW_JSON" | jq -r 'if .needs_owner_approval then (.approval_reasons // ["(no reason given)"])[] else empty end')"
