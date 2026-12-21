@@ -47,13 +47,18 @@ If it finds something:
 1. **Real secret**: remove it from the commit and **rotate it**. Once it has been pushed, treat it as leaked even if the PR is closed.
 2. **False positive**: add a `gitleaks:allow` comment on that line, or add an `[allowlist]` entry to `.gitleaks.toml` with a comment saying why.
 
-## Automatic /simplify review
+## Automatic /simplify and /code-review
 
-When a pull request is opened as ready for review, or a draft is marked ready, the `claude-simplify` workflow runs Claude Code's `/simplify` on the PR's changes. It looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). If it changes anything and lint and unit tests still pass, it pushes a `chore: apply /simplify review` commit to the PR branch. Either way it leaves a summary comment.
+When a pull request is opened as ready for review, or a draft is marked ready, the `claude-simplify` workflow runs two Claude Code passes on the PR, one after the other:
+
+1. **`/simplify`** looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). Its fixes are pushed as a `chore: apply /simplify review` commit.
+2. **`/code-review --fix`** then reviews the PR, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
+
+Each pass keeps a fix only if lint and unit tests still pass, and leaves a summary comment on the PR.
 
 - It runs once per PR, not on later pushes. Drafts and fork PRs are skipped.
 - It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice.
-- It is advisory and never blocks merging. If you don't want its changes, revert the bot commit.
+- It is advisory and never blocks merging. If you don't want a pass's changes, revert its commit.
 
 ## Data sources
 

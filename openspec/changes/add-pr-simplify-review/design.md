@@ -7,19 +7,31 @@
 ```yaml
 name: claude-simplify
 
-# Runs Claude Code's /simplify on a PR once it is ready for review and pushes
-# any fixes to the PR branch. See openspec/changes/add-pr-simplify-review.
+# Runs Claude Code's /simplify and then /code-review --fix on a PR once it is
+# ready for review, and pushes any fixes to the PR branch.
+# See openspec/changes/add-pr-simplify-review.
 on:
   pull_request:
     types: [opened, ready_for_review]
 
 permissions:
-  contents: write # push the /simplify commit
-  pull-requests: write # post the summary comment
+  contents: write # push the review commits
+  pull-requests: write # post the summary comments
 
 concurrency:
   group: claude-simplify-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
+env:
+  # The repo's OpenSpec guard is for authoring sessions; these runs apply
+  # review fixes to a PR whose proposal is already approved.
+  OPENSPEC_GUARD: "off"
+  GH_TOKEN: ${{ github.token }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  BASE_REF: ${{ github.event.pull_request.base.ref }}
+  # Shared by both Claude steps: read/edit files, subagents, git, lint, unit
+  # tests and PR read/comment. Nothing else runs with the write token.
+  ALLOWED_TOOLS: "Read,Glob,Grep,Edit,Write,Agent,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git restore:*),Bash(git checkout:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
 
 jobs:
   simplify:
@@ -28,7 +40,7 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check for Claude token
         id: token
@@ -36,7 +48,7 @@ jobs:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping /simplify."
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping /simplify and /code-review."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -55,30 +67,48 @@ jobs:
         if: steps.token.outputs.present == 'true'
         run: bun install --frozen-lockfile
 
-      - uses: anthropics/claude-code-action@v1
+      - name: /simplify
+        uses: anthropics/claude-code-action@v1
         if: steps.token.outputs.present == 'true'
-        env:
-          # The repo's OpenSpec guard is for authoring sessions; this run applies
-          # review fixes to a PR whose proposal is already approved.
-          OPENSPEC_GUARD: "off"
-          GH_TOKEN: ${{ github.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           prompt: |
-            /simplify Review the changes on this branch compared with origin/${{ github.event.pull_request.base.ref }}
-            (see `git diff origin/${{ github.event.pull_request.base.ref }}...HEAD`) and apply the fixes.
+            /simplify Review the changes on this branch compared with origin/${{ env.BASE_REF }}
+            (see `git diff origin/${{ env.BASE_REF }}...HEAD`) and apply the fixes.
 
-            - This is an automated review of PR #${{ github.event.pull_request.number }}. Its OpenSpec proposal is
+            - This is an automated review of PR #${{ env.PR_NUMBER }}. Its OpenSpec proposal is
               already approved, so do not write a proposal or stop to ask for review.
             - Follow AGENTS.md. Prefer reusing existing code in the repo over new code.
             - Only change files this PR already touches, unless reusing an existing helper needs an import elsewhere.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
             - If you changed files, commit them with the message "chore: apply /simplify review" and run `git push`.
-            - Finally, run `gh pr comment ${{ github.event.pull_request.number }} --body "..."` once, with a short
+            - Finally, run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short
               "/simplify review" summary of what you changed and why, or saying nothing needed changing.
-          claude_args: >-
-            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(bun run lint:*),Bash(bun run test:unit:*),Bash(gh pr comment:*)"
+          claude_args: --allowedTools "${{ env.ALLOWED_TOOLS }}"
+
+      # Runs after /simplify (and even if it failed) so bugs are checked on the
+      # final code, including anything /simplify changed.
+      - name: /code-review --fix
+        uses: anthropics/claude-code-action@v1
+        if: ${{ !cancelled() && steps.token.outputs.present == 'true' }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            /code-review medium --fix ${{ env.PR_NUMBER }}
+
+            - This is an automated review of PR #${{ env.PR_NUMBER }}, run after the /simplify pass. Review the
+              branch as it is now (`git diff origin/${{ env.BASE_REF }}...HEAD`), including any
+              "chore: apply /simplify review" commit. Its OpenSpec proposal is already approved, so do not write
+              a proposal or stop to ask for review.
+            - Fix only findings you are confident are real bugs. Follow AGENTS.md: reuse existing code in fixes.
+            - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
+            - If you changed files, commit them with the message "fix: apply /code-review findings" and run `git push`.
+            - Finally, run `gh pr comment ${{ env.PR_NUMBER }} --body "..."` once, with a short "/code-review"
+              summary: each finding, whether you fixed it, and why any were left for a person to look at.
+              If there were no findings, say so.
+          claude_args: --allowedTools "${{ env.ALLOWED_TOOLS }}"
 ```
 
 Notes:
@@ -88,8 +118,11 @@ Notes:
 - Commits pushed with `GITHUB_TOKEN` don't start new workflow runs. The workflow also ignores `synchronize`, so there's no loop. One downside: required checks don't re-run on the bot commit. No checks are required today, so this doesn't matter. If that changes, push with a GitHub App token instead.
 - The action gets the built-in `GITHUB_TOKEN` (`github_token`), so it doesn't need the Claude GitHub App or `id-token: write`. `GH_TOKEN` lets the model post its comment with `gh pr comment`.
 - `OPENSPEC_GUARD=off`: the repo's `.claude/settings.json` hooks load in CI too. Without this, the guard would block `/simplify`'s edits on any PR that doesn't touch `openspec/changes/`, and the SessionStart note would tell the model to stop for review. The prompt also says the proposal is already approved.
-- `--allowedTools` limits shell access to git, lint and unit tests. The model can't run arbitrary commands with the write token.
-- `/simplify` is a skill that ships with Claude Code. The action runs the Claude Code CLI, so the skill is available there. Step 3.2 confirms this on the PR.
+- **Order**: `/simplify` runs first, then `/code-review --fix`. That way the bug review checks the final code, including anything `/simplify` changed. The second step uses `!cancelled()`, so it still runs if `/simplify` fails.
+- `/code-review medium --fix <PR number>`: medium level gives a few high-confidence findings at moderate cost. Higher levels can be set later. `--fix` applies the findings to the working tree, and the prompt then commits and pushes them. The skill reads the PR through `gh pr view`/`gh pr diff`, and it may start subagents, so `Agent` and those `gh` commands are allowed.
+- Both steps share one `ALLOWED_TOOLS` env value, so the permission list is defined once.
+- `--allowedTools` limits shell access to git, lint, unit tests and PR read/comment. The model can't run arbitrary commands with the write token.
+- `/simplify` and `/code-review` are skills that ship with Claude Code. The action runs the Claude Code CLI, so both skills are available there. Step 3.2 confirms this on the PR.
 
 ## 2. Auth
 

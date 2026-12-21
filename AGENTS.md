@@ -8,7 +8,7 @@ Before writing a new function, component, hook, type, constant or util:
 2. If it exists, use it. If it nearly fits, extend it in place rather than copying it.
 3. Only add new code when nothing suitable exists. Say in the PR description what you looked for.
 
-Duplicate helpers, components or constants get flagged and fixed by the automatic `/simplify` review that runs when a PR is ready for review (`.github/workflows/claude-simplify.yml`).
+Duplicate helpers, components or constants get flagged and fixed by the automatic `/simplify` and `/code-review` passes that run when a PR is ready for review (`.github/workflows/claude-simplify.yml`).
 
 ## OpenSpec first
 

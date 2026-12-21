@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Pull requests get an automatic `/simplify` pass that removes duplication and applies reuse and quality fixes before a person reviews them.
+Pull requests get an automatic `/simplify` pass, then a `/code-review --fix` pass. Together they remove duplication, apply reuse and quality fixes, and fix bugs before a person reviews the PR.
 
 ## ADDED Requirements
 
@@ -48,6 +48,30 @@ The workflow SHALL commit and push any changes `/simplify` makes to the PR branc
 
 - **WHEN** the workflow pushes its commit
 - **THEN** the `claude-simplify` workflow does not run again for that push
+
+### Requirement: Run /code-review after /simplify and fix its findings
+
+After the `/simplify` pass, the workflow SHALL run Claude Code's `/code-review` with `--fix` on the PR as it is then, and push the fixes that keep lint and unit tests passing.
+
+#### Scenario: Bugs found
+
+- **WHEN** `/code-review` finds bugs in the PR after `/simplify` has run
+- **THEN** the fixes are committed as `fix: apply /code-review findings`, pushed to the PR branch, and a comment lists each finding and whether it was fixed
+
+#### Scenario: Reviews the simplified code
+
+- **WHEN** `/simplify` pushed a commit
+- **THEN** `/code-review` reviews the branch including that commit
+
+#### Scenario: No findings
+
+- **WHEN** `/code-review` finds nothing
+- **THEN** no commit is pushed and the comment says there were no findings
+
+#### Scenario: /simplify failed
+
+- **WHEN** the `/simplify` step fails
+- **THEN** the `/code-review` step still runs
 
 ### Requirement: Missing credentials do not fail the PR
 
