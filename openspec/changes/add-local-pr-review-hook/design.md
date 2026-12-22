@@ -25,12 +25,12 @@ Add a `PostToolUse` entry to `.claude/settings.json` next to the existing OpenSp
 `scripts/claude/pr-review-hook.sh` reads the hook's JSON from stdin:
 
 1. **Off switches**: exit 0 if `CLAUDE_PR_REVIEW_HOOK=off` or `GITHUB_ACTIONS=true`.
-2. **Match**: take `.tool_input.command` (with `jq`, or a `sed` fallback like `openspec-guard.sh`). Continue only if it contains `gh pr create` or `gh pr ready` as a command, not inside quoted text such as a PR body, and not `gh pr ready --undo`.
-3. **Already reviewed?** Keep a marker at `$(git rev-parse --git-dir)/claude-pr-review/<branch>` holding the commit sha that was last sent for review.
+2. **Match**: take `.tool_input.command` (with `jq`, or a `sed` fallback like `openspec-guard.sh`). Drop heredoc bodies and quoted strings, so a PR body or commit message that mentions `gh pr create` doesn't count. Split the rest on `;`, `&`, `|` and newlines, and check each command on its own: fire on `gh pr create`, or on `gh pr ready` without `--undo`. Leading `(`, `$(`, `VAR=$(` and env assignments are allowed. A call inside a quoted string, such as `url="$(gh pr create)"`, is not detected; agents run `gh` directly.
+3. **Already reviewed?** Keep a marker at `<git dir>/claude-pr-review/<branch>` (override the folder with `CLAUDE_PR_REVIEW_STATE_DIR`, used by tests) holding the commit sha that was last sent for review.
    - If the marker exists and every commit in `<marker>..HEAD` has a subject of `chore: apply /simplify review` or `fix: apply /code-review findings`, exit 0. Nothing new needs review.
    - Otherwise write `HEAD` to the marker and go on.
-4. **Base branch**: `gh pr view --json baseRefName`, falling back to `main`.
-5. **Hand back to Claude**: print a JSON object with `"decision": "block"` and a `reason`. For `PostToolUse`, this doesn't undo anything; Claude Code shows the reason to Claude as feedback, and Claude keeps working. The reason says:
+4. **Base branch**: not looked up in the hook. `gh` calls can be slow or time out, and a hook should be instant. The instructions tell Claude to look it up with `gh pr view --json baseRefName`.
+5. **Hand back to Claude**: print the instructions to stderr and exit 2. For `PostToolUse`, exit 2 doesn't undo anything; Claude Code shows stderr to Claude as feedback, and Claude keeps working. This needs no `jq`. The instructions say (abridged):
 
    > A PR was just opened or marked ready. Before you finish, run the review passes the CI workflow runs, so they find nothing left to fix:
    >
