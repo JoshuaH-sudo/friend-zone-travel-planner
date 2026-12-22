@@ -22,16 +22,25 @@ import {
 } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { flightPlaceId, placeOf, samePlace } from "@/lib/saved-items/place";
+import { placeOf, samePlace } from "@/lib/saved-items/place";
 import { newPlace, patchBoard } from "@/lib/boards";
 import { BOARD_MAX_PLACES } from "@/lib/rxdb-schema";
 import { toast } from "sonner";
 import {
-  flightDates,
   flightDraft,
   flightFromDraft,
   type FlightDraft,
 } from "@/lib/saved-items/flight";
+import {
+  LINK_KINDS,
+  basesFor,
+  dateChanges,
+  datesFor,
+  flightChanges,
+  priceChanges,
+  text,
+  type SavedItemChanges,
+} from "@/lib/saved-items/changes";
 import { useBoards } from "./hooks";
 import { FlightFields } from "./FlightFields";
 import type {
@@ -40,50 +49,7 @@ import type {
   SavedItemPriceBasis,
 } from "@/lib/rxdb-schema";
 
-/** The fields the edit form changes; undefined clears a field. */
-export type SavedItemChanges = Pick<
-  SavedItemDocument,
-  | "kind"
-  | "name"
-  | "notes"
-  | "price"
-  | "currency"
-  | "priceBasis"
-  | "startDate"
-  | "endDate"
-  | "boardId"
-  | "placeId"
-  | "placePinned"
-  | "flight"
->;
-
-const LINK_KINDS: Exclude<SavedItemKind, "note">[] = [
-  "stay",
-  "flight",
-  "train",
-  "activity",
-  "link",
-];
-
-/** Price bases offered for a kind: per night for stays, else per person. */
-export function basesFor(kind: SavedItemKind): SavedItemPriceBasis[] {
-  return kind === "stay" ? ["night", "total"] : ["person", "total"];
-}
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Dates in the shape the kind's pickers use. */
-function datesFor(kind: SavedItemKind, start: string, end: string) {
-  if (kind === "flight" || kind === "train") {
-    const withTime = (v: string) => (DATE_ONLY.test(v) ? `${v}T12:00` : v);
-    return { start: start && withTime(start), end: end && withTime(end) };
-  }
-  if (kind === "activity") return { start: start.slice(0, 10), end: "" };
-  if (kind === "stay") {
-    return { start: start.slice(0, 10), end: end.slice(0, 10) };
-  }
-  return { start: "", end: "" };
-}
+export type { SavedItemChanges };
 
 type Draft = {
   kind: SavedItemKind;
@@ -186,7 +152,6 @@ export function SavedItemForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const text = (v: string) => v.trim() || undefined;
     const placeId =
       board && board.places.some((p) => p.id === draft.placeId)
         ? draft.placeId
@@ -210,50 +175,23 @@ export function SavedItemForm({
       onOpenChange(false);
       return;
     }
-    const number = draft.price.trim() ? Number(draft.price) : NaN;
-    const price =
-      Number.isFinite(number) && number >= 0
-        ? Math.round(number * 100) / 100
-        : undefined;
-    if (draft.kind === "flight") {
-      const flight = flightFromDraft(draft.flight);
-      const dates = flightDates(flight);
-      // With no place chosen, a flight goes under the place it flies to.
-      if (board && !where.placeId && !where.placePinned) {
-        where.placeId = flightPlaceId(flight, board.places);
-      }
-      await onSave({
-        kind: "flight",
-        name: text(draft.name),
-        notes: text(draft.notes),
-        price,
-        currency:
-          price !== undefined ? draft.currency || defaultCurrency : undefined,
-        priceBasis: price !== undefined ? draft.priceBasis : undefined,
-        startDate: dates.start,
-        endDate: dates.end,
-        flight,
-        ...where,
-      });
-      onOpenChange(false);
-      return;
-    }
-    // A stay's check-out has to be after check-in; an arrival after departure.
-    const end =
-      draft.end && (!draft.start || draft.end > draft.start)
-        ? draft.end
-        : undefined;
+    const price = priceChanges(
+      draft.price,
+      draft.currency,
+      draft.priceBasis,
+      defaultCurrency,
+    );
+    const dates =
+      draft.kind === "flight"
+        ? flightChanges(flightFromDraft(draft.flight), where, board?.places)
+        : { flight: undefined, ...dateChanges(draft.kind, draft.start, draft.end) };
     await onSave({
       kind: draft.kind,
       name: text(draft.name),
       notes: text(draft.notes),
-      price,
-      currency: price !== undefined ? draft.currency || defaultCurrency : undefined,
-      priceBasis: price !== undefined ? draft.priceBasis : undefined,
-      startDate: text(draft.start),
-      endDate: draft.kind === "activity" ? undefined : end,
-      flight: undefined,
+      ...price,
       ...where,
+      ...dates,
     });
     onOpenChange(false);
   };

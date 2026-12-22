@@ -25,6 +25,7 @@ const PopoverContent = React.forwardRef<
     >
       <PopoverPrimitive.Popup
         ref={ref}
+        data-slot="popover-content"
         className={cn(
           "bg-popover text-popover-foreground z-50 w-auto rounded-md border p-0 shadow-md outline-none",
           className,

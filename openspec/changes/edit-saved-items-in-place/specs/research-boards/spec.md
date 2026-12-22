@@ -6,7 +6,7 @@
 Selecting an item on a board page SHALL open a side panel (a sheet on narrow screens) with the item's details, its open-link action and a delete action. The panel SHALL show each editable value (name, kind, price, dates, flight legs, status, board, place and notes; a note's text for notes) as text, with a pencil button beside it. The panel SHALL NOT open a separate edit form.
 
 #### Scenario: Editing from the panel
-- **WHEN** the user presses the pencil beside the price, enters 120 and saves
+- **WHEN** the user presses the pencil beside the price, enters 120 and clicks elsewhere in the panel
 - **THEN** the price shows as text again and the item, its column summary and the Compare view show the new price
 
 #### Scenario: Values read as text
@@ -16,7 +16,15 @@ Selecting an item on a board page SHALL open a side panel (a sheet on narrow scr
 ## ADDED Requirements
 
 ### Requirement: Editing in place
-Pressing a value's pencil SHALL replace that value's text with its input: a text field, textarea, dropdown, date picker, price inputs or flight leg fields, as fits the value. Text and picker fields SHALL save with a Save button or Enter (single-line fields) and SHALL discard with a Cancel button or Escape. Dropdowns SHALL save when a value is picked. After saving or cancelling the value SHALL show as text again and focus SHALL return to its pencil. Saved values SHALL follow the same rules as before: price rounded to cents, no currency or basis without a price, an end date only when after the start, flight dates from the legs.
+Pressing a value's pencil SHALL replace that value's text with its input, as fits the value. At most one value SHALL be in edit mode at a time.
+
+#### Scenario: Saving by clicking away
+- **WHEN** the user opens the name for editing, types "Beach flat" and clicks outside the name field
+- **THEN** "Beach flat" is saved and shown as text
+
+#### Scenario: Opening another field
+- **WHEN** the user is editing the price and presses the pencil beside the notes
+- **THEN** the price is saved and shown as text, and the notes open for editing
 
 #### Scenario: Cancelling
 - **WHEN** the user opens the name for editing, types "Beach flat" and presses Escape
@@ -26,9 +34,13 @@ Pressing a value's pencil SHALL replace that value's text with its input: a text
 - **WHEN** the user presses the pencil beside the status and picks Shortlisted
 - **THEN** the status is saved and shown as the text "Shortlisted"
 
-### Requirement: Item details outside boards
-The Inbox and the trip Research tab SHALL open an item's details, with the same in-place editing, when the user presses an item's edit button.
+#### Scenario: Picker popups
+- **WHEN** the user is editing a stay's dates and picks a day in the calendar popup
+- **THEN** the dates field stays open until the user clicks outside it
 
-#### Scenario: Editing an Inbox item
-- **WHEN** the user presses the pencil on an Inbox item and changes its name in place
-- **THEN** the Inbox row shows the new name
+### Requirement: Same rules when editing in place
+Values saved in place SHALL follow the edit form's rules: price rounded to cents, no currency or basis without a price, an end date only when after the start, flight dates from the legs, and a flight with no pinned place filed under the place it flies to.
+
+#### Scenario: Price cleared
+- **WHEN** the user clears the price and clicks away
+- **THEN** the item has no price, currency or basis

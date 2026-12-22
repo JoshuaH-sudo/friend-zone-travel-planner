@@ -903,7 +903,8 @@
       "place": "Place",
       "notes": "Notes",
       "noNotes": "No notes",
-      "openOn": "Open on {site}"
+      "openOn": "Open on {site}",
+      "editField": "Edit {field}"
     },
     "form": {
       "createTitle": "New board",
