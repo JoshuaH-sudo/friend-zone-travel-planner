@@ -13,7 +13,7 @@ Mark each time row as a named container (`@container/time`) and switch on its wi
 | Row width             | Layout                                                      | Zone label                |
 | --------------------- | ----------------------------------------------------------- | ------------------------- |
 | < 20rem (`@xs`)       | stacked: date, then zone, both full width                   | full                      |
-| 20rem – 28rem (`@md`) | one row, date `flex-1`, zone `shrink-0`                     | offset only, e.g. `GMT+1` |
+| 20rem – 28rem (`@md`) | one row, date `flex-1`, zone `shrink-0` up to half the row  | offset only, e.g. `GMT+1` |
 | ≥ 28rem               | one row, date `flex-1`, zone up to half the row, truncating | full                      |
 
 20rem leaves the date about 14rem beside a short offset, enough for `01/11/2027, 12:00 PM` with its icon. 28rem is about where both full labels fit.

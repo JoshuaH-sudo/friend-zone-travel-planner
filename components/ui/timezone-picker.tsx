@@ -201,6 +201,18 @@ export function TimezonePicker({
   const displayLabel = selected
     ? `${selected.label} (${selected.offset})`
     : value;
+  // A valid zone missing from the list (e.g. "UTC", or a legacy alias the
+  // browser resolved to) still gets its offset, not its whole name.
+  const shortLabel = useMemo(() => {
+    if (selected) return selected.offset;
+    if (!value) return value;
+    try {
+      new Intl.DateTimeFormat(locale, { timeZone: value });
+    } catch {
+      return value;
+    }
+    return getUtcOffset(value, locale);
+  }, [selected, value, locale]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
@@ -228,7 +240,7 @@ export function TimezonePicker({
             className={cn("truncate", shortLabelClassName)}
             data-cy="timezone-short-label"
           >
-            {selected?.offset ?? value}
+            {shortLabel}
           </span>
         )}
       </button>

@@ -215,7 +215,7 @@ function LegFields({
               />
             </div>
             <div
-              className="min-w-0 @xs/time:shrink-0 @md/time:max-w-1/2"
+              className="min-w-0 @xs/time:max-w-1/2 @xs/time:shrink-0"
               title={t(which === "depart" ? "departureZone" : "arrivalZone")}
               data-cy={cy(`${which}-zone`)}
             >
