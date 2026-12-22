@@ -987,6 +987,7 @@
     },
     "noMatches": "No matching places. You can still use what you typed.",
     "addToBoard": "Add “{name}” to places",
+    "addButtonTooltip": "Add “{name}” to this board's places",
     "listLabel": "Suggested places",
     "attribution": "City data: <link>GeoNames</link> (CC BY 4.0)"
   },

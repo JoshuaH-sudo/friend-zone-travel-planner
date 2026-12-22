@@ -987,6 +987,7 @@
     },
     "noMatches": "Keine passenden Orte. Du kannst deine Eingabe trotzdem verwenden.",
     "addToBoard": "„{name}“ zu den Orten hinzufügen",
+    "addButtonTooltip": "„{name}“ zu den Orten dieses Boards hinzufügen",
     "listLabel": "Vorgeschlagene Orte",
     "attribution": "Städtedaten: <link>GeoNames</link> (CC BY 4.0)"
   },

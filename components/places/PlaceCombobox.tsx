@@ -10,6 +10,12 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Check, Clock, MapPin, Plus, Route } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import {
+  TooltipContent,
+  TooltipProvider,
+  TooltipRoot,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   cityLabels,
@@ -117,6 +123,14 @@ export function PlaceCombobox({
     return typed ? matchOwnPlaces(unique, query) : unique;
   }, [ownPlaces, recent, typed, query]);
 
+  // Typed text that isn't a board place yet can be added as one.
+  const canCreate =
+    !!onCreate &&
+    query !== "" &&
+    !ownPlaces.some(
+      (p) => p.group === "board" && normalise(p.label) === normalise(query),
+    );
+
   const options: Option[] = useMemo(() => {
     const list: Option[] = [];
     for (const group of ["board", "stop", "recent"] as const) {
@@ -136,14 +150,9 @@ export function PlaceCombobox({
         list.push({ kind: "city", match, label: labels[i] }),
       );
     }
-    const onBoard = ownPlaces.some(
-      (p) => p.group === "board" && normalise(p.label) === normalise(query),
-    );
-    if (onCreate && query && !onBoard) {
-      list.push({ kind: "create", name: query });
-    }
+    if (canCreate) list.push({ kind: "create", name: query });
     return list;
-  }, [own, typed, cities, query, locale, ownPlaces, onCreate]);
+  }, [own, typed, cities, query, locale, canCreate]);
 
   const active = Math.min(highlighted, Math.max(options.length - 1, 0));
   const showsCities = options.some((o) => o.kind === "city");
@@ -210,7 +219,7 @@ export function PlaceCombobox({
         aria-required={field.required ?? true}
         placeholder={field.placeholder}
         aria-invalid={field.invalid ? true : undefined}
-        className="pl-9"
+        className={cn("pl-9", canCreate && "pr-10")}
         value={field.value}
         onChange={(e) => {
           const text = e.target.value;
@@ -236,6 +245,26 @@ export function PlaceCombobox({
         data-cy={field["data-cy"] ?? `search-${field.name}-input`}
         data-place={place ? `${place.lat},${place.lng}` : undefined}
       />
+      {canCreate && (
+        <TooltipProvider>
+          <TooltipRoot>
+            <TooltipTrigger
+              type="button"
+              aria-label={t("addButtonTooltip", { name: query })}
+              className="text-primary hover:bg-muted focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+              // Keep focus in the input so its blur doesn't reset the field.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose({ kind: "create", name: query })}
+              data-cy={`${field.name}-create-button`}
+            >
+              <Plus className="size-4" aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent>
+              {t("addButtonTooltip", { name: query })}
+            </TooltipContent>
+          </TooltipRoot>
+        </TooltipProvider>
+      )}
       {showList && (
         <div
           className="bg-popover text-popover-foreground ring-foreground/5 absolute z-50 mt-1.5 w-full overflow-hidden rounded-2xl shadow-2xl ring-1"
