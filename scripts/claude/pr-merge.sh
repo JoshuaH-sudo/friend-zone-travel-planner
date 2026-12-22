@@ -33,6 +33,9 @@ stop() {
   exit 0
 }
 
+# Added and removed lines of one file in a diff range, without the headers.
+changed_lines() { git diff "$1" -- "$2" | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) '; }
+
 # Deterministic backstop for the owner-approval rules. One reason per line.
 risk_reasons() {
   local range="$1" diff schema_diff db_diff changed_files
@@ -41,8 +44,8 @@ risk_reasons() {
   # computed, hold the PR rather than reporting "no risk".
   diff="$(git diff "$range" -- . ':(exclude)openspec/**' ':(exclude)*.md')" \
     || { echo "Couldn't compute the diff to check for risky changes (no verified rollback)."; return; }
-  schema_diff="$(git diff "$range" -- 'lib/rxdb-schema.ts' | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ')"
-  db_diff="$(git diff "$range" -- 'lib/rxdb-database.ts' | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ')"
+  schema_diff="$(changed_lines "$range" 'lib/rxdb-schema.ts')"
+  db_diff="$(changed_lines "$range" 'lib/rxdb-database.ts')"
   changed_files="$(git diff --name-only --diff-filter=AM "$range")" \
     || { echo "Couldn't list the changed files to check for risky changes (no verified rollback)."; return; }
 
@@ -62,9 +65,9 @@ risk_reasons() {
   fi
 }
 
-# `GATE_MODE=risk RISK_RANGE=<a>..<b>`: print only the risk reasons (testing).
-if [ "${GATE_MODE:-}" = "risk" ]; then
-  risk_reasons "${RISK_RANGE:?}"
+# `pr-merge.sh --risk <a>..<b>`: print only the risk reasons for a range.
+if [ "${1:-}" = "--risk" ]; then
+  risk_reasons "${2:?usage: pr-merge.sh --risk <range>}"
   exit 0
 fi
 
@@ -73,13 +76,11 @@ for tool in gh jq git; do
 done
 
 # 1. PR state.
-info="$(gh pr view --json number,isDraft,state,headRefOid,baseRefName,headRefName 2>/dev/null)" \
-  || stop "Couldn't find an open PR for this branch."
-pr="$(jq -r .number <<<"$info")"
-head_sha="$(jq -r .headRefOid <<<"$info")"
-base="$(jq -r .baseRefName <<<"$info")"
-[ "$(jq -r .state <<<"$info")" = "OPEN" ] || stop "PR #$pr isn't open."
-if [ "$(jq -r .isDraft <<<"$info")" = "true" ]; then
+IFS=$'\t' read -r pr state draft head_sha base branch < <(gh pr view --json number,state,isDraft,headRefOid,baseRefName,headRefName \
+  --jq '[.number, .state, .isDraft, .headRefOid, .baseRefName, .headRefName] | @tsv' 2>/dev/null)
+[ -n "${pr:-}" ] || stop "Couldn't find an open PR for this branch."
+[ "$state" = "OPEN" ] || stop "PR #$pr isn't open."
+if [ "$draft" = "true" ]; then
   say "PR #$pr is a draft. It's reviewed; it merges once it's marked ready (gh pr ready)."
   exit 0
 fi
@@ -109,47 +110,35 @@ if [ -n "$reasons" ]; then
   exit 0
 fi
 
-# 5. Every other check on the head commit must pass.
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || stop "Couldn't read the repo name."
+# 5. Every other check on the head commit must pass. `gh pr checks` covers
+# both check runs (gitleaks) and commit statuses (Vercel). An error or an
+# empty list counts as "still pending" and is retried until the deadline.
 deadline=$(( $(date +%s) + PR_MERGE_TIMEOUT_SECONDS ))
 while :; do
-  # A failed API call counts as "still pending" and is retried until the deadline.
-  runs="$(gh api --paginate "repos/$repo/commits/$head_sha/check-runs" --jq '.check_runs[]' | jq -s '.')" || runs='[]'
-  statuses="$(gh api "repos/$repo/commits/$head_sha/status" --jq '.state + " " + (.total_count|tostring)')" || statuses="pending 1"
-  total="$(jq 'length' <<<"$runs")"
-  pending="$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")"
-  failed="$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not)) | .name] | join(", ")' <<<"$runs")"
-  status_state="${statuses% *}"; status_count="${statuses#* }"
-
-  [ -z "$failed" ] || stop "Checks failed on \`${head_sha:0:7}\`: $failed."
-  if [ "$status_count" -gt 0 ] && { [ "$status_state" = "failure" ] || [ "$status_state" = "error" ]; }; then
-    stop "A commit status on \`${head_sha:0:7}\` is \`$status_state\`."
-  fi
-  if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ] && { [ "$status_count" -eq 0 ] || [ "$status_state" = "success" ]; }; then
-    break
-  fi
+  checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)"
+  read -r total pending failed < <(jq -r 'if type == "array" then [length, ([.[] | select(.bucket == "pending")] | length),
+    ([.[] | select(.bucket == "fail" or .bucket == "cancel") | .name] | join(",") | if . == "" then "-" else . end)]
+    else [0, 0, "-"] end | @tsv' <<<"${checks:-null}")
+  [ "$failed" = "-" ] || stop "Checks failed on \`${head_sha:0:7}\`: ${failed//,/, }."
+  if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ]; then break; fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
-    stop "Checks on \`${head_sha:0:7}\` didn't finish within $((PR_MERGE_TIMEOUT_SECONDS / 60)) minutes ($total check run(s), $pending pending, commit status \`$status_state\`)."
+    stop "Checks on \`${head_sha:0:7}\` didn't finish within $((PR_MERGE_TIMEOUT_SECONDS / 60)) minutes ($total check(s), $pending pending)."
   fi
   if [ "$DRY_RUN" = "1" ]; then
-    say "[dry-run] checks not finished yet ($total runs, $pending pending, status $status_state); would keep waiting"
+    say "[dry-run] checks not finished yet ($pending of $total pending); would keep waiting"
     break
   fi
-  say "waiting for checks ($pending of $total pending, status $status_state)…"
+  say "waiting for checks ($pending of $total pending)…"
   sleep 30
 done
 
-# Merge exactly the commit that was reviewed and checked.
-info="$(gh pr view "$pr" --json isDraft,state,mergeable,headRefOid)" || stop "Couldn't read PR #$pr before merging."
-[ "$(jq -r .headRefOid <<<"$info")" = "$head_sha" ] || stop "New commits were pushed while the checks ran."
-[ "$(jq -r .state <<<"$info")" = "OPEN" ] && [ "$(jq -r .isDraft <<<"$info")" = "false" ] \
-  || stop "PR #$pr is no longer open and ready for review."
-[ "$(jq -r .mergeable <<<"$info")" != "CONFLICTING" ] || stop "PR #$pr has merge conflicts with \`$base\`."
-
+# Merge exactly the commit that was reviewed and checked. --match-head-commit
+# refuses if the head moved; gh also refuses drafts, closed PRs and conflicts.
 # Not --delete-branch: it also switches the local checkout to the base branch,
 # which fails in a worktree when the base is checked out elsewhere.
-run gh pr merge "$pr" --squash --match-head-commit "$head_sha" || stop "\`gh pr merge\` failed."
-run gh api -X DELETE "repos/$repo/git/refs/heads/$(jq -rn --arg b "$(gh pr view "$pr" --json headRefName --jq .headRefName)" '$b|@uri')" >/dev/null \
+run gh pr merge "$pr" --squash --match-head-commit "$head_sha" \
+  || stop "\`gh pr merge\` failed: new commits, no longer ready, or conflicts with \`$base\`?"
+run gh api -X DELETE "repos/{owner}/{repo}/git/refs/heads/$(jq -rn --arg b "$branch" '$b|@uri')" >/dev/null \
   || say "merged, but couldn't delete the branch on GitHub."
 run gh pr comment "$pr" --body "**Auto-merged** \`${head_sha:0:7}\`: one /simplify + /code-review pass found nothing left to fix, all checks passed, and nothing needed owner approval."
 say "merged PR #$pr at ${head_sha:0:7}."

@@ -61,11 +61,14 @@ esac
 [ "${GITHUB_ACTIONS:-}" = "true" ] && exit 0
 
 # Runs after every Bash call, so bail out cheaply (builtins only) unless the
-# raw input mentions `gh` and `pr`.
+# raw input has `gh`, whitespace, ..., `pr`, whitespace.
 IFS= read -r -d '' input || true
-[[ $input == *gh*pr* ]] || exit 0
+[[ $input == *gh[[:space:]]*pr[[:space:]]* ]] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-cmd="$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null)"
+# One jq call: the cwd on the first line, then the (possibly multi-line) command.
+fields="$(jq -r '(.cwd // "") + "\n" + (.tool_input.command // "")' <<<"$input" 2>/dev/null)" || exit 0
+cwd="${fields%%$'\n'*}"
+cmd="${fields#*$'\n'}"
 [ -n "$cmd" ] || exit 0
 
 # Drop text that isn't a command: heredoc bodies and quoted strings. This way
@@ -113,7 +116,6 @@ tr ';&|' '\n' <<<"$stripped" \
 
 # Use the directory the command ran in (it may have cd'd into another
 # worktree), falling back to the project dir.
-cwd="$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)"
 cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || exit 0
 git rev-parse -q --verify HEAD >/dev/null || exit 0
 marker="$(marker_path)" || exit 0

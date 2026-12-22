@@ -21,6 +21,7 @@ Checks: feed the hook sample inputs; shellcheck; dry-run `pr-merge.sh` against a
 
 ## 4. Verify
 
-- [ ] 4.1 shellcheck on both scripts. Hook sample cases still pass.
-- [ ] 4.2 `DRY_RUN=1 pr-merge.sh` covers: draft, unreviewed head, unresolved bugs, a hold reason, an RxDB schema bump, failed checks, and the clean path.
+- [x] 4.1 shellcheck on both scripts. Hook sample cases still pass.
+- [x] 4.2 `DRY_RUN=1 pr-merge.sh` covers: draft, unreviewed head, unresolved bugs, a hold reason, an RxDB schema bump, failed checks, and the clean path.
+- [x] 4.4 `/simplify` pass on PR #88: one `gh pr checks` call per poll instead of two API calls; one `jq` call for PR info and for hook input; tighter fast-path match; `--risk` flag instead of `GATE_MODE`; dropped the redundant pre-merge re-check and a repeated `gh pr view`.
 - [ ] 4.3 Live: the next PR opened from a new Claude Code session is reviewed once and merges by itself after its checks pass.
