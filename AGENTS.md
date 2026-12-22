@@ -10,6 +10,8 @@ Before writing a new function, component, hook, type, constant or util:
 
 Duplicate helpers, components or constants get flagged and fixed by the automatic `/simplify` and `/code-review` passes that run when a PR is ready for review (`.github/workflows/claude-pr-review.yml`). If the review is clean and CI is green, that workflow merges the PR automatically. It holds PRs with data-dropping or renaming migrations, irreversible effects, or no verified rollback for the owner. Say in the PR description if your change has any of these.
 
+After you open a PR or mark it ready, run `/simplify` and then `/code-review --fix` on the branch yourself, and push the fixes. Claude Code sessions are reminded to do this by a hook (`scripts/claude/pr-review-hook.sh`). Other agents should do the same if they can.
+
 ## OpenSpec first
 
 Code changes start with an OpenSpec proposal in `openspec/changes/<change-id>/`, which a person reviews before implementation. The hooks in `.claude/settings.json` enforce this for Claude Code sessions.

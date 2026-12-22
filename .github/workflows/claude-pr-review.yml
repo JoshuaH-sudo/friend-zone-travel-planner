@@ -83,6 +83,10 @@ jobs:
 
             - This is an automated review of PR #${{ env.PR_NUMBER }}. Its OpenSpec proposal is
               already approved, so do not write a proposal or stop to ask for review.
+            - The action resets `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.husky` and similar config files to their
+              base-branch versions before you start ("PR head is untrusted"). Uncommitted changes to those
+              files are that reset, not part of the PR: review the PR's real changes with `git diff` against the
+              base, never commit or `git add` those files, and don't report the reset as a finding.
             - Follow AGENTS.md. Prefer reusing existing code in the repo over new code.
             - Only change files this PR already touches, unless reusing an existing helper needs an import elsewhere.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
@@ -111,6 +115,10 @@ jobs:
               branch as it is now (`git diff origin/${{ env.BASE_REF }}...HEAD`), including any
               "chore: apply /simplify review" commit. Its OpenSpec proposal is already approved, so do not write
               a proposal or stop to ask for review.
+            - The action resets `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.husky` and similar config files to their
+              base-branch versions before you start ("PR head is untrusted"). Uncommitted changes to those
+              files are that reset, not part of the PR: review the PR's real changes with `git diff` against the
+              base, never commit or `git add` those files, and don't report the reset as a finding.
             - Fix only findings you are confident are real bugs. Follow AGENTS.md: reuse existing code in fixes.
             - After applying fixes, run `bun run lint` and `bun run test:unit`. Revert any fix that breaks them.
               If lint fails the same way without your fixes (it is broken on the base branch), treat that as
