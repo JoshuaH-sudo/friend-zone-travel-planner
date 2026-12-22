@@ -65,11 +65,11 @@ The gate never merges these. Instead it labels the PR `needs-owner-approval` and
 
 If anything else stops it (failed checks, a timeout, conflicts, new pushes, or a step error), it doesn't merge and comments why.
 
-**Local first pass.** A Claude Code session in this repo runs the same two passes itself before CI does. After the session runs `gh pr create` or `gh pr ready`, a `PostToolUse` hook (`scripts/claude/pr-review-hook.sh`) tells it to run `/simplify` and `/code-review --fix`, push the fixes with the same commit messages, and report. The session has the full context of the change, so CI usually finds nothing left to fix. The hook doesn't re-run when the only new commits are its own fixes. Set `CLAUDE_PR_REVIEW_HOOK=off` to skip it for a session. CI is still the review that decides the merge.
-
 - It runs once per PR, not on later pushes. Drafts and fork PRs are skipped. To merge by hand, keep the PR as a draft.
 - It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice and nothing is merged.
 - To try the gate locally without changing anything: `DRY_RUN=1 PR_NUMBER=… BASE_REF=main HEAD_REF=… OWNER=… SIMPLIFY_OUTCOME=success REVIEW_OUTCOME=success REVIEW_JSON='{…}' scripts/ci/pr-merge-gate.sh`.
+
+**Local first pass.** A Claude Code session in this repo runs the same two passes itself before CI does. After the session runs `gh pr create` or `gh pr ready`, a `PostToolUse` hook (`scripts/claude/pr-review-hook.sh`) tells it to run `/simplify` and `/code-review --fix`, push the fixes with the same commit messages, and report. The session has the full context of the change, so CI usually finds nothing left to fix. The hook doesn't re-run when the only new commits are its own fixes. Set `CLAUDE_PR_REVIEW_HOOK=off` to skip it for a session. CI is still the review that decides the merge.
 
 ## Data sources
 
