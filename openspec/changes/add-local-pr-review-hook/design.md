@@ -26,9 +26,9 @@ Add a `PostToolUse` entry to `.claude/settings.json` next to the existing OpenSp
 
 1. **Off switches**: exit 0 if `CLAUDE_PR_REVIEW_HOOK=off` or `GITHUB_ACTIONS=true`.
 2. **Match**: first a builtin-only fast path: exit unless the raw input contains `gh` and `pr`, because the hook runs after every Bash call. Then take `.tool_input.command` with `jq` (macOS ships it in `/usr/bin`; without `jq` the hook does nothing). In one left-to-right pass that tracks quote state across lines, drop heredoc bodies (but not `<<<` here-strings), quoted strings and `#` comments, so a PR body or commit message that mentions `gh pr create` doesn't count. Split the rest on `;`, `&`, `|` and newlines, and check each command on its own: fire on `gh pr create`, or on `gh pr ready` without `--undo`. Leading `(`, `$(`, `VAR=$(` and env assignments are allowed. A call inside a quoted string, such as `url="$(gh pr create)"`, is not detected; agents run `gh` directly.
-3. **Already reviewed?** Git runs in the command's working directory (`.cwd` from the hook input, else `CLAUDE_PROJECT_DIR`), so `cd ../other-worktree && gh pr create` checks that worktree's branch. Keep a marker at `<git dir>/claude-pr-review/<branch>` (override the folder with `CLAUDE_PR_REVIEW_STATE_DIR`, used by tests) holding the commit sha that was last sent for review.
+3. **Already reviewed?** The marker is written only by `pr-review-hook.sh --done`, which the instructions tell Claude to run after both passes. If the session is interrupted before then, the next `gh pr create`/`gh pr ready` asks again. Git runs in the command's working directory (`.cwd` from the hook input, else `CLAUDE_PROJECT_DIR`), so `cd ../other-worktree && gh pr create` checks that worktree's branch. Keep a marker at `<git dir>/claude-pr-review/<branch>` (override the folder with `CLAUDE_PR_REVIEW_STATE_DIR`, used by tests) holding the commit sha of the last completed local review.
    - If the marker exists and every commit in `<marker>..HEAD` has a subject of `chore: apply /simplify review` or `fix: apply /code-review findings`, exit 0. Nothing new needs review.
-   - Otherwise write `HEAD` to the marker and go on.
+   - Otherwise go on. (The marker isn't written here.)
 4. **Base branch**: not looked up in the hook. `gh` calls can be slow or time out, and a hook should be instant. The instructions tell Claude to look it up with `gh pr view --json baseRefName`.
 5. **Hand back to Claude**: print the instructions to stderr and exit 2. For `PostToolUse`, exit 2 doesn't undo anything; Claude Code shows stderr to Claude as feedback, and Claude keeps working. This needs no `jq`. The instructions say (abridged):
 
@@ -38,7 +38,8 @@ Add a `PostToolUse` entry to `.claude/settings.json` next to the existing OpenSp
    > 2. Then use the Skill tool to run `code-review` with args `medium --fix`, on the branch as it is now.
    > 3. After each pass, run `bun run test:unit`, and `bun run lint` if it works on `<base>`. Revert any fix that breaks them.
    > 4. Commit each pass's fixes separately as `chore: apply /simplify review` and `fix: apply /code-review findings`, then `git push`.
-   > 5. Tell the user in one or two lines what each pass changed, or that nothing needed changing.
+   > 5. Run `scripts/claude/pr-review-hook.sh --done`, so the hook knows this commit was reviewed.
+   > 6. Tell the user in one or two lines what each pass changed, or that nothing needed changing.
    >    Don't open another PR, and don't mark the PR ready if it's a draft.
 
    The skills are called through the Skill tool, not as slash commands, for the same reason as in CI (`add-pr-simplify-review` design 1): the session must keep control after the skill finishes.
@@ -49,13 +50,43 @@ Always exit 0 on errors (not a git repo, no `jq`) so the hook never breaks a ses
 
 `bun run lint` crashes on `main` (eslint 10 vs `eslint-plugin-react`). The instructions only require lint when it works on the base branch, matching the CI prompts.
 
-## 4. Interaction with CI
+## 4. Recording the review
 
-- The fix commits use the same messages as CI, so a reviewer sees one convention.
-- A pushed draft PR gets reviewed locally. When it's marked ready, CI reviews it again in a fresh session and makes the merge decision. Two passes are deliberate: the local one has context, the CI one is independent and can't be skipped.
-- The commits are pushed before CI starts only if Claude finishes before the PR is marked ready. If the PR was opened as ready, CI may start in parallel. The CI checkout is then older than the PR head, and the gate's "new commits pushed during the review" check stops the merge and comments. To merge, mark the PR ready again. Agents here open drafts by default, so this should be rare.
+`pr-review-hook.sh --done [--unresolved <n>] [--hold "<reason>"]...` writes the marker for the current branch:
 
-## 5. Docs
+```
+<head sha>
+unresolved=<n>
+hold=<reason>        (one line per --hold)
+```
 
-- README "Automatic review and merge": add one paragraph on the local first pass and `CLAUDE_PR_REVIEW_HOOK=off`.
-- `AGENTS.md`: one line saying Claude Code sessions run the two passes after opening a PR, and other agents should do the same if they can.
+- `--unresolved` is the number of real bugs (severity important) `/code-review` found and didn't fix, or whose fix was reverted. Nits and pre-existing issues don't count. If it's missing, the review counts as not clean.
+- `--hold` is one sentence per owner-approval rule the session thinks applies, naming the file.
+- The marker is the only record of the review. The "already reviewed?" check (design 2) reads its first line.
+
+When the hook fires and the review is already recorded (design 2, step 3), it prints a short instruction instead: the branch was already reviewed, so just run `scripts/claude/pr-merge.sh`.
+
+## 5. Merge script
+
+`scripts/claude/pr-merge.sh` runs in the repo, on the PR's branch. It needs `gh`, `jq` and `git`. Every "stop" prints the reason and comments it on the PR, then exits 0.
+
+1. **PR state**: `gh pr view --json number,isDraft,state,headRefOid,baseRefName,mergeable`. Stop if there's no PR or it isn't open. If it's a draft, stop without a comment: "Reviewed; it merges once marked ready."
+2. **Review recorded**: the marker's sha must equal the PR's `headRefOid`. Otherwise stop: a commit wasn't reviewed, or wasn't pushed.
+3. **Review clean**: `unresolved=0`. Otherwise stop.
+4. **Owner approval**: collect the marker's `hold=` lines plus the deterministic risk reasons for `git diff origin/<base>...<head>` (moved here unchanged from the old `pr-merge-gate.sh`). If there are any, add the `needs-owner-approval` label, comment @mentioning the repo owner with the reasons, and stop.
+5. **Checks**: poll the head commit's check runs and its combined commit status every 30 s. It needs at least one check run, all finished with `success`, `neutral` or `skipped`, and a status of `success` or none. Stop on any failure, or after 20 minutes (`PR_MERGE_TIMEOUT_SECONDS`).
+6. **Merge**: re-read the PR. Stop if the head moved, it became a draft or closed, or it has conflicts. Otherwise run `gh pr merge --squash --delete-branch --match-head-commit <sha>`, then comment that it was auto-merged.
+
+`DRY_RUN=1` prints the label, comment and merge commands instead of running them.
+
+## 6. Removing the CI review
+
+- Delete `.github/workflows/claude-pr-review.yml` and `scripts/ci/pr-merge-gate.sh`. Its risk check and check-polling move to `pr-merge.sh`.
+- Fix commits use the same messages as before.
+- PRs opened another way get no automatic review or merge.
+
+## 7. Docs
+
+- README: replace "Automatic review and merge" with a section on the hook, `--done`, `pr-merge.sh`, the owner-approval rules, and `CLAUDE_PR_REVIEW_HOOK=off`.
+- `AGENTS.md`: after opening a PR or marking it ready, run the two passes once, record the result with `--done`, and run `pr-merge.sh`. Other agents should do the same if they can.
+- `add-pr-simplify-review/proposal.md`: a note at the top saying the CI workflow and merge gate were removed by this change.
