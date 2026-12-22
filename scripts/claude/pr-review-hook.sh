@@ -14,15 +14,12 @@
 [ "${CLAUDE_PR_REVIEW_HOOK:-on}" = "off" ] && exit 0
 [ "${GITHUB_ACTIONS:-}" = "true" ] && exit 0
 
-input="$(cat)"
-if command -v jq >/dev/null 2>&1; then
-  cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)"
-else
-  # Fallback: raw JSON string with escapes left in. Good enough to match on.
-  cmd="$(printf '%s' "$input" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p' | head -n1)"
-  cmd="${cmd//\\n/$'\n'}"
-  cmd="${cmd//\\\"/\"}"
-fi
+# Runs after every Bash call, so bail out cheaply (builtins only) unless the
+# raw input mentions `gh` and `pr`.
+IFS= read -r -d '' input || true
+[[ $input == *gh*pr* ]] || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+cmd="$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null)"
 [ -n "$cmd" ] || exit 0
 
 # Drop text that isn't a command: heredoc bodies, then quoted strings. This way
@@ -42,34 +39,26 @@ stripped="$(printf '%s\n' "$cmd" | awk '
 # `gh pr create`, or `gh pr ready` without --undo, optionally after env
 # assignments, `(`, `$(` or `VAR=$(`. Not detected: a call inside a quoted
 # string such as `url="$(gh pr create)"`; agents run gh directly.
-fire=0
-while IFS= read -r seg; do
-  seg="$(sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=\$\(//; s/^[[:space:](]*(\$\()?[[:space:]]*//; s/^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*//' <<<"$seg")"
-  if grep -qE '^gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)' <<<"$seg"; then fire=1; break; fi
-  if grep -qE '^gh[[:space:]]+pr[[:space:]]+ready([[:space:]]|$)' <<<"$seg" && ! grep -qE -- '--undo' <<<"$seg"; then fire=1; break; fi
-done < <(tr ';&|' '\n' <<<"$stripped")
-[ "$fire" = 1 ] || exit 0
+tr ';&|' '\n' <<<"$stripped" \
+  | sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=\$\(//; s/^[[:space:](]*(\$\()?[[:space:]]*//; s/^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*//' \
+  | grep -E '^gh[[:space:]]+pr[[:space:]]+(create|ready)([[:space:]]|$)' \
+  | grep -qv -- '--undo' || exit 0
 
-root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"
-[ -n "$root" ] && cd "$root" 2>/dev/null || exit 0
+cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 git_dir="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
 head="$(git rev-parse HEAD 2>/dev/null)" || exit 0
 branch="$(git branch --show-current 2>/dev/null)"
 [ -n "$branch" ] || exit 0
 
 # Skip if everything since the last local review is review-fix commits.
+# Keep these subjects in step with .github/workflows/claude-pr-review.yml.
 marker="${CLAUDE_PR_REVIEW_STATE_DIR:-$git_dir/claude-pr-review}/${branch//\//__}"
-if [ -f "$marker" ]; then
-  last="$(cat "$marker")"
-  if git cat-file -e "$last^{commit}" 2>/dev/null; then
-    subjects="$(git log --format=%s "$last..$head")"
-    if [ -z "$(grep -vxE 'chore: apply /simplify review|fix: apply /code-review findings' <<<"$subjects" | sed '/^$/d')" ]; then
-      exit 0
-    fi
-  fi
-fi
+[ -f "$marker" ] && last="$(cat "$marker")" && git cat-file -e "$last^{commit}" 2>/dev/null \
+  && ! git log --format=%s "$last..$head" | grep -qvxE 'chore: apply /simplify review|fix: apply /code-review findings' \
+  && exit 0
 mkdir -p "$(dirname "$marker")" && printf '%s\n' "$head" >"$marker"
 
+# Mirrors the review rules in the claude-pr-review workflow prompts.
 cat >&2 <<'TEXT'
 A PR was just opened or marked ready. Before you finish, run the same review passes as the claude-pr-review CI workflow, so they find nothing left to fix:
 

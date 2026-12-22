@@ -25,7 +25,7 @@ Add a `PostToolUse` entry to `.claude/settings.json` next to the existing OpenSp
 `scripts/claude/pr-review-hook.sh` reads the hook's JSON from stdin:
 
 1. **Off switches**: exit 0 if `CLAUDE_PR_REVIEW_HOOK=off` or `GITHUB_ACTIONS=true`.
-2. **Match**: take `.tool_input.command` (with `jq`, or a `sed` fallback like `openspec-guard.sh`). Drop heredoc bodies and quoted strings, so a PR body or commit message that mentions `gh pr create` doesn't count. Split the rest on `;`, `&`, `|` and newlines, and check each command on its own: fire on `gh pr create`, or on `gh pr ready` without `--undo`. Leading `(`, `$(`, `VAR=$(` and env assignments are allowed. A call inside a quoted string, such as `url="$(gh pr create)"`, is not detected; agents run `gh` directly.
+2. **Match**: first a builtin-only fast path: exit unless the raw input contains `gh` and `pr`, because the hook runs after every Bash call. Then take `.tool_input.command` with `jq` (macOS ships it in `/usr/bin`; without `jq` the hook does nothing). Drop heredoc bodies and quoted strings, so a PR body or commit message that mentions `gh pr create` doesn't count. Split the rest on `;`, `&`, `|` and newlines, and check each command on its own: fire on `gh pr create`, or on `gh pr ready` without `--undo`. Leading `(`, `$(`, `VAR=$(` and env assignments are allowed. A call inside a quoted string, such as `url="$(gh pr create)"`, is not detected; agents run `gh` directly.
 3. **Already reviewed?** Keep a marker at `<git dir>/claude-pr-review/<branch>` (override the folder with `CLAUDE_PR_REVIEW_STATE_DIR`, used by tests) holding the commit sha that was last sent for review.
    - If the marker exists and every commit in `<marker>..HEAD` has a subject of `chore: apply /simplify review` or `fix: apply /code-review findings`, exit 0. Nothing new needs review.
    - Otherwise write `HEAD` to the marker and go on.
@@ -43,7 +43,7 @@ Add a `PostToolUse` entry to `.claude/settings.json` next to the existing OpenSp
 
    The skills are called through the Skill tool, not as slash commands, for the same reason as in CI (`add-pr-simplify-review` design 1): the session must keep control after the skill finishes.
 
-Always exit 0 on errors (not a git repo, no `jq` or `gh`) so the hook never breaks a session.
+Always exit 0 on errors (not a git repo, no `jq`) so the hook never breaks a session.
 
 ## 3. Lint
 
