@@ -5,6 +5,8 @@
 # fixes. This is the repo's only automatic review (there is no CI review).
 # See openspec/changes/add-local-pr-review-hook.
 #
+# Then it records the result (--done) and runs scripts/claude/pr-merge.sh.
+#
 # Exit 0 = nothing to do. Exit 2 = stderr is shown to Claude as feedback (the
 # gh command has already run; nothing is undone).
 # Set CLAUDE_PR_REVIEW_HOOK=off to turn it off for a session.
@@ -21,14 +23,39 @@ marker_path() {
   printf '%s\n' "${CLAUDE_PR_REVIEW_STATE_DIR:-$git_dir/claude-pr-review}/${branch//\//__}"
 }
 
-# `pr-review-hook.sh --done`: the session ran both passes and pushed; record
-# HEAD so `gh pr ready` later doesn't ask again. Written only here, not when
-# the hook fires, so an interrupted session gets asked again.
-if [ "${1:-}" = "--done" ]; then
-  marker="$(marker_path)" || exit 0
-  mkdir -p "$(dirname "$marker")" && git rev-parse HEAD >"$marker"
-  exit 0
-fi
+# True if the marker's review covers HEAD: every commit since the reviewed one
+# is a review-fix commit (the subjects the instructions below ask for).
+reviewed() {
+  local marker="$1" last
+  [ -f "$marker" ] && last="$(head -n1 "$marker")" && git cat-file -e "$last^{commit}" 2>/dev/null \
+    && ! git log --format=%s "$last..HEAD" | grep -qvxE 'chore: apply /simplify review|fix: apply /code-review findings'
+}
+
+case "${1:-}" in
+  # `--done [--unresolved <n>] [--hold <reason>]...`: the session ran both
+  # passes and pushed. Record HEAD and the result for scripts/claude/pr-merge.sh.
+  # Written only here, not when the hook fires, so an interrupted session gets
+  # asked again. Without --unresolved the review counts as not clean.
+  --done)
+    shift
+    marker="$(marker_path)" || exit 0
+    lines="$(git rev-parse HEAD)" || exit 1
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --unresolved) [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "--unresolved needs a number" >&2; exit 1; }
+          lines+=$'\n'"unresolved=$2"; shift 2 ;;
+        --hold) [ -n "${2:-}" ] || { echo "--hold needs a reason" >&2; exit 1; }
+          lines+=$'\n'"hold=${2//$'\n'/ }"; shift 2 ;;
+        *) echo "unknown option: $1" >&2; exit 1 ;;
+      esac
+    done
+    mkdir -p "$(dirname "$marker")" && printf '%s\n' "$lines" >"$marker"
+    exit 0 ;;
+  # `--marker`: print the marker path if its review covers HEAD; else exit 1.
+  --marker)
+    marker="$(marker_path)" && reviewed "$marker" && printf '%s\n' "$marker"
+    exit ;;
+esac
 
 [ "${CLAUDE_PR_REVIEW_HOOK:-on}" = "off" ] && exit 0
 [ "${GITHUB_ACTIONS:-}" = "true" ] && exit 0
@@ -88,14 +115,16 @@ tr ';&|' '\n' <<<"$stripped" \
 # worktree), falling back to the project dir.
 cwd="$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)"
 cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || exit 0
-head="$(git rev-parse HEAD 2>/dev/null)" || exit 0
+git rev-parse -q --verify HEAD >/dev/null || exit 0
 marker="$(marker_path)" || exit 0
 
-# Skip if everything since the last completed local review is review-fix
-# commits (the subjects the instructions below ask for).
-[ -f "$marker" ] && last="$(cat "$marker")" && git cat-file -e "$last^{commit}" 2>/dev/null \
-  && ! git log --format=%s "$last..$head" | grep -qvxE 'chore: apply /simplify review|fix: apply /code-review findings' \
-  && exit 0
+# Already reviewed: only the merge step is left (e.g. a draft marked ready).
+if reviewed "$marker"; then
+  cat >&2 <<'TEXT'
+This branch was already reviewed (/simplify and /code-review). Don't review it again. Run `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-merge.sh` in the repo and tell the user what it did: merged, held for the owner, or why it stopped.
+TEXT
+  exit 2
+fi
 
 cat >&2 <<'TEXT'
 A PR was just opened or marked ready. Before you finish, review the branch once (this is the only automatic review; there is none in CI):
@@ -105,8 +134,15 @@ A PR was just opened or marked ready. Before you finish, review the branch once 
 3. Then use the Skill tool to run `code-review` with args `medium --fix`, on the branch as it is now. Fix only findings you are confident are real bugs.
 4. After each pass, run `bun run test:unit`, and `bun run lint` if it also works on the base branch (it is currently broken on main). Revert any fix that breaks them.
 5. Commit each pass's fixes separately as `chore: apply /simplify review` and `fix: apply /code-review findings`, then `git push`. Skip a commit if that pass changed nothing.
-6. Run `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-review-hook.sh --done` in the repo, so the hook knows this commit was reviewed.
-7. Tell the user in one or two lines what each pass changed, or that nothing needed changing.
+6. Record the review: `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]...`
+   - `--unresolved`: real bugs (severity important) you didn't fix, or whose fix you reverted. Nits and pre-existing issues don't count.
+   - `--hold`: one sentence per rule that applies, naming the file. The owner must merge PRs that:
+     a. add a migration that drops or renames data (RxDB schema version or migrationStrategies changes, SQL DROP/RENAME/TRUNCATE, or deleting or renaming keys in stored data);
+     b. have irreversible effects (sending messages, deleting or overwriting user or external data, publishing, paying, one-way infrastructure or settings changes);
+     c. have no verified rollback (reverting the merge wouldn't fully restore the previous behaviour and data).
+     When unsure, add a --hold.
+7. Run `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-merge.sh`. If the PR is ready and clean, it waits for the other checks and squash-merges it; otherwise it says why and comments on the PR. It can take up to 20 minutes.
+8. Tell the user in one or two lines what each pass changed, and what pr-merge.sh did.
 
 Don't open another PR, and don't mark a draft PR ready. Call the skills through the Skill tool, not as slash commands.
 TEXT

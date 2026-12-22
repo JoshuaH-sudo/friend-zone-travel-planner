@@ -10,7 +10,7 @@ Before writing a new function, component, hook, type, constant or util:
 
 Duplicate helpers, components or constants get flagged and fixed by the `/simplify` and `/code-review` passes below.
 
-After you open a PR or mark it ready, run `/simplify` and then `/code-review medium --fix` on the branch yourself, once, and push the fixes. Claude Code sessions are told to do this by a hook (`scripts/claude/pr-review-hook.sh`) and record it with `scripts/claude/pr-review-hook.sh --done`. Other agents should do the same if they can.
+After you open a PR or mark it ready, run `/simplify` and then `/code-review medium --fix` on the branch yourself, once, and push the fixes. Then record the result with `scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]` and run `scripts/claude/pr-merge.sh`. It merges the PR when it's ready, clean and green, and holds it for the owner if it has a data-dropping or renaming migration, irreversible effects, or no verified rollback. Claude Code sessions are told to do all this by a hook (`scripts/claude/pr-review-hook.sh`). Other agents should do the same if they can.
 
 ## OpenSpec first
 

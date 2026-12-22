@@ -47,17 +47,28 @@ If it finds something:
 1. **Real secret**: remove it from the commit and **rotate it**. Once it has been pushed, treat it as leaked even if the PR is closed.
 2. **False positive**: add a `gitleaks:allow` comment on that line, or add an `[allowlist]` entry to `.gitleaks.toml` with a comment saying why.
 
-## Automatic review
+## Automatic review and merge
 
-When a Claude Code session in this repo opens a pull request (`gh pr create`) or marks one ready (`gh pr ready`), a `PostToolUse` hook (`scripts/claude/pr-review-hook.sh`, registered in `.claude/settings.json`) tells it to run two passes on the branch, once:
+When a Claude Code session in this repo opens a pull request (`gh pr create`) or marks one ready (`gh pr ready`), a `PostToolUse` hook (`scripts/claude/pr-review-hook.sh`, registered in `.claude/settings.json`) tells it to run one review pass on the branch:
 
 1. **`/simplify`** looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). Its fixes are pushed as a `chore: apply /simplify review` commit.
 2. **`/code-review medium --fix`** reviews the branch, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
+3. **Record** the result: `scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]…`, with the number of real bugs left unfixed and one reason per owner-approval rule that applies.
+4. **Merge**: `scripts/claude/pr-merge.sh` squash-merges the PR when it's ready for review (not a draft), the recorded review covers its latest commit and left 0 unfixed bugs, no owner-approval rule applies, and every other check (gitleaks, Vercel…) has passed. It waits for the checks for up to 20 minutes. Otherwise it doesn't merge, and it comments why on the PR.
 
-Each pass keeps a fix only if the unit tests still pass. When both are done, the session runs `scripts/claude/pr-review-hook.sh --done` to record that the commit was reviewed. The hook doesn't ask again while the only new commits are these review fixes. If the session is interrupted before `--done`, the next `gh pr create` or `gh pr ready` asks again.
+Each pass keeps a fix only if the unit tests still pass. There is no second review loop: the hook doesn't review again while the only new commits are these review fixes. When a reviewed draft is marked ready later, the hook asks only for the merge step.
 
-- There is no second review in CI. PRs opened another way (GitHub web page, Copilot, other tools) get no automatic review.
-- Set `CLAUDE_PR_REVIEW_HOOK=off` to skip it for a session. It needs `jq`.
+These always need the owner to merge by hand. The PR gets the `needs-owner-approval` label and a comment @mentioning the owner:
+
+- **Migrations that drop or rename data.** This includes any RxDB schema version bump or `migrationStrategies` change: they run once in users' browsers, and a revert doesn't undo them.
+- **Irreversible effects**, such as sending messages, deleting or overwriting data, or external or infrastructure changes.
+- **No verified rollback**: changes where reverting the merge wouldn't fully restore the previous behaviour and data.
+
+The session flags these, and `pr-merge.sh` also checks the diff itself for RxDB schema or migration changes, SQL `DROP`/`RENAME`/`TRUNCATE`, and files in `migrations/` or `supabase/`.
+
+- PRs opened another way (GitHub web page, Copilot, other tools) get no automatic review or merge.
+- Set `CLAUDE_PR_REVIEW_HOOK=off` to skip the hook for a session. Keep a PR as a draft to stop it merging. The scripts need `jq` and `gh`.
+- `DRY_RUN=1 scripts/claude/pr-merge.sh` shows what it would do without labelling, commenting or merging.
 
 ## Data sources
 

@@ -15,9 +15,9 @@ Checks: feed the hook sample inputs; shellcheck; dry-run `pr-merge.sh` against a
 
 ## 3. Local merge (needs approval)
 
-- [ ] 3.1 `--done` takes `--unresolved` and `--hold` and writes them to the marker (design 4). The hook's "already reviewed" path asks only for the merge step.
-- [ ] 3.2 Add `scripts/claude/pr-merge.sh` per design 5, moving the risk check from the old gate.
-- [ ] 3.3 Update the hook's instructions, README and `AGENTS.md` (design 7).
+- [x] 3.1 `--done` takes `--unresolved` and `--hold` and writes them to the marker (design 4). The hook's "already reviewed" path asks only for the merge step.
+- [x] 3.2 Add `scripts/claude/pr-merge.sh` per design 5, moving the risk check from the old gate.
+- [x] 3.3 Update the hook's instructions, README and `AGENTS.md` (design 7).
 
 ## 4. Verify
 
