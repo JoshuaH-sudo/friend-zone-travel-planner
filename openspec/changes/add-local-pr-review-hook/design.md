@@ -71,13 +71,15 @@ When the hook fires and the review is already recorded (design 2, step 3), it pr
 `scripts/claude/pr-merge.sh` runs in the repo, on the PR's branch. It needs `gh`, `jq` and `git`. Every "stop" prints the reason and comments it on the PR, then exits 0.
 
 1. **PR state**: `gh pr view --json number,isDraft,state,headRefOid,baseRefName,mergeable`. Stop if there's no PR or it isn't open. If it's a draft, stop without a comment: "Reviewed; it merges once marked ready."
-2. **Review recorded**: the marker's sha must equal the PR's `headRefOid`. Otherwise stop: a commit wasn't reviewed, or wasn't pushed.
+2. **Review recorded**: the marker's sha must equal the PR's `headRefOid` exactly, unlike the hook's "already reviewed?" check, which also accepts later review-fix commits. That way commits made after `--done` can't merge with an old result. Otherwise stop: a commit wasn't reviewed, or wasn't pushed.
 3. **Review clean**: `unresolved=0`. Otherwise stop.
 4. **Owner approval**: collect the marker's `hold=` lines plus the deterministic risk reasons for `git diff origin/<base>...<head>` (moved here unchanged from the old `pr-merge-gate.sh`). If there are any, add the `needs-owner-approval` label, comment @mentioning the repo owner with the reasons, and stop.
-5. **Checks**: poll `gh pr checks <pr> --json name,bucket` every 30 s. That one call covers check runs (gitleaks) and commit statuses (Vercel). It needs at least one check, none `pending`, and none `fail` or `cancel` (`skipping` is fine). An error or an empty list counts as still pending. Stop on any failure, or after 20 minutes (`PR_MERGE_TIMEOUT_SECONDS`).
+5. **Checks**: poll `gh pr checks <pr> --json name,bucket` every 30 s. That one call covers check runs (gitleaks) and commit statuses (Vercel). It needs at least one check, none `pending`, and none `fail` or `cancel` (`skipping` is fine), on two polls in a row, because checks for a fresh push take a few seconds to register. An error or an empty list counts as still pending. Stop on any failure, or after 20 minutes (`PR_MERGE_TIMEOUT_SECONDS`).
 6. **Merge**: `gh pr merge --squash --match-head-commit <sha>`. `--match-head-commit` refuses if the head moved, and `gh` also refuses drafts, closed PRs and conflicts, so there's no separate re-check. On failure, stop. Then delete the branch with `gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/<branch>` and comment. (Not `--delete-branch`: it also switches the local checkout to the base branch, which fails in a worktree when the base is checked out elsewhere.)
 
 `DRY_RUN=1` prints the label, comment and merge commands instead of running them. `pr-merge.sh --risk <a>..<b>` prints only the deterministic risk reasons for a range.
+
+The session runs `pr-merge.sh` in the background (Bash `run_in_background`), because a foreground command times out long before 20 minutes. Script paths in the hook's instructions use `$(git rev-parse --show-toplevel)`, because the Bash tool doesn't set `$CLAUDE_PROJECT_DIR`.
 
 ## 6. Removing the CI review
 

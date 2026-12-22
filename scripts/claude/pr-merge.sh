@@ -90,6 +90,10 @@ fi
   || stop "The local branch (\`$(git rev-parse --short HEAD)\`) doesn't match the PR head (\`${head_sha:0:7}\`). Push or pull, then run the review again."
 marker="$("$here/pr-review-hook.sh" --marker)" \
   || stop "No review is recorded for \`${head_sha:0:7}\`. Run /simplify and /code-review, then \`pr-review-hook.sh --done\`."
+# --marker also accepts review-fix commits made after --done; for merging, the
+# recorded result must be for exactly the head commit.
+[ "$(head -n1 "$marker")" = "$head_sha" ] \
+  || stop "The recorded review is for an earlier commit than \`${head_sha:0:7}\`. Run the review again, then \`pr-review-hook.sh --done\`."
 
 # 3. The review must be clean.
 unresolved="$(sed -n 's/^unresolved=//p' "$marker" | tail -n1)"
@@ -113,14 +117,22 @@ fi
 # 5. Every other check on the head commit must pass. `gh pr checks` covers
 # both check runs (gitleaks) and commit statuses (Vercel). An error or an
 # empty list counts as "still pending" and is retried until the deadline.
+# Checks for a fresh push can take a few seconds to register, so "all done"
+# must hold on two polls in a row before merging.
 deadline=$(( $(date +%s) + PR_MERGE_TIMEOUT_SECONDS ))
+settled=0
 while :; do
   checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)"
   read -r total pending failed < <(jq -r 'if type == "array" then [length, ([.[] | select(.bucket == "pending")] | length),
     ([.[] | select(.bucket == "fail" or .bucket == "cancel") | .name] | join(",") | if . == "" then "-" else . end)]
     else [0, 0, "-"] end | @tsv' <<<"${checks:-null}")
   [ "$failed" = "-" ] || stop "Checks failed on \`${head_sha:0:7}\`: ${failed//,/, }."
-  if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ]; then break; fi
+  if [ "$total" -gt 0 ] && [ "$pending" -eq 0 ]; then
+    [ "$settled" = 1 ] || [ "$DRY_RUN" = "1" ] && break
+    settled=1
+  else
+    settled=0
+  fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
     stop "Checks on \`${head_sha:0:7}\` didn't finish within $((PR_MERGE_TIMEOUT_SECONDS / 60)) minutes ($total check(s), $pending pending)."
   fi

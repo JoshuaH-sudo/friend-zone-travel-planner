@@ -123,7 +123,7 @@ marker="$(marker_path)" || exit 0
 # Already reviewed: only the merge step is left (e.g. a draft marked ready).
 if reviewed "$marker"; then
   cat >&2 <<'TEXT'
-This branch was already reviewed (/simplify and /code-review). Don't review it again. Run `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-merge.sh` in the repo and tell the user what it did: merged, held for the owner, or why it stopped.
+This branch was already reviewed (/simplify and /code-review). Don't review it again. Run `"$(git rev-parse --show-toplevel)"/scripts/claude/pr-merge.sh` in the repo, in the background (Bash `run_in_background: true`; it can wait up to 20 minutes, longer than a foreground command may run), and tell the user what it did: merged, held for the owner, or why it stopped.
 TEXT
   exit 2
 fi
@@ -136,14 +136,14 @@ A PR was just opened or marked ready. Before you finish, review the branch once 
 3. Then use the Skill tool to run `code-review` with args `medium --fix`, on the branch as it is now. Fix only findings you are confident are real bugs.
 4. After each pass, run `bun run test:unit`, and `bun run lint` if it also works on the base branch (it is currently broken on main). Revert any fix that breaks them.
 5. Commit each pass's fixes separately as `chore: apply /simplify review` and `fix: apply /code-review findings`, then `git push`. Skip a commit if that pass changed nothing.
-6. Record the review: `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]...`
+6. Record the review: `"$(git rev-parse --show-toplevel)"/scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]...`
    - `--unresolved`: real bugs (severity important) you didn't fix, or whose fix you reverted. Nits and pre-existing issues don't count.
    - `--hold`: one sentence per rule that applies, naming the file. The owner must merge PRs that:
      a. add a migration that drops or renames data (RxDB schema version or migrationStrategies changes, SQL DROP/RENAME/TRUNCATE, or deleting or renaming keys in stored data);
      b. have irreversible effects (sending messages, deleting or overwriting user or external data, publishing, paying, one-way infrastructure or settings changes);
      c. have no verified rollback (reverting the merge wouldn't fully restore the previous behaviour and data).
      When unsure, add a --hold.
-7. Run `"$CLAUDE_PROJECT_DIR"/scripts/claude/pr-merge.sh`. If the PR is ready and clean, it waits for the other checks and squash-merges it; otherwise it says why and comments on the PR. It can take up to 20 minutes.
+7. Run `"$(git rev-parse --show-toplevel)"/scripts/claude/pr-merge.sh` in the background (Bash `run_in_background: true`): it can wait up to 20 minutes for checks, longer than a foreground command may run. If the PR is ready and clean, it waits for the other checks and squash-merges it; otherwise it says why and comments on the PR.
 8. Tell the user in one or two lines what each pass changed, and what pr-merge.sh did.
 
 Don't open another PR, and don't mark a draft PR ready. Call the skills through the Skill tool, not as slash commands.
