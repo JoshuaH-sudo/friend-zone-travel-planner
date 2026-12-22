@@ -1,5 +1,5 @@
 /**
- * Routes for the Routes view: the planned order, the booked itinerary and
+ * Routes for the Routes view: the booked itinerary and
  * the alternative routes worked out from saved items, with their costs.
  * Pure; prices are converted with the converter passed in.
  */
@@ -18,7 +18,7 @@ import {
   type RoutePart,
 } from "./parts";
 
-export type RouteKind = "planned" | "booked" | "derived";
+export type RouteKind = "booked" | "derived";
 
 /** A line between two consecutive places of a route. */
 export type RouteSegment = {
@@ -43,7 +43,7 @@ export type RouteStep = {
 };
 
 export type Route = {
-  /** Stable id: "planned", "booked", or the joined part keys. */
+  /** Stable id: "booked", or the joined part keys. */
   key: string;
   kind: RouteKind;
   /** Places visited, in order (node ids). */
@@ -57,6 +57,8 @@ export type Route = {
   /** Some item has no price, so the cost is a lower bound. */
   costIsMinimum: boolean;
   cheapest: boolean;
+  /** The user's favourite route on this board or trip. */
+  favourite?: boolean;
 };
 
 type Item = Pick<
@@ -90,22 +92,6 @@ export function boardNodes(
   return start?.name.trim()
     ? [{ id: START_NODE_ID, ...start }, ...nodes]
     : nodes;
-}
-
-/** The planned order: start → places → start, or the places alone. */
-export function plannedRoute(nodes: RouteNode[]): Route {
-  const hasStart = nodes[0]?.id === START_NODE_ID;
-  const ids = nodes.map((node) => node.id);
-  if (hasStart && ids.length > 1) ids.push(START_NODE_ID);
-  return {
-    key: "planned",
-    kind: "planned",
-    nodes: ids,
-    segments: ids.slice(1).map((to, i) => ({ from: ids[i], to })),
-    steps: [],
-    costIsMinimum: false,
-    cheapest: false,
-  };
 }
 
 function segmentsOf(chain: RoutePart[]): RouteSegment[] {
@@ -198,6 +184,20 @@ export function markCheapest(routes: Route[]): Route[] {
       ? { ...route, cheapest: true }
       : route,
   );
+}
+
+/**
+ * Moves the route with `key` to the front and marks it as the favourite.
+ * Unchanged when no route has that key.
+ */
+export function withFavourite(routes: Route[], key: string | undefined): Route[] {
+  const index = key ? routes.findIndex((route) => route.key === key) : -1;
+  if (index < 0) return routes;
+  return [
+    { ...routes[index], favourite: true },
+    ...routes.slice(0, index),
+    ...routes.slice(index + 1),
+  ];
 }
 
 /** Most places first, then cheapest (unpriced last), then earliest. */

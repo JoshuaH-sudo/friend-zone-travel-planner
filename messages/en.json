@@ -1001,7 +1001,8 @@
   },
   "routes": {
     "title": "{count, plural, one {# route} other {# routes}}",
-    "planned": "Planned order",
+    "favourite": "Favourite route",
+    "unfavourite": "Unfavourite route",
     "booked": "Booked",
     "showAll": "Show all",
     "hideAll": "Hide all",

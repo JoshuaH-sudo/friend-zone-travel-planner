@@ -17,8 +17,8 @@ import {
   bookedRoute,
   derivedRoutes,
   markCheapest,
-  plannedRoute,
   tripPlaceIdOf,
+  withFavourite,
   type BookedJourney,
   type BookedStay,
 } from "@/lib/routes/routes";
@@ -85,11 +85,12 @@ export function TripRoutes({
   }, [nodes, accommodationsByStop, transportsByStop, toDefault]);
 
   const routes = useMemo(
-    () => [
-      plannedRoute(nodes),
-      ...markCheapest([...(booked ? [booked] : []), ...derived.routes]),
-    ],
-    [nodes, booked, derived.routes],
+    () =>
+      withFavourite(
+        markCheapest([...(booked ? [booked] : []), ...derived.routes]),
+        trip?.favouriteRouteKey,
+      ),
+    [booked, derived.routes, trip?.favouriteRouteKey],
   );
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
@@ -112,6 +113,14 @@ export function TripRoutes({
       nameOf={(id) => {
         const item = byId.get(id);
         return item ? displayName(item) : undefined;
+      }}
+      onFavourite={(key) => {
+        void trip?.incrementalModify((data) => {
+          const next = { ...data, updatedAt: Date.now() };
+          if (key) next.favouriteRouteKey = key;
+          else delete next.favouriteRouteKey;
+          return next;
+        });
       }}
     />
   );

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { BedDouble, Bus, Car, ChevronDown, Plane, Train } from "lucide-react";
+import { BedDouble, Bus, Car, ChevronDown, Plane, Star, Train } from "lucide-react";
 import { money } from "@/components/research/format";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import type { RouteNode } from "@/lib/routes/parts";
@@ -28,32 +28,25 @@ export const ROUTE_COLORS = [
   "#00838f",
   "#8d6e63",
 ];
-const PLANNED_COLOR = "#64748b";
-
-/** Colour per route key: grey for the planned order, the palette for the rest. */
+/** Colour per route key, from the palette in list order. */
 export function colorsOf(routes: Route[]): Map<string, string> {
-  const colors = new Map<string, string>();
-  let next = 0;
-  for (const route of routes) {
-    colors.set(
+  return new Map(
+    routes.map((route, index) => [
       route.key,
-      route.kind === "planned"
-        ? PLANNED_COLOR
-        : ROUTE_COLORS[next++ % ROUTE_COLORS.length],
-    );
-  }
-  return colors;
+      ROUTE_COLORS[index % ROUTE_COLORS.length],
+    ]),
+  );
 }
 
 /**
- * Shown by default: the booked route, else the first derived route (the
- * list is sorted by places visited, then cost), else the planned order.
+ * Shown by default: the favourite, else the booked route, else the first
+ * derived route (the list is sorted by places visited, then cost).
  */
 export function defaultShown(routes: Route[]): string[] {
   const pick =
+    routes.find((r) => r.favourite) ??
     routes.find((r) => r.kind === "booked") ??
-    routes.find((r) => r.kind === "derived") ??
-    routes.find((r) => r.kind === "planned");
+    routes.find((r) => r.kind === "derived");
   return pick ? [pick.key] : [];
 }
 
@@ -117,6 +110,8 @@ export type RoutesViewProps = {
   /** Names of saved items, by id, for steps without a name. */
   nameOf?: (id: string) => string | undefined;
   onSelectStep?: (id: string) => void;
+  /** Saves the favourite route's key, or clears it with undefined. */
+  onFavourite?: (key: string | undefined) => void;
 };
 
 /**
@@ -133,6 +128,7 @@ export function RoutesView({
   currency,
   nameOf,
   onSelectStep,
+  onFavourite,
 }: RoutesViewProps) {
   const t = useTranslations("routes");
   const locale = useLocale();
@@ -162,6 +158,15 @@ export function RoutesView({
   const setShown = (next: string[]) => {
     setStored(next);
     writeShown(storageKey, next);
+  };
+  const favourite = (route: Route) => {
+    if (route.favourite) {
+      onFavourite?.(undefined);
+      return;
+    }
+    onFavourite?.(route.key);
+    // Starring a hidden route shows it, so the star is never off the map.
+    if (!shown.includes(route.key)) setShown([...shown, route.key]);
   };
   const toggle = (key: string) =>
     setShown(
@@ -223,11 +228,9 @@ export function RoutesView({
   }
 
   const titleOf = (route: Route) =>
-    route.kind === "planned"
-      ? t("planned")
-      : route.kind === "booked"
-        ? t("booked")
-        : route.nodes.map((id) => nodeName.get(id) ?? "?").join(" → ");
+    route.kind === "booked"
+      ? t("booked")
+      : route.nodes.map((id) => nodeName.get(id) ?? "?").join(" → ");
 
   const derivedCount = routes.filter((r) => r.kind === "derived").length;
 
@@ -279,6 +282,7 @@ export function RoutesView({
               data-route-kind={route.kind}
               data-route-key={route.key}
               data-shown={isShown}
+              data-favourite={!!route.favourite}
             >
               <div className="flex items-start gap-2">
                 <input
@@ -319,6 +323,25 @@ export function RoutesView({
                     <span className="text-muted-foreground block text-xs">{dates}</span>
                   )}
                 </label>
+                {onFavourite && (
+                  <button
+                    type="button"
+                    className={cn(
+                      "hover:bg-muted -m-1 shrink-0 rounded p-1",
+                      route.favourite ? "text-amber-500" : "text-muted-foreground",
+                    )}
+                    aria-pressed={!!route.favourite}
+                    aria-label={route.favourite ? t("unfavourite") : t("favourite")}
+                    title={route.favourite ? t("unfavourite") : t("favourite")}
+                    onClick={() => favourite(route)}
+                    data-cy="route-favourite"
+                  >
+                    <Star
+                      className="size-4"
+                      fill={route.favourite ? "currentColor" : "none"}
+                    />
+                  </button>
+                )}
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {route.cost !== undefined && (
                     <span className="text-sm font-semibold tabular-nums" data-cy="route-cost">

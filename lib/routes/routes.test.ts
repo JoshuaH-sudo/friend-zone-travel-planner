@@ -7,7 +7,7 @@ import {
   bookedRoute,
   derivedRoutes,
   markCheapest,
-  plannedRoute,
+  withFavourite,
   type Route,
 } from "./routes";
 
@@ -259,9 +259,20 @@ describe("derivedRoutes", () => {
 });
 
 describe("fixed routes and marks", () => {
-  test("planned order goes from the start through the places and back", () => {
-    expect(plannedRoute(nodes).nodes).toEqual(["start", "lis", "opo", "start"]);
-    expect(plannedRoute(boardNodes(places)).nodes).toEqual(["lis", "opo"]);
+  test("the favourite is moved first and marked, keeping other marks", () => {
+    const route = (key: string, cost?: number) =>
+      ({ key, cost, cheapest: false }) as Route;
+    const marked = markCheapest([route("a", 9), route("b", 5), route("c", 7)]);
+    const result = withFavourite(marked, "c");
+    expect(result.map((r) => r.key)).toEqual(["c", "a", "b"]);
+    expect(result.map((r) => !!r.favourite)).toEqual([true, false, false]);
+    expect(result.find((r) => r.key === "b")!.cheapest).toBe(true);
+  });
+
+  test("an unknown or missing favourite leaves the list as it is", () => {
+    const routes = [{ key: "a" }, { key: "b" }] as Route[];
+    expect(withFavourite(routes, "gone")).toBe(routes);
+    expect(withFavourite(routes, undefined)).toBe(routes);
   });
 
   test("marks the cheapest, ties included, only with two priced routes", () => {

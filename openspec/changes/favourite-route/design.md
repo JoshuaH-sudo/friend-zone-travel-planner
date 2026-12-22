@@ -16,7 +16,7 @@ Routes are built in `lib/routes/routes.ts` and listed by `RoutesView`. Each rout
 `plannedRoute`, the `"planned"` kind and `PLANNED_COLOR` go. Colours are assigned from the palette in list order as before. The default selection becomes: favourite, else Booked, else the first derived route, else nothing. A board with places but no dated items shows the empty hint over a map with no lines.
 
 ### Favourite stored on the document, keyed by route key
-`favouriteRouteKey?: string` on `BoardDocument` and `TripDocument`. Derived route keys join one key per part, so they can be long; the schema allows up to 2000 characters, which covers routes of the maximum length. Writing uses `incrementalPatch` with `updatedAt`, as other board/trip edits do.
+`favouriteRouteKey?: string` on `BoardDocument` and `TripDocument`. Derived route keys join one key per part, so they can be long; the schema allows up to 4000 characters, which covers a route through all 12 places plus the start with 100-character item ids. Writing uses `incrementalPatch` with `updatedAt`, as other board/trip edits do.
 
 *Alternative:* localStorage next to the shown routes. Simpler (no schema change), but the favourite would be lost on export/import, clearing site data or another browser, and the favourite reads as a decision about the plan, not a view setting.
 
@@ -35,7 +35,7 @@ A star icon button (lucide `Star`, filled when favourite) at the right of each r
 - [Favourite disappears when its items change] → Intended: it is ignored rather than guessed. The star can simply be set again.
 - [Removing the Planned order hides place order on boards with no dated items] → The board's places are still listed in its Places view; the Routes view is about joined-up options.
 
-## Open Questions
+## Resolved Questions
 
-- Should the favourite be stored on the board/trip (proposed) or only on this device?
-- Should the favourite also be listed above the Booked route on trips (proposed), or stay below it?
+- Where the favourite is kept: on the board or trip document (confirmed in review).
+- Order on trips: the favourite is listed above the Booked route (confirmed in review).

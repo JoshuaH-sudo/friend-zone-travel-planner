@@ -27,7 +27,7 @@ The Routes list always starts with a **Planned order** row: the board's places i
 - `lib/routes/routes.ts`: remove `plannedRoute` and the `"planned"` route kind; add a pure `withFavourite(routes, key)` helper (favourite first, flagged). Unit tests in `lib/routes/routes.test.ts`.
 - `components/routes/RoutesView.tsx`: star button per row, `favouriteKey` / `onFavourite` props, `defaultShown` prefers the favourite, drop the planned colour and title.
 - `components/routes/BoardRoutes.tsx`, `TripRoutes.tsx`: stop adding the planned route; read and write the favourite on the board / trip document.
-- `lib/rxdb-schema.ts`, `lib/rxdb-database.ts`: optional `favouriteRouteKey` (string, max 2000) on `BoardDocument` (schema v1 → v2) and `TripDocument` (v4 → v5), with identity migrations. Additive only: no field is dropped or renamed.
+- `lib/rxdb-schema.ts`, `lib/rxdb-database.ts`: optional `favouriteRouteKey` (string, max 4000) on `BoardDocument` (schema v1 → v2) and `TripDocument` (v4 → v5), with identity migrations. Additive only: no field is dropped or renamed.
 - `messages/en.json`, `messages/de.json`: remove `routes.planned`; add favourite labels.
 - Cypress: update `cypress/e2e/routes.cy.ts` (planned-order tests replaced with favourite tests).
 - No new dependencies.

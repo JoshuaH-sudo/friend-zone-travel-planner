@@ -1,6 +1,6 @@
 // E2E tests for the Routes view on boards and the Routes tab on trips:
 // routes worked out from saved items, toggling them, remembering the
-// choice, and the phone layout. The map itself may not draw in a headless
+// choice, the favourite route, and the phone layout. The map itself may not draw in a headless
 // browser, so the tests check the list and the shown route keys.
 import { compressToEncodedURIComponent } from "lz-string";
 import { freshApp, may, seedBoard, visit, type SeedBoard } from "../support/boards";
@@ -44,15 +44,13 @@ const openRoutes = () => {
 };
 
 describe("Routes", () => {
-  it("lists the planned order and one route per way through the options", () => {
+  it("lists one route per way through the options, with no planned order", () => {
     freshApp("/app");
     seedBoard(portugal);
     openRoutes();
 
-    rows().should("have.length", 3);
-    rows().first().should("have.attr", "data-route-kind", "planned")
-      .and("contain", "Planned order")
-      .and("contain", "Berlin → Lisbon → Porto → Berlin");
+    rows().should("have.length", 2);
+    cy.get("[data-cy=route-list]").should("not.contain", "Planned order");
     cy.get("[data-route-kind=derived]").each(($row) => {
       cy.wrap($row).find("[data-cy=route-title]")
         .should("have.text", "Berlin → Lisbon → Porto → Berlin");
@@ -86,7 +84,42 @@ describe("Routes", () => {
     cy.get("[data-cy=routes-hide-all]").click();
     cy.get("[data-cy=route-row][data-shown=true]").should("have.length", 0);
     cy.get("[data-cy=routes-show-all]").click();
-    cy.get("[data-cy=route-row][data-shown=true]").should("have.length", 3);
+    cy.get("[data-cy=route-row][data-shown=true]").should("have.length", 2);
+  });
+
+  it("keeps a favourite route first and shows it by default", () => {
+    freshApp("/app");
+    seedBoard(portugal);
+    openRoutes();
+
+    rows().first().should("contain", "$980");
+    cy.contains("[data-cy=route-row]", "$1,000").should("have.attr", "data-shown", "false")
+      .find("[data-cy=route-favourite]").should("have.attr", "aria-pressed", "false").click();
+    rows().first().should("contain", "$1,000")
+      .and("have.attr", "data-favourite", "true")
+      .and("have.attr", "data-shown", "true");
+    rows().first().find("[data-cy=route-favourite]").should("have.attr", "aria-pressed", "true");
+
+    // Kept on the board; shown by default when nothing is remembered.
+    cy.window().then((win) => {
+      Object.keys(win.localStorage)
+        .filter((key) => key.startsWith("fzt-routes-shown:"))
+        .forEach((key) => win.localStorage.removeItem(key));
+    });
+    cy.reload();
+    rows().first().should("contain", "$1,000").and("have.attr", "data-favourite", "true");
+    cy.get("[data-cy=route-row][data-shown=true]").should("have.length", 1)
+      .and("contain", "$1,000");
+
+    // Moving the star.
+    cy.contains("[data-cy=route-row]", "$980").find("[data-cy=route-favourite]").click();
+    rows().first().should("contain", "$980").and("have.attr", "data-favourite", "true");
+    cy.get("[data-cy=route-row][data-favourite=true]").should("have.length", 1);
+
+    // Clearing it restores the usual order.
+    rows().first().find("[data-cy=route-favourite]").click();
+    cy.get("[data-cy=route-row][data-favourite=true]").should("have.length", 0);
+    rows().first().should("contain", "$980");
   });
 
   it("opens an item from a route in the item panel", () => {
@@ -100,13 +133,12 @@ describe("Routes", () => {
     cy.get("[data-cy=item-aside]").should("be.visible");
   });
 
-  it("shows only the planned order for a board with no dated items", () => {
+  it("lists no routes for a board with no dated items", () => {
     freshApp("/app");
     seedBoard({ name: "Somewhere", places: ["Lisbon", "Porto", "Seville"] });
     openRoutes();
-    rows().should("have.length", 1).first().should("contain", "Lisbon → Porto → Seville");
     cy.get("[data-cy=routes-empty]").should("be.visible");
-    cy.get("[data-cy=route-row]").first().should("have.attr", "data-shown", "true");
+    rows().should("not.exist");
   });
 
   it("lists places it can't find as not on the map", () => {
@@ -150,10 +182,16 @@ describe("Routes", () => {
     cy.location("pathname").then((path) => visit(`${path}?tab=map`));
 
     cy.get("[data-cy=routes-tab-trigger]").should("have.attr", "aria-selected", "true");
-    rows().should("have.length", 2);
-    rows().first().should("contain", "Planned order");
+    rows().should("have.length", 1);
+    cy.get("[data-cy=route-list]").should("not.contain", "Planned order");
     cy.get("[data-route-kind=booked]").should("have.attr", "data-shown", "true");
     cy.get("[data-route-kind=booked]").should("contain", "$340");
     cy.get("[data-route-kind=booked] label").invoke("text").should("contain", "Lisbon → Porto");
+
+    // The favourite is kept on the trip.
+    cy.get("[data-route-kind=booked] [data-cy=route-favourite]").click();
+    cy.get("[data-route-kind=booked]").should("have.attr", "data-favourite", "true");
+    cy.reload();
+    cy.get("[data-route-kind=booked]").should("have.attr", "data-favourite", "true");
   });
 });
