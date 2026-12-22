@@ -7,7 +7,7 @@ Lets a user add a typed place to the board from a button inside the place field,
 ## ADDED Requirements
 
 ### Requirement: Inline add button
-A place field that can add board places SHALL show an add button at the end of its input while the field has focus and its text is not empty and does not match a board place (ignoring case, accents, a ", Country" suffix and an airport code). Fields that cannot add board places, including any on a board that already has the most places allowed, SHALL NOT show it. The button SHALL NOT be a Tab stop; the list's add option remains the keyboard path.
+A place field that can add board places SHALL show an add button at the end of its input while the field has focus and its text is not empty and does not match a board place (ignoring case, accents, a ", Country" suffix and a trailing airport code such as "Tokyo (HND)"; an airport code alone is not a match). Fields that cannot add board places, including any on a board that already has the most places allowed, SHALL NOT show it. The button SHALL NOT be a Tab stop; the list's add option remains the keyboard path.
 
 #### Scenario: New place typed
 - **WHEN** on a board with places Lisbon and Porto, the user types "Madrid" in the destination

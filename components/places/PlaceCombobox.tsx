@@ -12,7 +12,6 @@ import { Building2, Check, Clock, MapPin, Plus, Route } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   TooltipContent,
-  TooltipProvider,
   TooltipRoot,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
@@ -252,27 +251,26 @@ export function PlaceCombobox({
         data-place={place ? `${place.lat},${place.lng}` : undefined}
       />
       {showAdd && (
-        <TooltipProvider>
-          <TooltipRoot>
-            <TooltipTrigger
-              type="button"
-              // Pointer only: keyboard users add from the list's last row,
-              // and a focused button would vanish (and drop focus) on add.
-              tabIndex={-1}
-              aria-label={t("addButtonTooltip", { name: query })}
-              className="text-primary hover:bg-muted focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
-              // Keep focus in the input so its blur doesn't reset the field.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose({ kind: "create", name: query })}
-              data-cy={`${field.name}-create-button`}
-            >
-              <Plus className="size-4" aria-hidden />
-            </TooltipTrigger>
-            <TooltipContent>
-              {t("addButtonTooltip", { name: query })}
-            </TooltipContent>
-          </TooltipRoot>
-        </TooltipProvider>
+        <TooltipRoot>
+          <TooltipTrigger
+            type="button"
+            // Pointer only: keyboard users add from the list's last row,
+            // and a focused button would vanish (and drop focus) on add.
+            tabIndex={-1}
+            aria-label={t("addButtonTooltip", { name: query })}
+            className="text-primary hover:bg-muted focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+            // Keep focus in the input so its blur doesn't reset the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => choose({ kind: "create", name: query })}
+            data-cy={`${field.name}-create-button`}
+          >
+            <Plus className="size-4" aria-hidden />
+          </TooltipTrigger>
+          {/* Long typed names wrap within the tooltip's max width. */}
+          <TooltipContent className="break-words">
+            {t("addButtonTooltip", { name: query })}
+          </TooltipContent>
+        </TooltipRoot>
       )}
       {showList && (
         <div
