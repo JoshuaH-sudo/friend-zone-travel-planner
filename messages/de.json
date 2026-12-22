@@ -486,6 +486,7 @@
     "boardDescription": "Damit wird eine Kopie des Boards mit seinen Einträgen zu deiner Bibliothek hinzugefügt."
   },
   "search": {
+    "swapPlaces": "Von und Nach tauschen",
     "eyebrow": "Recherche",
     "title": "Finde Unterkünfte und Flüge",
     "description": "Gib deine Reisedaten einmal ein und öffne fertige Suchen auf beliebten Buchungs- und Flugseiten.",

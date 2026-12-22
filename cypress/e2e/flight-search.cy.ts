@@ -240,6 +240,31 @@ describe("Flight search", () => {
     );
   });
 
+  it("swaps From and To with their airport codes", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon, Portugal{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
+    // A code the user picked moves with its place.
+    cy.get("[data-cy=search-destinationCode-input]").clear().type("OPO");
+    cy.get("[data-cy=search-swap-places]")
+      .should("have.attr", "aria-label", "Swap From and To")
+      .click();
+    cy.get("[data-cy=search-origin-input]").should(
+      "have.value",
+      "Lisbon, Portugal",
+    );
+    cy.get("[data-cy=search-destination-input]").should("have.value", "London");
+    // Long enough for autofill to run on the swapped places.
+    cy.wait(600);
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "OPO");
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LON");
+    linkUrl("kayak").then((url) => {
+      expect(url.pathname).to.match(/^\/flights\/OPO-LON\//);
+    });
+  });
+
   it("keeps a code the user typed until they clear it", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();

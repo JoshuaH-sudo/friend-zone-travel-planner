@@ -109,6 +109,25 @@ describe("Train search", () => {
     cy.get("[data-cy=train-providers-note]").should("be.visible");
   });
 
+  it("swaps From and To", () => {
+    visitSearch();
+    openTrains();
+    cy.get("[data-cy=search-swap-places]").should("be.disabled");
+    enterPlaces("Berlin", "München");
+    cy.get("[data-cy=search-swap-places]").should("be.enabled").click();
+    cy.get("[data-cy=search-origin-input]").should("have.value", "München");
+    cy.get("[data-cy=search-destination-input]").should("have.value", "Berlin");
+
+    // An error already shown is checked again; an empty field gets no new one.
+    cy.get("[data-cy=search-origin-input]").clear().blur();
+    cy.get("[data-cy=search-origin-error]").should("exist");
+    cy.get("[data-cy=search-swap-places]").click();
+    cy.get("[data-cy=search-origin-input]").should("have.value", "Berlin");
+    cy.get("[data-cy=search-destination-input]").should("have.value", "");
+    cy.get("[data-cy=search-origin-error]").should("not.exist");
+    cy.get("[data-cy=search-destination-error]").should("not.exist");
+  });
+
   it("shares places, dates and travellers with flights and stays", () => {
     visitSearch();
     cy.get("[data-cy=search-kind-flights]").click();

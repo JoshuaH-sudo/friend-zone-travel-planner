@@ -4,12 +4,12 @@ Check types and lint with `npx tsc --noEmit` and `npm run lint`; e2e with `npm r
 
 ## 1. Form
 
-- [ ] 1.1 Add `swapPlaces` to `TravelSearchForm`: swap place text, `picked`, codes and `codeStates`; notify `onPlaceTextChange` for both; re-check only fields already showing errors.
-- [ ] 1.2 Add the swap icon button between From and To on the Flights and Trains tabs, with label, tooltip, `data-cy` and disabled state.
-- [ ] 1.3 Add en/de strings (`search.swapPlaces`).
+- [x] 1.1 Add `swapPlaces` to `TravelSearchForm`: swap place text, `picked`, codes and `codeStates`; notify `onPlaceTextChange` for both; re-check only fields already showing errors.
+- [x] 1.2 Add the swap icon button between From and To on the Flights and Trains tabs, with label, tooltip, `data-cy` and disabled state.
+- [x] 1.3 Add en/de strings (`search.swapPlaces`).
 
 ## 2. Tests and checks
 
-- [ ] 2.1 Cypress (`flight-search.cy.ts`): with From "Berlin" (BER) and To "Amsterdam" (AMS), the swap button gives From "Amsterdam" (AMS) and To "Berlin" (BER), and the codes are still the same after the airport list settles.
-- [ ] 2.2 Cypress (`train-search.cy.ts`): the swap button swaps From and To text; it is disabled while both are empty.
-- [ ] 2.3 Run `npx tsc --noEmit`, `npm run lint` and the affected Cypress specs.
+- [x] 2.1 Cypress (`flight-search.cy.ts`): with From "London" (auto LON) and To "Lisbon" (typed OPO), the swap button gives From "Lisbon" (OPO) and To "London" (LON), the codes still hold after autofill runs, and the Kayak link reads OPO-LON.
+- [x] 2.2 Cypress (`train-search.cy.ts`): the swap button swaps From and To text and is disabled while both are empty; an error already showing clears after a swap and the now-empty field gets no new one.
+- [x] 2.3 Run `npx tsc --noEmit`, `npm run lint` (crashes loading `eslint-plugin-react` on `main` too; not run) and the affected Cypress specs.
