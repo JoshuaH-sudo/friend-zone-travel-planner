@@ -22,18 +22,38 @@ command -v jq >/dev/null 2>&1 || exit 0
 cmd="$(jq -r '.tool_input.command // empty' <<<"$input" 2>/dev/null)"
 [ -n "$cmd" ] || exit 0
 
-# Drop text that isn't a command: heredoc bodies, then quoted strings. This way
+# Drop text that isn't a command: heredoc bodies and quoted strings. This way
 # a PR body or commit message that mentions `gh pr create` doesn't match.
-stripped="$(printf '%s\n' "$cmd" | awk '
-  tag != "" { if ($0 ~ "^[[:space:]]*" tag "[[:space:]]*\\)?[[:space:]]*\"?[[:space:]]*$") tag = ""; next }
+# One left-to-right pass, so quote state carries across lines and an
+# apostrophe inside "..." doesn't open a single-quoted string. `<<<` is a
+# here-string, not a heredoc.
+stripped="$(printf '%s\n' "$cmd" | awk -v sq="'" '
+  BEGIN { hd = "^<<-?[ \t]*[\"" sq "]?[A-Za-z_][A-Za-z0-9_]*[\"" sq "]?" }
   {
     line = $0
-    if (match(line, /<<-?[[:space:]]*["\x27]?[A-Za-z_][A-Za-z0-9_]*/)) {
-      t = substr(line, RSTART, RLENGTH); gsub(/^<<-?[[:space:]]*["\x27]?/, "", t); tag = t
-      line = substr(line, 1, RSTART - 1)
+    if (tag != "") {
+      if (line !~ "^[[:space:]]*" tag "[[:space:]]*\\)?[[:space:]]*\"?[[:space:]]*$") next
+      sub("^[[:space:]]*" tag, "", line); tag = ""
     }
-    print line
-  }' | sed -E "s/'[^']*'//g; s/\"([^\"\\\\]|\\\\.)*\"//g")"
+    out = ""; n = length(line)
+    for (i = 1; i <= n; i++) {
+      c = substr(line, i, 1)
+      if (q == sq) { if (c == sq) q = ""; continue }
+      if (q != "" || c != "<") {
+        if (c == "\\") { if (q == "") out = out substr(line, i, 2); i++; continue }
+        if (q == "\"") { if (c == "\"") q = ""; else if (c == "<" && match(substr(line, i), hd)) { pend = substr(line, i, RLENGTH); i += RLENGTH - 1 }; continue }
+        if (c == sq || c == "\"") { q = c; continue }
+        if (c == "#" && (i == 1 || substr(line, i - 1, 1) ~ /[[:space:];&|(]/)) break
+
+        out = out c; continue
+      }
+      if (substr(line, i, 3) == "<<<") { out = out "<<<"; i += 2; continue }
+      if (match(substr(line, i), hd)) { pend = substr(line, i, RLENGTH); i += RLENGTH - 1; continue }
+      out = out c
+    }
+    if (pend != "") { gsub("^<<-?[ \t]*[\"" sq "]?|[\"" sq "]$", "", pend); tag = pend; pend = "" }
+    print out
+  }')"
 
 # Check each command on its own (split on ; & | and newlines): fire on
 # `gh pr create`, or `gh pr ready` without --undo, optionally after env
@@ -44,7 +64,10 @@ tr ';&|' '\n' <<<"$stripped" \
   | grep -E '^gh[[:space:]]+pr[[:space:]]+(create|ready)([[:space:]]|$)' \
   | grep -qv -- '--undo' || exit 0
 
-cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
+# Use the directory the command ran in (it may have cd'd into another
+# worktree), falling back to the project dir.
+cwd="$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)"
+cd "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" 2>/dev/null || exit 0
 git_dir="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
 head="$(git rev-parse HEAD 2>/dev/null)" || exit 0
 branch="$(git branch --show-current 2>/dev/null)"

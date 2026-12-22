@@ -18,4 +18,5 @@ Checks: feed the script sample hook inputs and check its output; shellcheck; a r
 - [x] 3.3 Running it a second time with only review-fix commits since the marker produces nothing. A new non-review commit makes it fire again.
 - [x] 3.4 With `CLAUDE_PR_REVIEW_HOOK=off` or `GITHUB_ACTIONS=true`, it produces nothing.
 - [x] 3.6 `/simplify` pass on this change: fast exit for unrelated Bash calls (~5 ms), one-pipeline matcher, flattened marker check, dropped the second (sed) JSON parser.
+- [x] 3.7 `/code-review --fix` pass on this change fixed 5 parsing bugs: an apostrophe inside double quotes, a multi-line quoted string, `<<<` taken as a heredoc, `#` comments with an apostrophe, and using the project directory instead of the command's `cwd`. All 25 sample cases pass.
 - [ ] 3.5 Live: this change's own PR, opened from a Claude session, triggers the hook. The session runs both passes and reports.
