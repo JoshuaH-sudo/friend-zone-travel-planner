@@ -276,7 +276,13 @@ export function BoardSearch({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SavedStaysList source={{ ...source, createPlace }} />
+            <SavedStaysList
+              source={{
+                ...source,
+                createPlace:
+                  places.length < BOARD_MAX_PLACES ? createPlace : undefined,
+              }}
+            />
           </CardContent>
         </Card>
 

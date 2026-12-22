@@ -294,14 +294,21 @@ describe("Research in a board", () => {
   it("adds a new destination from the + button in the input → same as the list option", () => {
     seed();
     cy.get("[data-cy=board-view-research]").click();
-    // A board place: nothing to add.
+    // A board place, also with its country: nothing to add.
     cy.get("[data-cy=search-destination-input]").clear().type("Lisbon");
     cy.get("[data-cy=destination-create-button]").should("not.exist");
-    // A new place: the button shows, with its tooltip text as its name.
+    cy.get("[data-cy=search-destination-input]").type(", Portugal");
+    cy.get("[data-cy=destination-create-button]").should("not.exist");
+    // A new place: the button shows while the field is in use, with its
+    // tooltip text as its name, and stays out of the tab order.
     cy.get("[data-cy=search-destination-input]").clear().type("Madrid");
     cy.get("[data-cy=destination-create-button]")
       .should("have.attr", "aria-label", "Add “Madrid” to this board's places")
-      .click();
+      .and("have.attr", "tabindex", "-1");
+    cy.get("[data-cy=search-destination-input]").blur();
+    cy.get("[data-cy=destination-create-button]").should("not.exist");
+    cy.get("[data-cy=search-destination-input]").focus();
+    cy.get("[data-cy=destination-create-button]").click();
     cy.contains("Added Madrid to places").should("be.visible");
     cy.get("[data-cy=search-destination-input]").should("have.value", "Madrid");
     // Now on the board, so the button goes away.
