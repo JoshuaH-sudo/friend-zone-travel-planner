@@ -60,9 +60,9 @@ stripped="$(printf '%s\n' "$cmd" | awk -v sq="'" '
 # assignments, `(`, `$(` or `VAR=$(`. Not detected: a call inside a quoted
 # string such as `url="$(gh pr create)"`; agents run gh directly.
 tr ';&|' '\n' <<<"$stripped" \
-  | sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=\$\(//; s/^[[:space:](]*(\$\()?[[:space:]]*//; s/^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*//' \
-  | grep -E '^gh[[:space:]]+pr[[:space:]]+(create|ready)([[:space:]]|$)' \
-  | grep -qv -- '--undo' || exit 0
+  | sed -E 's/^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=\$\(//; s/^[[:space:](]*(\$\()?[[:space:]]*//; s/^((then|do|else|!|\{)[[:space:]]+)+//; s/^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*//' \
+  | grep -E '^gh[[:space:]]+((-R|--repo)[[:space:]=]+[^[:space:]]+[[:space:]]+)?pr[[:space:]]+(create|ready)([[:space:]]|$)' \
+  | grep -qvE 'pr[[:space:]]+ready([[:space:]].*)?[[:space:]]--undo([[:space:]=]|$)' || exit 0
 
 # Use the directory the command ran in (it may have cd'd into another
 # worktree), falling back to the project dir.
