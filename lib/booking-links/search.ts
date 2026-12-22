@@ -24,6 +24,20 @@ export type AccommodationSearch = {
   currency?: string;
 };
 
+/**
+ * The stays form fields a provider's link can carry, in form order. Each
+ * provider lists the ones it uses in `fields`.
+ */
+export const STAY_FIELDS = [
+  "destination",
+  "dates",
+  "adults",
+  "children",
+  "rooms",
+  "price",
+] as const;
+export type StayField = (typeof STAY_FIELDS)[number];
+
 /** Raw form values, which may be empty, NaN or out of range. */
 export type AccommodationSearchInput = {
   destination: string;

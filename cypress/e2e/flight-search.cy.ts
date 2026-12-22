@@ -327,4 +327,38 @@ describe("Flight search", () => {
     cy.get("[data-cy=providers-restore]").should("not.exist");
     cy.get("[data-cy=provider-link-expedia]").should("exist");
   });
+
+  it("highlights the fields a flight provider's link fills in on hover", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
+    cy.get("[data-cy=flight-providers-note]").should("be.visible");
+    cy.get("[data-field-state]").should("not.exist");
+    const item = (id: string) =>
+      cy.get(`[data-cy=provider-item][data-provider=${id}]`);
+    const state = (selector: string, expected: "used" | "unused") =>
+      cy
+        .get(selector)
+        .closest("[data-field-state]")
+        .should("have.attr", "data-field-state", expected);
+
+    // Google Flights reads no passengers from its link.
+    item("google-flights").trigger("mouseover");
+    state("[data-cy=search-origin-input]", "used");
+    state("[data-cy=search-originCode-input]", "used");
+    state("[data-cy=search-cabin-select]", "used");
+    state("[data-cy=search-direct-only-input]", "used");
+    state("[data-cy=search-adults-input]", "unused");
+    state("[data-cy=search-children-input]", "unused");
+    item("google-flights").trigger("mouseout");
+    cy.get("[data-field-state]").should("not.exist");
+
+    // Expedia takes passengers but has no direct-only option.
+    item("expedia-flights").trigger("mouseover");
+    state("[data-cy=search-adults-input]", "used");
+    state("[data-cy=search-direct-only-input]", "unused");
+    item("expedia-flights").trigger("mouseout");
+    cy.get("[data-field-state]").should("not.exist");
+  });
 });

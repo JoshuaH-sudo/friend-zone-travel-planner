@@ -1,5 +1,10 @@
 import { buildUrl } from "@/lib/booking-links/url";
-import { hasAirportCodes, type CabinClass, type FlightSearch } from "../search";
+import {
+  FLIGHT_FIELDS,
+  hasAirportCodes,
+  type CabinClass,
+  type FlightSearch,
+} from "../search";
 
 /**
  * Kayak and Momondo (one company, one URL format):
@@ -55,6 +60,7 @@ function kayakFamily(id: string, label: string, base: string) {
     id,
     label,
     needsCodes: true,
+    fields: FLIGHT_FIELDS,
     build(search: FlightSearch): string | undefined {
       if (!hasAirportCodes(search)) return undefined;
       return buildUrl(`${base}/${toKayakPath(search)}`, toKayakParams(search));

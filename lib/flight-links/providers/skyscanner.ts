@@ -1,5 +1,10 @@
 import { buildUrl } from "@/lib/booking-links/url";
-import { hasAirportCodes, type CabinClass, type FlightSearch } from "../search";
+import {
+  FLIGHT_FIELDS,
+  hasAirportCodes,
+  type CabinClass,
+  type FlightSearch,
+} from "../search";
 
 /**
  * Skyscanner: `https://www.skyscanner.net/transport/flights/<from>/<to>/<out>/[<back>/]`
@@ -51,6 +56,7 @@ export const skyscannerProvider = {
   id: "skyscanner",
   label: "Skyscanner",
   needsCodes: true,
+  fields: FLIGHT_FIELDS,
   build(search: FlightSearch): string | undefined {
     if (!hasAirportCodes(search)) return undefined;
     const path = [

@@ -44,5 +44,6 @@ export const googleHotelsProvider = defineProvider({
   id: "google",
   label: "Google Hotels",
   baseUrl: "https://www.google.com/travel/search",
+  fields: ["destination", "dates"],
   toParams: toGoogleHotelsParams,
 });

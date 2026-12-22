@@ -1,6 +1,7 @@
 import {
   hasPriceFilter,
   PRICE_RANGE,
+  STAY_FIELDS,
   type AccommodationSearch,
 } from "../search";
 import { defineProvider } from "../url";
@@ -71,5 +72,6 @@ export const tripComProvider = defineProvider({
   id: "tripcom",
   label: "Trip.com",
   baseUrl: "https://www.trip.com/hotels/list",
+  fields: STAY_FIELDS,
   toParams: toTripComParams,
 });

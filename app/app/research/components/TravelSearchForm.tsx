@@ -30,15 +30,19 @@ import {
 } from "@/components/ui/date-picker";
 import {
   ACCOMMODATION_LIMITS,
+  accommodationProviderFields,
   PRICE_RANGE,
   toAccommodationSearch,
   type AccommodationSearchInput,
+  type StayField,
 } from "@/lib/booking-links";
 import {
   AIRPORT_CODE_REGEX,
   CABIN_CLASSES,
+  flightProviderFields,
   toFlightSearch,
   type CabinClass,
+  type FlightField,
   type TripType,
 } from "@/lib/flight-links";
 import {
@@ -53,7 +57,10 @@ import { optionForCode, type AirportResolution } from "@/lib/places/airports";
 import { useAirportData } from "@/lib/places/useAirportData";
 import type { OwnPlace } from "@/lib/places/match";
 import type { PlaceRef } from "@/lib/places/types";
-import { PlaceCombobox, type PlaceName } from "@/components/places/PlaceCombobox";
+import {
+  PlaceCombobox,
+  type PlaceName,
+} from "@/components/places/PlaceCombobox";
 import { useTripStopPlaces } from "@/components/places/useTripStopPlaces";
 import { AirportCodeCombobox, useAirportLabel } from "./AirportCodeCombobox";
 import { useAirportAutofill, type CodeState } from "./useAirportAutofill";
@@ -74,6 +81,13 @@ const KIND_STORAGE_KEY = "fzt-search-kind";
 
 export type SearchKind = "stays" | "flights" | "trains";
 const SEARCH_KINDS: readonly SearchKind[] = ["stays", "flights", "trains"];
+
+/** The form fields each provider's link carries, by tab and provider id. */
+const PROVIDER_FIELDS: Record<SearchKind, Record<string, readonly string[]>> = {
+  stays: accommodationProviderFields,
+  flights: flightProviderFields,
+  trains: trainProviderFields,
+};
 
 /**
  * Everything the searches need. Destination, travellers and dates (from
@@ -186,18 +200,30 @@ export function TravelSearchForm({
   const airportLabel = useAirportLabel();
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
-  /** The train provider whose link is hovered or focused, if any. */
+  /** The provider whose link is hovered or focused, if any. */
   const [hintProvider, setHintProvider] = useState<string | null>(null);
   const hintFields = useMemo(
     () =>
       hintProvider
-        ? new Set<TrainField>(trainProviderFields[hintProvider] ?? [])
+        ? new Set<string>(PROVIDER_FIELDS[kind][hintProvider] ?? [])
         : null,
-    [hintProvider],
+    [hintProvider, kind],
   );
-  /** Props for a trains field's wrapper while a provider is hovered. */
-  const hint = (fields: TrainField[], className?: string) =>
+  /** Props for a field's wrapper while one of its tab's providers is hovered. */
+  const hint = <F extends string>(fields: F[], className?: string) =>
     hintClass(fieldHintProps(hintFields, fields), className);
+  const stayHint = hint<StayField>;
+  const flightHint = hint<FlightField>;
+  const trainHint = hint<TrainField>;
+  /** Above each tab's links: hovering a site shows the fields it fills in. */
+  const providersNote = (
+    <p
+      className="text-muted-foreground text-xs"
+      data-cy={`${kind.slice(0, -1)}-providers-note`}
+    >
+      {t("providersNote")}
+    </p>
+  );
 
   const schema = useMemo(() => {
     const count = (min: number, max: number, message: string) =>
@@ -328,7 +354,9 @@ export function TravelSearchForm({
   // New saved links take the search's destination and airports.
   const { setPlaces, prefill } = useSearchPlaces();
   const validCode = (code?: string) =>
-    code && AIRPORT_CODE_REGEX.test(code.trim()) ? code.trim().toUpperCase() : undefined;
+    code && AIRPORT_CODE_REGEX.test(code.trim())
+      ? code.trim().toUpperCase()
+      : undefined;
   const placesOrigin = values.origin?.trim() || undefined;
   const placesDestination = values.destination?.trim() || undefined;
   const placesFrom = validCode(values.originCode);
@@ -342,7 +370,14 @@ export function TravelSearchForm({
       destinationCode: placesTo,
       roundTrip,
     });
-  }, [setPlaces, placesOrigin, placesDestination, placesFrom, placesTo, roundTrip]);
+  }, [
+    setPlaces,
+    placesOrigin,
+    placesDestination,
+    placesFrom,
+    placesTo,
+    roundTrip,
+  ]);
 
   // A saved link asked to fill the form ("Use in search"). Its dates are
   // already in the date options; this sets the fields it holds, once.
@@ -458,21 +493,21 @@ export function TravelSearchForm({
     searchFor: (dates: { checkIn: string; checkOut: string }) => S,
   ) =>
     oneWay
-    ? options
-        .filter((option) => parseLocalDate(option.checkIn))
-        .filter(
-          (option, i, all) =>
-            all.findIndex((o) => o.checkIn === option.checkIn) === i,
-        )
-        .map((option) => ({
-          id: option.id,
-          label: dayLabel.format(parseLocalDate(option.checkIn)),
-          search: searchFor(option),
-        }))
-    : stayOptionSearches.map(({ id, label, detail }) => {
-        const option = validOptions.find((o) => o.id === id)!;
-        return { id, label, detail, search: searchFor(option) };
-      });
+      ? options
+          .filter((option) => parseLocalDate(option.checkIn))
+          .filter(
+            (option, i, all) =>
+              all.findIndex((o) => o.checkIn === option.checkIn) === i,
+          )
+          .map((option) => ({
+            id: option.id,
+            label: dayLabel.format(parseLocalDate(option.checkIn)),
+            search: searchFor(option),
+          }))
+      : stayOptionSearches.map(({ id, label, detail }) => {
+          const option = validOptions.find((o) => o.id === id)!;
+          return { id, label, detail, search: searchFor(option) };
+        });
   const flightOptionSearches = tripOptionSearches(flightSearchFor);
 
   // Trains: the same dates as flights.
@@ -800,7 +835,7 @@ export function TravelSearchForm({
             className="space-y-4"
             data-cy="accommodation-search-form"
           >
-            <div className="space-y-2">
+            <div {...stayHint(["destination"], "space-y-2")}>
               <Label htmlFor="search-destination">
                 {t("destination")}
                 {requiredMark}
@@ -809,7 +844,7 @@ export function TravelSearchForm({
               {destinationError}
             </div>
 
-            <div className="space-y-2">
+            <div {...stayHint(["dates"], "space-y-2")}>
               <Label htmlFor="search-dates">{t("dates")}</Label>
               <DateRangePicker
                 id="search-dates"
@@ -826,14 +861,20 @@ export function TravelSearchForm({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              {numberField("adults", 1, 30)}
-              {numberField("children", 0, MAX_CHILDREN)}
-              {numberField("rooms", 1, 30)}
+              <div {...stayHint(["adults"])}>
+                {numberField("adults", 1, 30)}
+              </div>
+              <div {...stayHint(["children"])}>
+                {numberField("children", 0, MAX_CHILDREN)}
+              </div>
+              <div {...stayHint(["rooms"])}>{numberField("rooms", 1, 30)}</div>
             </div>
 
-            {childAgeFields}
+            {childAgeFields && (
+              <div {...stayHint(["children"])}>{childAgeFields}</div>
+            )}
 
-            <div className="space-y-3">
+            <div {...stayHint(["price"], "space-y-3")}>
               <div className="flex items-baseline justify-between gap-2">
                 <Label id="search-price-label">{t("priceRange")}</Label>
                 <span
@@ -879,6 +920,8 @@ export function TravelSearchForm({
               catalog={accommodationCatalog}
               search={staySearch}
               optionSearches={stayOptionSearches}
+              note={providersNote}
+              onProviderHover={setHintProvider}
             />
           ) : (
             <p
@@ -898,7 +941,7 @@ export function TravelSearchForm({
             data-cy="flight-search-form"
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
+              <div {...flightHint(["tripType"], "space-y-2")}>
                 <Label htmlFor="search-trip-type">{tf("tripType")}</Label>
                 <NativeSelect
                   id="search-trip-type"
@@ -914,7 +957,7 @@ export function TravelSearchForm({
                   </NativeSelectOption>
                 </NativeSelect>
               </div>
-              <div className="space-y-2">
+              <div {...flightHint(["cabin"], "space-y-2")}>
                 <Label htmlFor="search-cabin">{tf("cabin")}</Label>
                 <NativeSelect
                   id="search-cabin"
@@ -931,17 +974,21 @@ export function TravelSearchForm({
               </div>
             </div>
 
-            {placeWithCode(
-              "origin",
-              placeInput("origin"),
-              <FieldError
-                data-cy="search-origin-error"
-                errors={[errors.origin]}
-              />,
-            )}
-            {placeWithCode("destination", destinationInput, destinationError)}
+            <div {...flightHint(["origin"])}>
+              {placeWithCode(
+                "origin",
+                placeInput("origin"),
+                <FieldError
+                  data-cy="search-origin-error"
+                  errors={[errors.origin]}
+                />,
+              )}
+            </div>
+            <div {...flightHint(["destination"])}>
+              {placeWithCode("destination", destinationInput, destinationError)}
+            </div>
 
-            <div className="space-y-2">
+            <div {...flightHint(["dates"], "space-y-2")}>
               <Label htmlFor="search-dates">
                 {oneWay ? tf("departure") : tf("dates")}
               </Label>
@@ -980,25 +1027,33 @@ export function TravelSearchForm({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {numberField("adults", 1, 30)}
-              {numberField("children", 0, MAX_CHILDREN)}
+              <div {...flightHint(["adults"])}>
+                {numberField("adults", 1, 30)}
+              </div>
+              <div {...flightHint(["children"])}>
+                {numberField("children", 0, MAX_CHILDREN)}
+              </div>
             </div>
 
-            {childAgeFields}
+            {childAgeFields && (
+              <div {...flightHint(["children"])}>{childAgeFields}</div>
+            )}
 
-            <label
-              htmlFor="search-direct-only"
-              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"
-            >
-              <input
-                id="search-direct-only"
-                type="checkbox"
-                className="accent-primary size-4"
-                data-cy="search-direct-only-input"
-                {...register("directOnly")}
-              />
-              {tf("directOnly")}
-            </label>
+            <div {...flightHint(["directOnly"], "w-fit")}>
+              <label
+                htmlFor="search-direct-only"
+                className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"
+              >
+                <input
+                  id="search-direct-only"
+                  type="checkbox"
+                  className="accent-primary size-4"
+                  data-cy="search-direct-only-input"
+                  {...register("directOnly")}
+                />
+                {tf("directOnly")}
+              </label>
+            </div>
 
             <p className="text-muted-foreground text-xs">
               {tf("passengersNote")}
@@ -1011,6 +1066,8 @@ export function TravelSearchForm({
               search={flightSearch}
               optionSearches={flightOptionSearches}
               unavailableText={tf("needCodes")}
+              note={providersNote}
+              onProviderHover={setHintProvider}
             />
           ) : (
             <p
@@ -1030,7 +1087,7 @@ export function TravelSearchForm({
             data-cy="train-search-form"
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <div {...hint(["returnDate"], "space-y-2")}>
+              <div {...trainHint(["returnDate"], "space-y-2")}>
                 <Label htmlFor="search-trip-type">{tt("tripType")}</Label>
                 <NativeSelect
                   id="search-trip-type"
@@ -1046,7 +1103,7 @@ export function TravelSearchForm({
                   </NativeSelectOption>
                 </NativeSelect>
               </div>
-              <div {...hint(["railClass"], "space-y-2")}>
+              <div {...trainHint(["railClass"], "space-y-2")}>
                 <Label htmlFor="search-rail-class">{tt("railClass")}</Label>
                 <NativeSelect
                   id="search-rail-class"
@@ -1063,7 +1120,7 @@ export function TravelSearchForm({
               </div>
             </div>
 
-            <div {...hint(["origin"], "space-y-2")}>
+            <div {...trainHint(["origin"], "space-y-2")}>
               <Label htmlFor="search-origin">
                 {tt("origin")}
                 {requiredMark}
@@ -1074,7 +1131,7 @@ export function TravelSearchForm({
               </FieldError>
             </div>
 
-            <div {...hint(["destination"], "space-y-2")}>
+            <div {...trainHint(["destination"], "space-y-2")}>
               <Label htmlFor="search-destination">
                 {tt("destination")}
                 {requiredMark}
@@ -1083,7 +1140,7 @@ export function TravelSearchForm({
               {destinationError}
             </div>
 
-            <div {...hint(["departDate", "returnDate"], "space-y-2")}>
+            <div {...trainHint(["departDate", "returnDate"], "space-y-2")}>
               <Label htmlFor="search-dates">
                 {oneWay ? tt("departure") : tt("dates")}
               </Label>
@@ -1122,15 +1179,19 @@ export function TravelSearchForm({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div {...hint(["adults"])}>{numberField("adults", 1, 30)}</div>
-              <div {...hint(["children"])}>
+              <div {...trainHint(["adults"])}>
+                {numberField("adults", 1, 30)}
+              </div>
+              <div {...trainHint(["children"])}>
                 {numberField("children", 0, MAX_CHILDREN)}
               </div>
             </div>
 
-            {childAgeFields && <div {...hint(["children"])}>{childAgeFields}</div>}
+            {childAgeFields && (
+              <div {...trainHint(["children"])}>{childAgeFields}</div>
+            )}
 
-            <div {...hint(["directOnly"], "w-fit")}>
+            <div {...trainHint(["directOnly"], "w-fit")}>
               <label
                 htmlFor="search-train-direct-only"
                 className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"
@@ -1157,14 +1218,7 @@ export function TravelSearchForm({
               search={trainSearch}
               optionSearches={trainOptionSearches}
               unavailableText={tt("needBothPlaces")}
-              note={
-                <p
-                  className="text-muted-foreground text-xs"
-                  data-cy="train-providers-note"
-                >
-                  {tt("providersNote")}
-                </p>
-              }
+              note={providersNote}
               onProviderHover={setHintProvider}
             />
           ) : (

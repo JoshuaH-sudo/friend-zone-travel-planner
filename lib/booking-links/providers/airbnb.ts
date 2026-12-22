@@ -51,5 +51,6 @@ export const airbnbProvider = defineProvider({
   id: "airbnb",
   label: "Airbnb",
   baseUrl: "https://www.airbnb.com/s/homes",
+  fields: ["destination", "dates", "adults", "children", "price"],
   toParams: toAirbnbParams,
 });

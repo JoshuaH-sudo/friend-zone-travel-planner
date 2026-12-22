@@ -1,4 +1,4 @@
-import type { AccommodationSearch } from "./search";
+import type { AccommodationSearch, StayField } from "./search";
 
 /** A query value: a single value, a repeated key, or undefined to omit it. */
 export type QueryValue =
@@ -44,6 +44,8 @@ export type AccommodationProvider<P extends QueryParams = QueryParams> = {
   id: AccommodationProviderId;
   label: string;
   baseUrl: string;
+  /** The form fields its link carries; the user enters the rest there. */
+  fields: readonly StayField[];
   toParams: (search: AccommodationSearch) => P;
 };
 

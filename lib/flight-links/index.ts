@@ -9,7 +9,7 @@ import { expediaFlightsProvider } from "./providers/expedia";
 import { googleFlightsProvider } from "./providers/google-flights";
 import { kayakProvider, momondoProvider } from "./providers/kayak";
 import { skyscannerProvider } from "./providers/skyscanner";
-import type { FlightSearch } from "./search";
+import type { FlightField, FlightSearch } from "./search";
 
 export * from "./search";
 
@@ -18,6 +18,8 @@ export type FlightProvider = {
   label: string;
   /** True when the provider needs both airport codes for a link. */
   needsCodes: boolean;
+  /** The form fields its link carries; the user enters the rest there. */
+  fields: readonly FlightField[];
   build: (search: FlightSearch) => string | undefined;
 };
 
@@ -29,6 +31,10 @@ export const flightProviders: FlightProvider[] = [
   momondoProvider,
   expediaFlightsProvider,
 ];
+
+/** The form fields a provider's link carries, by provider id. */
+export const flightProviderFields: Record<string, readonly FlightField[]> =
+  Object.fromEntries(flightProviders.map((p) => [p.id, p.fields]));
 
 export type FlightProviderLink = {
   id: string;

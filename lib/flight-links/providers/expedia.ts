@@ -1,5 +1,5 @@
 import { buildUrl } from "@/lib/booking-links/url";
-import type { CabinClass, FlightSearch } from "../search";
+import type { CabinClass, FlightField, FlightSearch } from "../search";
 
 /**
  * Expedia flights: `https://www.expedia.com/Flights-Search`
@@ -74,6 +74,15 @@ export const expediaFlightsProvider = {
   id: "expedia-flights",
   label: "Expedia",
   needsCodes: false,
+  fields: [
+    "tripType",
+    "cabin",
+    "origin",
+    "destination",
+    "dates",
+    "adults",
+    "children",
+  ] satisfies FlightField[],
   build(search: FlightSearch): string {
     return buildUrl(
       "https://www.expedia.com/Flights-Search",

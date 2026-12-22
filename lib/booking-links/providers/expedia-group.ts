@@ -1,9 +1,10 @@
 import {
   hasPriceFilter,
   PRICE_RANGE,
+  STAY_FIELDS,
   type AccommodationSearch,
 } from "../search";
-import { defineProvider } from "../url";
+import { defineProvider, type AccommodationProviderId } from "../url";
 
 /**
  * Expedia Group hotel search, shared by Expedia (`/Hotel-Search`),
@@ -81,26 +82,43 @@ export function toExpediaGroupParams(
   return params;
 }
 
-export const expediaProvider = defineProvider({
-  id: "expedia",
-  label: "Expedia",
-  baseUrl: "https://www.expedia.com/Hotel-Search",
-  toParams: (search) =>
-    toExpediaGroupParams(search, { rooms: true, price: true }),
-});
+/** One Expedia Group site; its fields follow from the same options. */
+function expediaGroupProvider<Id extends AccommodationProviderId>(
+  id: Id,
+  label: string,
+  baseUrl: string,
+  options: ExpediaGroupOptions,
+) {
+  return defineProvider({
+    id,
+    label,
+    baseUrl,
+    fields: STAY_FIELDS.filter(
+      (field) =>
+        (field !== "rooms" || options.rooms) &&
+        (field !== "price" || options.price),
+    ),
+    toParams: (search) => toExpediaGroupParams(search, options),
+  });
+}
 
-export const hotelsComProvider = defineProvider({
-  id: "hotels",
-  label: "Hotels.com",
-  baseUrl: "https://www.hotels.com/Hotel-Search",
-  toParams: (search) =>
-    toExpediaGroupParams(search, { rooms: true, price: false }),
-});
+export const expediaProvider = expediaGroupProvider(
+  "expedia",
+  "Expedia",
+  "https://www.expedia.com/Hotel-Search",
+  { rooms: true, price: true },
+);
 
-export const vrboProvider = defineProvider({
-  id: "vrbo",
-  label: "Vrbo",
-  baseUrl: "https://www.vrbo.com/search",
-  toParams: (search) =>
-    toExpediaGroupParams(search, { rooms: false, price: true }),
-});
+export const hotelsComProvider = expediaGroupProvider(
+  "hotels",
+  "Hotels.com",
+  "https://www.hotels.com/Hotel-Search",
+  { rooms: true, price: false },
+);
+
+export const vrboProvider = expediaGroupProvider(
+  "vrbo",
+  "Vrbo",
+  "https://www.vrbo.com/search",
+  { rooms: false, price: true },
+);

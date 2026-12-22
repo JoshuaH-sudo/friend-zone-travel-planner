@@ -1,4 +1,4 @@
-import type { CabinClass, FlightSearch } from "../search";
+import type { CabinClass, FlightField, FlightSearch } from "../search";
 
 /**
  * Google Flights: `https://www.google.com/travel/flights`
@@ -49,6 +49,14 @@ export const googleFlightsProvider = {
   id: "google-flights",
   label: "Google Flights",
   needsCodes: false,
+  fields: [
+    "tripType",
+    "cabin",
+    "origin",
+    "destination",
+    "dates",
+    "directOnly",
+  ] satisfies FlightField[],
   build(search: FlightSearch): string {
     const url = new URL("https://www.google.com/travel/flights");
     url.searchParams.set("q", toGoogleFlightsParams(search).q);
