@@ -2,23 +2,38 @@
 
 ## Why
 
-The `claude-pr-review` workflow (CRT-17) runs `/simplify` and `/code-review --fix` in CI when a PR is ready, and auto-merges it when it's clean. It works, but it fixes things late. Each fix is a separate bot commit, and it comes from a fresh session that knows only the diff.
+The `claude-pr-review` workflow (CRT-17) runs `/simplify` and `/code-review --fix` in CI when a PR is ready, then auto-merges it when it's clean. In practice that's a second, slower loop: each CI run fixes a few more nits, pushes a bot commit, and the gate holds the PR on findings that a fresh session without context raises. On PR #81 it took three runs and still didn't merge.
 
-Most PRs here are opened by a Claude Code session, which has the full context of the change. If that session runs the same two passes before it hands the PR over, issues get fixed earlier and by the session that best understands them. CI then usually has nothing left to change. That means fewer bot commits and a faster path to auto-merge.
+Most PRs here are opened by a Claude Code session, which has the full context of the change. One `/simplify` and one `/code-review --fix` pass in that session is enough. After that, the PR should merge by itself once its other checks pass, with no further review loop.
 
 ## What Changes
 
-- **New Claude Code hook** in `.claude/settings.json`: a `PostToolUse` hook on `Bash` that runs `scripts/claude/pr-review-hook.sh`.
-  - It fires after a session successfully runs `gh pr create` (draft or not) or `gh pr ready`. It ignores everything else, including `gh pr ready --undo`.
+- **Remove the CI review**: delete `.github/workflows/claude-pr-review.yml` and `scripts/ci/pr-merge-gate.sh`. The `CLAUDE_CODE_OAUTH_TOKEN` secret is no longer used; the owner can delete it.
+- **Claude Code hook** (`PostToolUse` on `Bash`, `scripts/claude/pr-review-hook.sh`):
+  - It fires after a session successfully runs `gh pr create` (draft or not) or `gh pr ready`. It ignores everything else, including `gh pr ready --undo`, `--help` and `--dry-run`.
   - It tells Claude, as hook feedback, to:
-    - run `/simplify` and then `/code-review --fix` on the branch against its base;
-    - keep only fixes that pass the unit tests (lint is pre-existing broken, see design 3);
-    - commit with the same messages the CI workflow uses, push, and briefly report what changed.
-  - It doesn't fire twice for the same work. If every commit since the last review is a review-fix commit, it stays quiet. That covers `gh pr create --draft` followed later by `gh pr ready`.
-  - It never runs inside GitHub Actions, so it doesn't interfere with the CI workflow.
-  - It can be turned off for a session with `CLAUDE_PR_REVIEW_HOOK=off`, like the OpenSpec guard.
-- **The CI workflow stays as it is.** It is still the authoritative review and the only thing that merges. It covers PRs the hook can't see, such as PRs opened from the GitHub web page, Copilot, other tools, or a session without this repo's hooks.
-- **Docs**: the README "Automatic review and merge" section and `AGENTS.md` mention the local first pass.
+    - run `/simplify` and then `/code-review medium --fix` on the branch, once;
+    - keep only fixes that pass the unit tests (lint is broken on `main`, see design 3);
+    - commit as `chore: apply /simplify review` and `fix: apply /code-review findings`, and push;
+    - record the result with `pr-review-hook.sh --done`, passing the number of real bugs left unfixed and any owner-approval reasons;
+    - run `scripts/claude/pr-merge.sh`, and report.
+  - It doesn't review twice. If every commit since the last recorded review is a review-fix commit, it skips the review and only asks for the merge step. That covers `gh pr create --draft` followed later by `gh pr ready`.
+  - It can be turned off for a session with `CLAUDE_PR_REVIEW_HOOK=off`.
+- **New `scripts/claude/pr-merge.sh`** (the merge rules from the old gate, run locally). It squash-merges the PR only when all of these hold:
+  - the PR is open and **not a draft**;
+  - a review was recorded for the PR's current head commit, and it left **0 unfixed real bugs**;
+  - **no owner-approval rule applies**:
+    - migrations that drop or rename data;
+    - irreversible effects;
+    - no verified rollback.
+
+    The session's own judgment is passed in with `--done`. The same deterministic diff check as the old gate also applies: RxDB schema `version` or `migrationStrategies` changes, SQL `DROP`/`RENAME`/`TRUNCATE`, and files in `migrations/` or `supabase/`. When a rule applies, the script adds the `needs-owner-approval` label, @mentions the owner with the reasons, and doesn't merge.
+
+  - **every other check on the head commit has passed** (gitleaks, Vercel, …). It waits for them, up to 20 minutes.
+
+  It merges with `gh pr merge --squash --delete-branch --match-head-commit <sha>`. In every other case it doesn't merge, and it comments why on the PR. It fails closed.
+
+- **Docs**: README and `AGENTS.md` describe the hook and the local merge instead of the CI workflow. `add-pr-simplify-review` is marked as superseded by this change.
 
 ## Capabilities
 
@@ -28,17 +43,19 @@ Most PRs here are opened by a Claude Code session, which has the full context of
 
 ### Modified Capabilities
 
-- `agent-workflow`: Claude Code sessions run `/simplify` and `/code-review --fix` themselves after opening a PR or marking it ready.
+- `agent-workflow`: Claude Code sessions run one `/simplify` and one `/code-review --fix` pass after opening a PR or marking it ready, then auto-merge it when it's clean and its checks pass.
 
 ## Out of scope
 
-- Replacing or changing the CI workflow or the merge gate.
-- Merging from the hook. Auto-merge stays in CI.
-- Hooks for other agents (Copilot, Cursor, Codex). The CI workflow covers their PRs.
+- A second, independent review in CI.
+- PRs not opened or marked ready by a Claude Code session with this repo's hooks (GitHub web page, Copilot, other tools). Those are merged by hand.
+- Changing GitHub settings (auto-merge, branch protection). The script waits for checks itself.
 - Fixing the broken `bun run lint`. That is separate work.
 
 ## Impact
 
-- New: `scripts/claude/pr-review-hook.sh`.
+- Removed: `.github/workflows/claude-pr-review.yml`, `scripts/ci/pr-merge-gate.sh`.
+- New: `scripts/claude/pr-review-hook.sh`, `scripts/claude/pr-merge.sh`.
 - Changed: `.claude/settings.json`, `README.md`, `AGENTS.md`.
-- A Claude session that opens a PR spends a few more minutes and some extra usage on the two passes before it finishes. No app code, dependencies or data change.
+- A session that opens a ready PR, or marks one ready, stays busy until the checks finish and the PR merges, up to about 20 minutes. Drafts are reviewed but not merged until they're marked ready.
+- No app code, dependencies or data change.

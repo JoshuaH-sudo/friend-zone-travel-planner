@@ -1,5 +1,7 @@
 # Proposal
 
+> **Superseded** by `add-local-pr-review-hook`. The CI workflow (`claude-pr-review.yml`) and its merge gate were removed. The review now runs once in the Claude Code session that opens the PR, and that session merges it.
+
 ## Why
 
 Pull requests here are often written by agents. They tend to add new helpers, components or logic when the repo already has something that does the job. Reviewers then have to find the duplication by hand. CRT-17 asks for two things:
