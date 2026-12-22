@@ -18,7 +18,7 @@ export function fieldHintProps<F extends string>(
   return fields.some((field) => used.has(field))
     ? {
         className:
-          "relative after:pointer-events-none after:absolute after:-inset-1.5 after:rounded-xl after:bg-primary/10 after:ring-1 after:ring-primary/20",
+          "relative after:pointer-events-none after:absolute after:-inset-1.5 after:rounded-sm after:bg-primary/5 after:ring-1 after:ring-primary/10",
         "data-field-state": "used",
       }
     : {
