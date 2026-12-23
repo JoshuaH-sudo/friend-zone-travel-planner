@@ -1002,7 +1002,8 @@
   },
   "routes": {
     "title": "{count, plural, one {# Route} other {# Routen}}",
-    "planned": "Geplante Reihenfolge",
+    "favourite": "Als Favorit markieren",
+    "unfavourite": "Favorit entfernen",
     "booked": "Gebucht",
     "showAll": "Alle zeigen",
     "hideAll": "Alle ausblenden",

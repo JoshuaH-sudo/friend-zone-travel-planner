@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { useDatabase } from "@/lib/DatabaseProvider";
 import { useSettings } from "@/lib/SettingsProvider";
+import { patchBoard } from "@/lib/boards";
 import type { BoardDocument, SavedItemDocument } from "@/lib/rxdb-schema";
 import { displayName } from "@/components/research/format";
 import { samePlace } from "@/lib/saved-items/place";
@@ -10,7 +12,7 @@ import {
   boardNodes,
   derivedRoutes,
   markCheapest,
-  plannedRoute,
+  withFavourite,
 } from "@/lib/routes/routes";
 import { RoutesView } from "./RoutesView";
 
@@ -48,6 +50,7 @@ export function BoardRoutes({
   currency: string;
   onSelectItem: (id: string) => void;
 }) {
+  const db = useDatabase();
   const { homeAirport } = useSettings();
   const nodes = useMemo(
     () => boardNodes(board.places, boardStart(board.origin, homeAirport)),
@@ -62,8 +65,8 @@ export function BoardRoutes({
     [items, nodes, toDefault, board.travellers],
   );
   const routes = useMemo(
-    () => [plannedRoute(nodes), ...markCheapest(derived.routes)],
-    [nodes, derived.routes],
+    () => withFavourite(markCheapest(derived.routes), board.favouriteRouteKey),
+    [derived.routes, board.favouriteRouteKey],
   );
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
@@ -84,6 +87,9 @@ export function BoardRoutes({
         return item ? displayName(item) : undefined;
       }}
       onSelectStep={onSelectItem}
+      onFavourite={(key) => {
+        void patchBoard(db, board.id, { favouriteRouteKey: key });
+      }}
     />
   );
 }

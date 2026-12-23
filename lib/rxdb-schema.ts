@@ -17,6 +17,8 @@ export type TripDocument = {
   startLocation?: string;
   /** Optional CSS colour value used as the trip banner background (e.g. "#2d6a4f"). */
   bannerColor?: string;
+  /** Key of the route the user marked as their favourite. */
+  favouriteRouteKey?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -185,6 +187,8 @@ export type BoardDocument = {
   leadingPlaceId?: string;
   /** The trip the board was planned as. */
   tripId?: string;
+  /** Key of the route the user marked as their favourite. */
+  favouriteRouteKey?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -212,9 +216,12 @@ export type UserSettingsDocument = {
   homeAirport?: HomeAirport;
 };
 
+/** Derived route keys join one key per part, so they can be long. */
+export const ROUTE_KEY_MAX_LENGTH = 4000;
+
 // RxDB Schemas
 export const tripSchema: RxJsonSchema<TripDocument> = {
-  version: 4,
+  version: 5,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -244,6 +251,7 @@ export const tripSchema: RxJsonSchema<TripDocument> = {
       type: "string",
       maxLength: 30,
     },
+    favouriteRouteKey: { type: "string", maxLength: ROUTE_KEY_MAX_LENGTH },
     createdAt: {
       type: "number",
       multipleOf: 1,
@@ -586,7 +594,7 @@ const timestamp = {
 } as const;
 
 export const boardSchema: RxJsonSchema<BoardDocument> = {
-  version: 1,
+  version: 2,
   primaryKey: "id",
   type: "object",
   properties: {
@@ -619,6 +627,7 @@ export const boardSchema: RxJsonSchema<BoardDocument> = {
     },
     leadingPlaceId: { type: "string", maxLength: 100 },
     tripId: { type: "string", maxLength: 100, ref: "trips" },
+    favouriteRouteKey: { type: "string", maxLength: ROUTE_KEY_MAX_LENGTH },
     createdAt: timestamp,
     updatedAt: timestamp,
   },

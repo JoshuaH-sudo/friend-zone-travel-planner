@@ -116,6 +116,8 @@ async function createDatabase(): Promise<MyDatabase> {
         2: (oldDoc) => ({ ...oldDoc, startDate: undefined }),
         3: (oldDoc) => ({ ...oldDoc, startLocation: undefined }),
         4: (oldDoc) => ({ ...oldDoc, bannerColor: undefined }),
+        // v4 → v5: favouriteRouteKey is new and optional.
+        5: (oldDoc) => oldDoc,
       },
     },
     stops: {
@@ -183,6 +185,8 @@ async function createDatabase(): Promise<MyDatabase> {
       migrationStrategies: {
         // v0 → v1: places may have an airportCode.
         1: (oldDoc) => oldDoc,
+        // v1 → v2: favouriteRouteKey is new and optional.
+        2: (oldDoc) => oldDoc,
       },
     },
     settings: {
