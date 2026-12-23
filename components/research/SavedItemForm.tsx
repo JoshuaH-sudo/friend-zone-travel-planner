@@ -22,10 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { placeOf, samePlace } from "@/lib/saved-items/place";
-import { newPlace, patchBoard } from "@/lib/boards";
-import { BOARD_MAX_PLACES } from "@/lib/rxdb-schema";
-import { toast } from "sonner";
+import { placeOf } from "@/lib/saved-items/place";
 import {
   flightDraft,
   flightFromDraft,
@@ -41,7 +38,7 @@ import {
   text,
   type SavedItemChanges,
 } from "@/lib/saved-items/changes";
-import { useBoards } from "./hooks";
+import { useBoards, useCreateBoardPlace } from "./hooks";
 import { FlightFields } from "./FlightFields";
 import type {
   SavedItemDocument,
@@ -82,7 +79,6 @@ export function SavedItemForm({
   const t = useTranslations("research");
   const { defaultCurrency, timezone } = useSettings();
   const db = useDatabase();
-  const tb = useTranslations("boards.search");
   const boards = useBoards(db);
   const [draft, setDraft] = useState<Draft>(() => {
     const dates = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
@@ -105,17 +101,7 @@ export function SavedItemForm({
   });
   const board = boards.find((b) => b.id === draft.boardId);
 
-  /** Add a place to the item's board from a flight's From or To. */
-  const createPlace = (name: string) => {
-    if (!board || board.places.length >= BOARD_MAX_PLACES) return;
-    if (board.places.some((p) => samePlace(p.name, name))) return;
-    patchBoard(db, board.id, { places: [...board.places, newPlace(name)] })
-      .then(() => toast.success(tb("placeAdded", { name: name.trim() })))
-      .catch((error) => {
-        console.error(error);
-        toast.error(tb("saveError"));
-      });
-  };
+  const createPlace = useCreateBoardPlace(db, board);
   const isNote = draft.kind === "note";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -310,7 +296,7 @@ export function SavedItemForm({
                 <FlightFields
                   idPrefix={id("flight")}
                   places={board?.places}
-                  onCreatePlace={board ? createPlace : undefined}
+                  onCreatePlace={createPlace}
                   value={draft.flight}
                   onChange={(flight) => set("flight", flight)}
                 />

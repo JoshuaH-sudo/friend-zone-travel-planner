@@ -322,6 +322,28 @@ describe("Boards", () => {
       cy.get("[data-cy=item-panel-dates]").should("contain", "13").and("contain", "15");
     });
 
+    it("keeps the edit when Escape closes a calendar, saves when focus leaves", () => {
+      freshApp("/app");
+      seedBoard(whereToInMay);
+      boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
+      cy.get("[data-cy=field-dates-edit]").click();
+      cy.get("[data-cy=item-panel-dates-input]").click();
+      cy.get(`[data-day="${may(13)}"]:not([data-outside]) button`).click();
+      cy.get(`[data-day="${may(15)}"]:not([data-outside]) button`).click();
+      cy.get("body").type("{esc}");
+      cy.get("[data-day]").should("not.exist");
+      cy.get("[data-cy=item-panel-dates-input]")
+        .should("have.attr", "data-from", may(13))
+        .and("have.attr", "data-to", may(15));
+
+      // Tabbing out of the field saves it.
+      cy.get("[data-cy=item-panel-dates-input]").focus();
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should("have.attr", "data-cy", "field-board-edit");
+      cy.get("[data-cy=item-panel-dates-input]").should("not.exist");
+      cy.get("[data-cy=item-panel-dates]").should("contain", "13").and("contain", "15");
+    });
+
     it("moves an item from Porto to Lisbon from the row menu → both summaries update", () => {
       freshApp("/app");
       seedBoard(whereToInMay);

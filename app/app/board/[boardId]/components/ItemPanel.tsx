@@ -30,6 +30,8 @@ import { InlineField } from "@/components/research/InlineField";
 import { displayName } from "@/components/research/format";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useSettings } from "@/lib/SettingsProvider";
+import { useDatabase } from "@/lib/DatabaseProvider";
+import { useCreateBoardPlace } from "@/components/research/hooks";
 import {
   LINK_KINDS,
   basesFor,
@@ -81,6 +83,7 @@ function ItemDetails({
   const tr = useTranslations("research");
   const locale = useLocale();
   const { defaultCurrency, timezone } = useSettings();
+  const createPlace = useCreateBoardPlace(useDatabase(), board);
   const price = useShortPrice()(item);
   // One field is open at a time.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -361,6 +364,7 @@ function ItemDetails({
                     <FlightFields
                       idPrefix={id("flight")}
                       places={board.places}
+                      onCreatePlace={createPlace}
                       value={draft}
                       onChange={setDraft}
                     />

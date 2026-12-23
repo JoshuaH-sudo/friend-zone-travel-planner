@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -29,9 +30,10 @@ export type InlineEditor<T> = {
 /**
  * A value shown as text with a pencil beside it. The pencil swaps the text
  * for `editor`, which edits a draft. The draft saves when the user clicks
- * away or presses Enter in a single-line input, and is discarded with
- * Escape. `openId` and `onOpenChange` are shared by a group of fields so
- * only one is open at a time.
+ * away, moves focus out of the field, opens another field or closes the
+ * panel, or presses Enter in a single-line input; Escape discards it.
+ * `openId` and `onOpenChange` are shared by a group of fields so only one
+ * is open at a time.
  */
 export function InlineField<T>({
   id,
@@ -64,50 +66,79 @@ export function InlineField<T>({
   const [draft, setDraftState] = useState<T>();
   const fieldRef = useRef<HTMLDivElement>(null);
   const pencilRef = useRef<HTMLButtonElement>(null);
+  /** The draft while the field is open, and the value it started from. */
   const draftRef = useRef<{ start: T; current: T } | undefined>(undefined);
   const focusPencil = useRef(false);
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
 
   const setDraft = (next: T) => {
     if (draftRef.current) draftRef.current.current = next;
     setDraftState(next);
   };
 
-  const close = (returnFocus: boolean) => {
+  /** Save the open draft, when it changed. Safe to call more than once. */
+  const commitRef = useRef(() => {});
+  commitRef.current = () => {
+    const drafts = draftRef.current;
     draftRef.current = undefined;
-    focusPencil.current = returnFocus;
-    onOpenChange(null);
+    if (!drafts) return;
+    if (JSON.stringify(drafts.current) === JSON.stringify(drafts.start)) return;
+    Promise.resolve(onSaveRef.current(drafts.current)).catch((error) =>
+      console.error(error),
+    );
   };
 
-  const save = (value?: T, returnFocus = true) => {
-    const drafts = draftRef.current;
-    if (!drafts) return;
-    const next = value === undefined ? drafts.current : value;
-    close(returnFocus);
-    if (JSON.stringify(next) === JSON.stringify(drafts.start)) return;
-    Promise.resolve(onSave(next)).catch((error) => console.error(error));
+  /** Save (or with `discard`, drop) the draft and show the text again. */
+  const close = ({ discard = false, returnFocus = true } = {}) => {
+    if (discard) draftRef.current = undefined;
+    commitRef.current();
+    focusPencil.current = returnFocus;
+    if (openId === id) onOpenChange(null);
+  };
+
+  const save = (value?: T) => {
+    if (value !== undefined && draftRef.current) draftRef.current.current = value;
+    close();
   };
 
   // Clicking anywhere outside the field (including another field's pencil)
-  // saves it.
-  const saveRef = useRef(save);
-  saveRef.current = save;
+  // saves it. A click, unlike a pointerdown, isn't sent when a touch turns
+  // into a scroll, and lands on the pencil before the editor collapses.
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  /** A pointer is pressed: its click, not the focus change, saves. */
+  const pressed = useRef(false);
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
+    const onPointerDown = () => (pressed.current = true);
+    const onPointerEnd = () => setTimeout(() => (pressed.current = false));
+    const onClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
       if (!target || fieldRef.current?.contains(target)) return;
       if (target.closest(POPUPS)) return;
-      saveRef.current(undefined, false);
+      closeRef.current({ returnFocus: false });
     };
     document.addEventListener("pointerdown", onPointerDown, true);
-    return () =>
+    document.addEventListener("pointerup", onPointerEnd, true);
+    document.addEventListener("pointercancel", onPointerEnd, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      pressed.current = false;
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerEnd, true);
+      document.removeEventListener("pointercancel", onPointerEnd, true);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [open]);
 
-  // Another field opened, or the item changed: drop this field's draft.
+  // Another field opened (by mouse or keyboard): save this one's draft.
   useEffect(() => {
-    if (!open) draftRef.current = undefined;
+    if (!open) commitRef.current();
   }, [open]);
+
+  // The panel closed or showed another item: save the draft.
+  useEffect(() => () => commitRef.current(), []);
 
   useEffect(() => {
     if (!open && focusPencil.current) {
@@ -123,14 +154,27 @@ export function InlineField<T>({
     onOpenChange(id);
   };
 
+  /** Focus moving out of the field (not into its popups) saves it. */
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Element | null;
+    if (pressed.current || !next) return;
+    if (fieldRef.current?.contains(next) || next.closest(POPUPS)) return;
+    close({ returnFocus: false });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Keys confirming an input method's text, or handled by a popup or a
+    // list (closing a calendar or suggestions), aren't for the field.
+    if (event.nativeEvent.isComposing || event.defaultPrevented) return;
+    const target = event.target as HTMLElement;
+    if (target.closest(POPUPS)) return;
     if (event.key === "Escape") {
+      if (document.querySelector(POPUPS)) return;
       event.stopPropagation();
       event.preventDefault();
-      close(true);
+      close({ discard: true });
       return;
     }
-    const target = event.target as HTMLElement;
     if (
       event.key === "Enter" &&
       target.tagName === "INPUT" &&
@@ -157,7 +201,7 @@ export function InlineField<T>({
         <span>{label}</span>
       </div>
       {open && editor && draft !== undefined ? (
-        <div onKeyDown={onKeyDown} data-cy={`field-${id}-editor`}>
+        <div onKeyDown={onKeyDown} onBlur={onBlur} data-cy={`field-${id}-editor`}>
           {editor({ draft, setDraft, save: (value) => save(value) })}
         </div>
       ) : (
