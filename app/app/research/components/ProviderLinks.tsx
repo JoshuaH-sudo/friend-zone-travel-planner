@@ -1,6 +1,6 @@
 "use client";
 
-import type { FocusEvent, ReactNode } from "react";
+import { useEffect, type FocusEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, RotateCcw, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,8 +55,10 @@ export function ProviderLinks<S>({
 }) {
   const t = useTranslations("search");
   const providerList = useProviderList(catalog, search);
-  // Removing a provider unmounts its pill under the pointer, so neither
-  // mouseleave nor blur fires: end the hover here.
+  // A link can unmount under the pointer, when its provider is removed or
+  // the whole list goes (the destination is cleared, the tab changes), and
+  // then neither mouseleave nor blur fires: end the hover in both cases.
+  useEffect(() => () => onProviderHover?.(null), [onProviderHover]);
   const list = {
     ...providerList,
     remove: (id: string) => {
@@ -131,10 +133,7 @@ export function ProviderLinks<S>({
  * Report a provider as hovered or focused while the pointer or focus is
  * inside its pill or row, and as left when both are gone.
  */
-function hoverProps(
-  id: string,
-  onProviderHover?: (id: string | null) => void,
-) {
+function hoverProps(id: string, onProviderHover?: (id: string | null) => void) {
   if (!onProviderHover) return {};
   return {
     onMouseEnter: () => onProviderHover(id),

@@ -1,6 +1,7 @@
 import {
   hasPriceFilter,
   PRICE_RANGE,
+  STAY_FIELDS,
   type AccommodationSearch,
 } from "../search";
 import { defineProvider } from "../url";
@@ -62,5 +63,6 @@ export const bookingProvider = defineProvider({
   id: "booking",
   label: "Booking.com",
   baseUrl: "https://www.booking.com/searchresults.html",
+  fields: STAY_FIELDS,
   toParams: toBookingParams,
 });

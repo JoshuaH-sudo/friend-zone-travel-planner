@@ -37,6 +37,23 @@ export type FlightSearch = {
   directOnly: boolean;
 };
 
+/**
+ * The flights form fields a provider's link can carry, in form order. A
+ * place counts as used whether the link takes its name or its airport
+ * code. Each provider lists the ones it uses in `fields`.
+ */
+export const FLIGHT_FIELDS = [
+  "tripType",
+  "cabin",
+  "origin",
+  "destination",
+  "dates",
+  "adults",
+  "children",
+  "directOnly",
+] as const;
+export type FlightField = (typeof FLIGHT_FIELDS)[number];
+
 /** Raw form values, which may be empty, NaN or out of range. */
 export type FlightSearchInput = {
   origin: string;

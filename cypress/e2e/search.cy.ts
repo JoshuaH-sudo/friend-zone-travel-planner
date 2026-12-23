@@ -282,6 +282,55 @@ describe("Search page", () => {
       });
   });
 
+  it("highlights the fields a stay provider's link fills in on hover", () => {
+    visitSearch();
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
+    cy.get("[data-cy=stay-providers-note]").should("be.visible");
+    cy.get("[data-field-state]").should("not.exist");
+    const item = (id: string) =>
+      cy.get(`[data-cy=provider-item][data-provider=${id}]`);
+    const state = (selector: string, expected: "used" | "unused") =>
+      cy
+        .get(selector)
+        .closest("[data-field-state]")
+        .should("have.attr", "data-field-state", expected);
+
+    // Google Hotels only takes the destination and dates.
+    item("google").trigger("mouseover");
+    state("[data-cy=search-destination-input]", "used");
+    state(searchDates, "used");
+    state("[data-cy=search-adults-input]", "unused");
+    state("[data-cy=search-rooms-input]", "unused");
+    state("[data-cy=search-price-slider]", "unused");
+    item("google").trigger("mouseout");
+    cy.get("[data-field-state]").should("not.exist");
+
+    // Hotels.com takes rooms but not the price.
+    item("hotels").trigger("mouseover");
+    state("[data-cy=search-rooms-input]", "used");
+    state("[data-cy=search-price-slider]", "unused");
+    item("hotels").trigger("mouseout");
+
+    // Keyboard focus does the same.
+    cy.get("[data-cy=provider-link-booking]").focus();
+    state("[data-cy=search-price-slider]", "used");
+    cy.get("[data-cy=provider-link-booking]").blur();
+    cy.get("[data-field-state]").should("not.exist");
+  });
+
+  it("ends the field hint when the links go away under the pointer", () => {
+    visitSearch();
+    cy.get("[data-cy=search-destination-input]").type("Lisbon{esc}");
+    cy.get("[data-cy=provider-item][data-provider=google]").trigger(
+      "mouseover",
+    );
+    cy.get("[data-field-state]").should("exist");
+    // Clearing the destination swaps the links for a placeholder.
+    cy.get("[data-cy=search-destination-input]").clear();
+    cy.get("[data-cy=provider-links-need-destination]").should("be.visible");
+    cy.get("[data-field-state]").should("not.exist");
+  });
+
   it("adds the price range to the Airbnb, Booking.com, Expedia, Vrbo and Trip.com links only", () => {
     visitSearch();
     typeDestination();

@@ -16,7 +16,7 @@ import {
 } from "./providers/expedia-group";
 import { googleHotelsProvider } from "./providers/google-hotels";
 import { tripComProvider } from "./providers/trip-com";
-import type { AccommodationSearch } from "./search";
+import type { AccommodationSearch, StayField } from "./search";
 import {
   buildUrl,
   type AccommodationProvider,
@@ -47,6 +47,10 @@ export const accommodationProviders: AccommodationProvider[] = [
   tripComProvider,
   googleHotelsProvider,
 ];
+
+/** The form fields a provider's link carries, by provider id. */
+export const accommodationProviderFields: Record<string, readonly StayField[]> =
+  Object.fromEntries(accommodationProviders.map((p) => [p.id, p.fields]));
 
 export function buildAccommodationLinks(
   search: AccommodationSearch,

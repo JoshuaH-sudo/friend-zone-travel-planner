@@ -499,6 +499,7 @@
     "childAge": "Alter von Kind {number}",
     "resultsTitle": "Suche öffnen",
     "resultsDescription": "Jeder Link öffnet die Ergebnisse des Anbieters mit deinen Angaben.",
+    "providersNote": "Nicht jede Seite übernimmt alle Angaben. Fahre über eine Seite, um zu sehen, welche Felder ihr Link ausfüllt.",
     "openProvider": "Auf {provider} suchen",
     "opensInNewTab": "(öffnet in einem neuen Tab)",
     "errors": {
@@ -669,8 +670,7 @@
       "errors": {
         "originRequired": "Gib deinen Startort ein."
       },
-      "directOnly": "Nur Direktverbindungen",
-      "providersNote": "Nicht jede Seite übernimmt alle Angaben. Fahre über eine Seite, um zu sehen, welche Felder ihr Link ausfüllt."
+      "directOnly": "Nur Direktverbindungen"
     }
   },
   "dateRangePicker": {
