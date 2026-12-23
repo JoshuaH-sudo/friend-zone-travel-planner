@@ -93,12 +93,20 @@ describe("Routes", () => {
     openRoutes();
 
     rows().first().should("contain", "$980");
+    const colourOf = (cost: string) =>
+      cy.contains("[data-cy=route-row]", cost).find("[data-cy=route-toggle]")
+        .invoke("css", "accent-color");
+    colourOf("$980").then((before) => {
+      cy.wrap(before).as("colour980");
+    });
     cy.contains("[data-cy=route-row]", "$1,000").should("have.attr", "data-shown", "false")
       .find("[data-cy=route-favourite]").should("have.attr", "aria-pressed", "false").click();
     rows().first().should("contain", "$1,000")
       .and("have.attr", "data-favourite", "true")
       .and("have.attr", "data-shown", "true");
     rows().first().find("[data-cy=route-favourite]").should("have.attr", "aria-pressed", "true");
+    // Starring doesn't recolour the other routes.
+    cy.get<string>("@colour980").then((before) => colourOf("$980").should("eq", before));
 
     // Kept on the board; shown by default when nothing is remembered.
     cy.window().then((win) => {
