@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { newPlace, patchBoard } from "@/lib/boards";
+import { samePlace } from "@/lib/saved-items/place";
+import { BOARD_MAX_PLACES } from "@/lib/rxdb-schema";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useExchangeRates } from "@/lib/useExchangeRates";
 import { convert } from "@/lib/format";
@@ -78,4 +83,26 @@ export function useConverter() {
     [defaultCurrency, rates],
   );
   return { toDefault, currency: defaultCurrency };
+}
+
+/**
+ * Add a place to a board from a flight's From or To, unless the board
+ * already has it. Undefined without a board or when the board is full, so
+ * the fields offer no add button.
+ */
+export function useCreateBoardPlace(
+  db: MyDatabase,
+  board: Pick<BoardDocument, "id" | "places"> | undefined,
+) {
+  const t = useTranslations("boards.search");
+  if (!board || board.places.length >= BOARD_MAX_PLACES) return undefined;
+  return (name: string) => {
+    if (board.places.some((p) => samePlace(p.name, name))) return;
+    patchBoard(db, board.id, { places: [...board.places, newPlace(name)] })
+      .then(() => toast.success(t("placeAdded", { name: name.trim() })))
+      .catch((error) => {
+        console.error(error);
+        toast.error(t("saveError"));
+      });
+  };
 }

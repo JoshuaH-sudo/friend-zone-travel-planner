@@ -22,7 +22,8 @@ import { estimateOf, sectionsOf } from "@/lib/saved-items/sort";
 import { cn } from "@/lib/utils";
 import { PasteBar } from "@/components/research/PasteBar";
 import { SavedItemRow } from "@/components/research/SavedItemRow";
-import { SavedItemForm, type SavedItemChanges } from "@/components/research/SavedItemForm";
+import { SavedItemForm } from "@/components/research/SavedItemForm";
+import type { SavedItemChanges } from "@/lib/saved-items/changes";
 import { BookItemDialog, isBookable } from "./BookItemDialog";
 import { money } from "@/components/research/format";
 

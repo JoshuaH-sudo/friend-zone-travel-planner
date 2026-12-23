@@ -6,10 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { CurrencySelect } from "@/components/ui/currency-select";
-import { DatePicker } from "@/components/ui/date-picker";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -22,68 +18,33 @@ import {
 } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/SettingsProvider";
 import { useDatabase } from "@/lib/DatabaseProvider";
-import { flightPlaceId, placeOf, samePlace } from "@/lib/saved-items/place";
-import { newPlace, patchBoard } from "@/lib/boards";
-import { BOARD_MAX_PLACES } from "@/lib/rxdb-schema";
-import { toast } from "sonner";
+import { placeOf } from "@/lib/saved-items/place";
 import {
-  flightDates,
   flightDraft,
   flightFromDraft,
   type FlightDraft,
 } from "@/lib/saved-items/flight";
-import { useBoards } from "./hooks";
+import {
+  LINK_KINDS,
+  basesFor,
+  basisFor,
+  dateChanges,
+  datesFor,
+  flightChanges,
+  priceChanges,
+  text,
+  type SavedItemChanges,
+} from "@/lib/saved-items/changes";
+import { useBoards, useCreateBoardPlace } from "./hooks";
 import { FlightFields } from "./FlightFields";
+import { ItemDateFields } from "./ItemDateFields";
+import { PriceFields } from "./PriceFields";
 import type {
   SavedItemDocument,
   SavedItemKind,
   SavedItemPriceBasis,
 } from "@/lib/rxdb-schema";
 
-/** The fields the edit form changes; undefined clears a field. */
-export type SavedItemChanges = Pick<
-  SavedItemDocument,
-  | "kind"
-  | "name"
-  | "notes"
-  | "price"
-  | "currency"
-  | "priceBasis"
-  | "startDate"
-  | "endDate"
-  | "boardId"
-  | "placeId"
-  | "placePinned"
-  | "flight"
->;
-
-const LINK_KINDS: Exclude<SavedItemKind, "note">[] = [
-  "stay",
-  "flight",
-  "train",
-  "activity",
-  "link",
-];
-
-/** Price bases offered for a kind: per night for stays, else per person. */
-export function basesFor(kind: SavedItemKind): SavedItemPriceBasis[] {
-  return kind === "stay" ? ["night", "total"] : ["person", "total"];
-}
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Dates in the shape the kind's pickers use. */
-function datesFor(kind: SavedItemKind, start: string, end: string) {
-  if (kind === "flight" || kind === "train") {
-    const withTime = (v: string) => (DATE_ONLY.test(v) ? `${v}T12:00` : v);
-    return { start: start && withTime(start), end: end && withTime(end) };
-  }
-  if (kind === "activity") return { start: start.slice(0, 10), end: "" };
-  if (kind === "stay") {
-    return { start: start.slice(0, 10), end: end.slice(0, 10) };
-  }
-  return { start: "", end: "" };
-}
 
 type Draft = {
   kind: SavedItemKind;
@@ -116,7 +77,6 @@ export function SavedItemForm({
   const t = useTranslations("research");
   const { defaultCurrency, timezone } = useSettings();
   const db = useDatabase();
-  const tb = useTranslations("boards.search");
   const boards = useBoards(db);
   const [draft, setDraft] = useState<Draft>(() => {
     const dates = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
@@ -139,17 +99,7 @@ export function SavedItemForm({
   });
   const board = boards.find((b) => b.id === draft.boardId);
 
-  /** Add a place to the item's board from a flight's From or To. */
-  const createPlace = (name: string) => {
-    if (!board || board.places.length >= BOARD_MAX_PLACES) return;
-    if (board.places.some((p) => samePlace(p.name, name))) return;
-    patchBoard(db, board.id, { places: [...board.places, newPlace(name)] })
-      .then(() => toast.success(tb("placeAdded", { name: name.trim() })))
-      .catch((error) => {
-        console.error(error);
-        toast.error(tb("saveError"));
-      });
-  };
+  const createPlace = useCreateBoardPlace(db, board);
   const isNote = draft.kind === "note";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -161,9 +111,7 @@ export function SavedItemForm({
       return {
         ...d,
         kind,
-        priceBasis: basesFor(kind).includes(d.priceBasis)
-          ? d.priceBasis
-          : basesFor(kind)[0],
+        priceBasis: basisFor(kind, d.priceBasis),
         start: dates.start,
         end: dates.end,
         // A flight starts from the dates the other kind had.
@@ -186,7 +134,6 @@ export function SavedItemForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const text = (v: string) => v.trim() || undefined;
     const placeId =
       board && board.places.some((p) => p.id === draft.placeId)
         ? draft.placeId
@@ -210,50 +157,23 @@ export function SavedItemForm({
       onOpenChange(false);
       return;
     }
-    const number = draft.price.trim() ? Number(draft.price) : NaN;
-    const price =
-      Number.isFinite(number) && number >= 0
-        ? Math.round(number * 100) / 100
-        : undefined;
-    if (draft.kind === "flight") {
-      const flight = flightFromDraft(draft.flight);
-      const dates = flightDates(flight);
-      // With no place chosen, a flight goes under the place it flies to.
-      if (board && !where.placeId && !where.placePinned) {
-        where.placeId = flightPlaceId(flight, board.places);
-      }
-      await onSave({
-        kind: "flight",
-        name: text(draft.name),
-        notes: text(draft.notes),
-        price,
-        currency:
-          price !== undefined ? draft.currency || defaultCurrency : undefined,
-        priceBasis: price !== undefined ? draft.priceBasis : undefined,
-        startDate: dates.start,
-        endDate: dates.end,
-        flight,
-        ...where,
-      });
-      onOpenChange(false);
-      return;
-    }
-    // A stay's check-out has to be after check-in; an arrival after departure.
-    const end =
-      draft.end && (!draft.start || draft.end > draft.start)
-        ? draft.end
-        : undefined;
+    const price = priceChanges(
+      draft.price,
+      draft.currency,
+      draft.priceBasis,
+      defaultCurrency,
+    );
+    const dates =
+      draft.kind === "flight"
+        ? flightChanges(flightFromDraft(draft.flight), where, board?.places)
+        : { flight: undefined, ...dateChanges(draft.kind, draft.start, draft.end) };
     await onSave({
       kind: draft.kind,
       name: text(draft.name),
       notes: text(draft.notes),
-      price,
-      currency: price !== undefined ? draft.currency || defaultCurrency : undefined,
-      priceBasis: price !== undefined ? draft.priceBasis : undefined,
-      startDate: text(draft.start),
-      endDate: draft.kind === "activity" ? undefined : end,
-      flight: undefined,
+      ...price,
       ...where,
+      ...dates,
     });
     onOpenChange(false);
   };
@@ -310,112 +230,59 @@ export function SavedItemForm({
               </div>
               <div className="space-y-1">
                 <Label htmlFor={id("price")}>{t("form.price")}</Label>
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    id={id("price")}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    value={draft.price}
-                    onChange={(e) => set("price", e.target.value)}
-                    placeholder={t("form.pricePlaceholder")}
-                    className="w-28"
-                    data-cy="saved-item-form-price"
-                  />
-                  <div className="w-28" data-cy="saved-item-form-currency">
-                    <CurrencySelect
-                      name={id("currency")}
-                      value={draft.currency}
-                      onValueChange={(value) => value && set("currency", value)}
-                      placeholder={t("form.currency")}
-                    />
-                  </div>
-                  <NativeSelect
-                    aria-label={t("form.basis")}
-                    value={draft.priceBasis}
-                    onChange={(e) =>
-                      set("priceBasis", e.target.value as SavedItemPriceBasis)
-                    }
-                    data-cy="saved-item-form-basis"
-                  >
-                    {basesFor(draft.kind).map((basis) => (
-                      <NativeSelectOption key={basis} value={basis}>
-                        {t(
-                          basis === "night"
-                            ? "form.basisNight"
-                            : basis === "person"
-                              ? "form.basisPerson"
-                              : "form.basisTotal",
-                        )}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </div>
+                <PriceFields
+                  id={id("price")}
+                  kind={draft.kind}
+                  value={{
+                    amount: draft.price,
+                    currency: draft.currency,
+                    basis: draft.priceBasis,
+                  }}
+                  onChange={(price) =>
+                    setDraft((d) => ({
+                      ...d,
+                      price: price.amount,
+                      currency: price.currency,
+                      priceBasis: price.basis,
+                    }))
+                  }
+                  dataCy="saved-item-form"
+                />
               </div>
-              {draft.kind === "stay" && (
+              {(draft.kind === "stay" || draft.kind === "activity") && (
                 <div className="space-y-1">
-                  <Label htmlFor={id("dates")}>{t("form.stayDates")}</Label>
-                  <DateRangePicker
+                  <Label htmlFor={id("dates")}>
+                    {t(draft.kind === "stay" ? "form.stayDates" : "form.date")}
+                  </Label>
+                  <ItemDateFields
                     id={id("dates")}
-                    from={draft.start}
-                    to={draft.end}
-                    onChange={({ from, to }) =>
-                      setDraft((d) => ({ ...d, start: from, end: to }))
+                    kind={draft.kind}
+                    value={{ start: draft.start, end: draft.end }}
+                    onChange={(dates) => setDraft((d) => ({ ...d, ...dates }))}
+                    dataCy={
+                      draft.kind === "stay"
+                        ? "saved-item-form-dates"
+                        : "saved-item-form-date"
                     }
-                    placeholder={t("form.datePlaceholder")}
-                    data-cy="saved-item-form-dates"
                   />
                 </div>
+              )}
+              {draft.kind === "train" && (
+                <ItemDateFields
+                  id={id("dates")}
+                  kind="train"
+                  value={{ start: draft.start, end: draft.end }}
+                  onChange={(dates) => setDraft((d) => ({ ...d, ...dates }))}
+                />
               )}
               {draft.kind === "flight" && (
                 <FlightFields
                   idPrefix={id("flight")}
                   places={board?.places}
-                  onCreatePlace={
-                    board && board.places.length < BOARD_MAX_PLACES
-                      ? createPlace
-                      : undefined
-                  }
+                  onCreatePlace={createPlace}
                   value={draft.flight}
                   onChange={(flight) => set("flight", flight)}
                 />
-              )}
-              {draft.kind === "train" && (
-                <div className="flex flex-col gap-4 sm:flex-row">
-                  <div className="space-y-1">
-                    <Label htmlFor={id("departure")}>
-                      {t("form.departure")}
-                    </Label>
-                    <DateTimePicker
-                      id={id("departure")}
-                      value={draft.start || undefined}
-                      onChange={(value) => set("start", value)}
-                      placeholder={t("form.datePlaceholder")}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor={id("arrival")}>{t("form.arrival")}</Label>
-                    <DateTimePicker
-                      id={id("arrival")}
-                      value={draft.end || undefined}
-                      onChange={(value) => set("end", value)}
-                      placeholder={t("form.datePlaceholder")}
-                    />
-                  </div>
-                </div>
-              )}
-              {draft.kind === "activity" && (
-                <div className="space-y-1">
-                  <Label htmlFor={id("date")}>{t("form.date")}</Label>
-                  <DatePicker
-                    id={id("date")}
-                    value={draft.start}
-                    onChange={(value) => set("start", value)}
-                    placeholder={t("form.datePlaceholder")}
-                    data-cy="saved-item-form-date"
-                  />
-                </div>
               )}
               <div className="space-y-1">
                 <Label htmlFor={id("notes")}>{t("form.notes")}</Label>

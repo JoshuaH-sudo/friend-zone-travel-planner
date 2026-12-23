@@ -10,10 +10,8 @@ import {
 } from "@/components/ui/native-select";
 import { SourceLine, useShortPrice } from "@/components/research/ItemCard";
 import { displayName } from "@/components/research/format";
-import {
-  SavedItemForm,
-  type SavedItemChanges,
-} from "@/components/research/SavedItemForm";
+import { SavedItemForm } from "@/components/research/SavedItemForm";
+import type { SavedItemChanges } from "@/lib/saved-items/changes";
 import { useBoards, useInboxItems } from "@/components/research/hooks";
 import { SaveBox } from "@/components/library/SaveBox";
 import { Button } from "@/components/ui/button";

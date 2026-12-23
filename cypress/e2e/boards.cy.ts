@@ -237,10 +237,11 @@ describe("Boards", () => {
     const editPorto = () => {
       boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
       cy.get("[data-cy=item-panel-name]").should("have.text", "Ribeira riverside flat");
-      cy.get("[data-cy=item-panel-edit]").click();
-      cy.get("[data-cy=saved-item-form-price]").clear().type("100");
-      cy.get("[data-cy=saved-item-form-save]").click();
-      cy.get("[data-cy=saved-item-form]").should("not.exist");
+      cy.get("[data-cy=field-price-edit]").click();
+      cy.get("[data-cy=item-panel-edit-price]").clear().type("100");
+      // Clicking away saves the field.
+      cy.get("[data-cy=item-panel-name]").click();
+      cy.get("[data-cy=item-panel-edit-price]").should("not.exist");
       cy.get("[data-cy=item-panel-price]").should("have.text", "$100 / night");
     };
 
@@ -270,6 +271,79 @@ describe("Boards", () => {
       cy.get("[data-cy=compare-row-estimate] td[data-place=Porto]").should("contain", "$222");
     });
 
+    it("shows values as text and edits them in place, one at a time", () => {
+      freshApp("/app");
+      seedBoard(whereToInMay);
+      boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
+      cy.get("[data-cy=item-panel] select").should("not.exist");
+      cy.get("[data-cy=item-panel-status]").should("have.text", "Idea");
+
+      // Enter saves the name.
+      cy.get("[data-cy=field-name-edit]").click();
+      cy.get("[data-cy=field-name-editor] input").clear().type("River flat{enter}");
+      cy.get("[data-cy=item-panel-name]").should("have.text", "River flat");
+      cy.focused().should("have.attr", "data-cy", "field-name-edit");
+
+      // Escape discards.
+      cy.get("[data-cy=field-name-edit]").click();
+      cy.get("[data-cy=field-name-editor] input").clear().type("Nope{esc}");
+      cy.get("[data-cy=item-panel-name]").should("have.text", "River flat");
+
+      // Opening another field saves the open one.
+      cy.get("[data-cy=field-notes-edit]").click();
+      cy.get("[data-cy=item-panel-notes-input]").type("Balcony over the river");
+      cy.get("[data-cy=field-price-edit]").click();
+      cy.get("[data-cy=item-panel-notes-input]").should("not.exist");
+      cy.get("[data-cy=item-panel-notes]").should("have.text", "Balcony over the river");
+      cy.get("[data-cy=item-panel-edit-price]").should("be.visible");
+      cy.get("[data-cy=item-panel] [data-open]").should("have.length", 1);
+      cy.get("[data-cy=item-panel-edit-price]").type("{esc}");
+
+      // A dropdown saves when a value is picked.
+      cy.get("[data-cy=field-status-edit]").click();
+      cy.get("[data-cy=field-status-editor] select").select("Shortlisted");
+      cy.get("[data-cy=item-panel-status]").should("have.text", "Shortlisted");
+      boardItem("River flat").should("exist");
+    });
+
+    it("keeps a field open while picking in its calendar, saves on click away", () => {
+      freshApp("/app");
+      seedBoard(whereToInMay);
+      boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
+      cy.get("[data-cy=field-dates-edit]").click();
+      cy.get("[data-cy=item-panel-dates-input]").click();
+      cy.get(`[data-day="${may(13)}"]:not([data-outside]) button`).click();
+      cy.get(`[data-day="${may(15)}"]:not([data-outside]) button`).click();
+      cy.get("[data-cy=item-panel-dates-input]")
+        .should("have.attr", "data-from", may(13))
+        .and("have.attr", "data-to", may(15));
+      cy.get("[data-cy=item-panel-name]").click();
+      cy.get("[data-cy=item-panel-dates-input]").should("not.exist");
+      cy.get("[data-cy=item-panel-dates]").should("contain", "13").and("contain", "15");
+    });
+
+    it("keeps the edit when Escape closes a calendar, saves when focus leaves", () => {
+      freshApp("/app");
+      seedBoard(whereToInMay);
+      boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
+      cy.get("[data-cy=field-dates-edit]").click();
+      cy.get("[data-cy=item-panel-dates-input]").click();
+      cy.get(`[data-day="${may(13)}"]:not([data-outside]) button`).click();
+      cy.get(`[data-day="${may(15)}"]:not([data-outside]) button`).click();
+      cy.get("body").type("{esc}");
+      cy.get("[data-day]").should("not.exist");
+      cy.get("[data-cy=item-panel-dates-input]")
+        .should("have.attr", "data-from", may(13))
+        .and("have.attr", "data-to", may(15));
+
+      // Tabbing out of the field saves it.
+      cy.get("[data-cy=item-panel-dates-input]").focus();
+      cy.press(Cypress.Keyboard.Keys.TAB);
+      cy.focused().should("have.attr", "data-cy", "field-board-edit");
+      cy.get("[data-cy=item-panel-dates-input]").should("not.exist");
+      cy.get("[data-cy=item-panel-dates]").should("contain", "13").and("contain", "15");
+    });
+
     it("moves an item from Porto to Lisbon from the row menu → both summaries update", () => {
       freshApp("/app");
       seedBoard(whereToInMay);
@@ -287,8 +361,11 @@ describe("Boards", () => {
       seedBoard({ name: "Japan food", items: [] });
       seedBoard(whereToInMay);
       boardItem("Casa do Largo").find("[data-cy=board-item-select]").click();
-      cy.get("[data-cy=item-panel-place]").select("Seville");
+      cy.get("[data-cy=field-place-edit]").click();
+      cy.get("[data-cy=item-panel-place-input]").select("Seville");
+      cy.get("[data-cy=item-panel-place]").should("have.text", "Seville");
       column("Seville").should("contain", "Casa do Largo");
+      cy.get("[data-cy=field-board-edit]").click();
       cy.get("[data-cy=item-panel-board]").select("Japan food");
       cy.contains("[data-cy=board-item]", "Casa do Largo").should("not.exist");
       openBoard("Japan food");

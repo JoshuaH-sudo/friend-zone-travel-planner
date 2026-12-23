@@ -285,8 +285,8 @@ describe("Research in a board", () => {
     column("Lisbon").find("[data-cy=board-item]").should("have.length", 2);
     column("Porto").find("[data-cy=board-item]").should("have.length", 1);
     boardItem("Airbnb").find("[data-cy=board-item-select]").click();
-    cy.get("[data-cy=item-panel-edit]").click();
-    cy.get("[data-cy=saved-item-form-dates]")
+    cy.get("[data-cy=field-dates-edit]").click();
+    cy.get("[data-cy=item-panel-dates-input]")
       .should("have.attr", "data-from", checkIn)
       .and("have.attr", "data-to", checkOut);
   });
