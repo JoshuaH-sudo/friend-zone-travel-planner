@@ -12,7 +12,8 @@ import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { BedDouble, Plane, TrainFront } from "lucide-react";
+import { ArrowDownUp, BedDouble, Plane, TrainFront } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/ui/field";
@@ -397,6 +398,51 @@ export function TravelSearchForm({
     t,
   ]);
 
+  // Swap From and To. Each place's pick, code and code state move with it,
+  // so autofill still sees the code as set for its place and keeps it.
+  const swapPlaces = () => {
+    const [origin, destination, originCode, destinationCode] = getValues([
+      "origin",
+      "destination",
+      "originCode",
+      "destinationCode",
+    ]);
+    const set = { shouldDirty: true } as const;
+    setValue("origin", destination ?? "", set);
+    setValue("destination", origin ?? "", set);
+    setValue("originCode", destinationCode ?? "", set);
+    setValue("destinationCode", originCode ?? "", set);
+    setPicked((all) => ({ origin: all.destination, destination: all.origin }));
+    setCodeStates((states) => ({
+      originCode: states.destinationCode,
+      destinationCode: states.originCode,
+    }));
+    onPlaceTextChange?.("origin", destination ?? "");
+    onPlaceTextChange?.("destination", origin ?? "");
+    // Re-check a field whose error is now stale, or one that took a value
+    // whose error was showing on the other side. A field the swap left
+    // empty gets no new error.
+    const newValue = {
+      origin: destination,
+      destination: origin,
+      originCode: destinationCode,
+      destinationCode: originCode,
+    };
+    const other = {
+      origin: "destination",
+      destination: "origin",
+      originCode: "destinationCode",
+      destinationCode: "originCode",
+    } as const;
+    const recheck = (
+      ["origin", "destination", "originCode", "destinationCode"] as const
+    ).filter(
+      (name) =>
+        errors[name] || (errors[other[name]] && newValue[name]?.trim()),
+    );
+    if (recheck.length > 0) void trigger(recheck);
+  };
+
   const originMatch = useAirportAutofill({
     index: airports,
     place: values.origin ?? "",
@@ -753,6 +799,24 @@ export function TravelSearchForm({
     values.origin?.trim() && values.destination?.trim(),
   );
 
+  const swapButton = (
+    <div className="-my-3 flex justify-center">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        className="rounded-full"
+        onClick={swapPlaces}
+        disabled={!values.origin?.trim() && !values.destination?.trim()}
+        aria-label={t("swapPlaces")}
+        title={t("swapPlaces")}
+        data-cy="search-swap-places"
+      >
+        <ArrowDownUp aria-hidden />
+      </Button>
+    </div>
+  );
+
   return (
     <div ref={rootRef} className="flex scroll-mt-4 flex-col gap-6">
       {/* Always present, so screen readers announce the message. */}
@@ -939,6 +1003,7 @@ export function TravelSearchForm({
                 errors={[errors.origin]}
               />,
             )}
+            {swapButton}
             {placeWithCode("destination", destinationInput, destinationError)}
 
             <div className="space-y-2">
@@ -1073,6 +1138,8 @@ export function TravelSearchForm({
                 {errors.origin ? tt("errors.originRequired") : null}
               </FieldError>
             </div>
+
+            {swapButton}
 
             <div {...hint(["destination"], "space-y-2")}>
               <Label htmlFor="search-destination">

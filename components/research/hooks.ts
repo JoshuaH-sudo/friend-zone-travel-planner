@@ -86,17 +86,17 @@ export function useConverter() {
 }
 
 /**
- * Add a place to a board from a flight's From or To, unless the board is
- * full or already has it. Undefined without a board.
+ * Add a place to a board from a flight's From or To, unless the board
+ * already has it. Undefined without a board or when the board is full, so
+ * the fields offer no add button.
  */
 export function useCreateBoardPlace(
   db: MyDatabase,
   board: Pick<BoardDocument, "id" | "places"> | undefined,
 ) {
   const t = useTranslations("boards.search");
-  if (!board) return undefined;
+  if (!board || board.places.length >= BOARD_MAX_PLACES) return undefined;
   return (name: string) => {
-    if (board.places.length >= BOARD_MAX_PLACES) return;
     if (board.places.some((p) => samePlace(p.name, name))) return;
     patchBoard(db, board.id, { places: [...board.places, newPlace(name)] })
       .then(() => toast.success(t("placeAdded", { name: name.trim() })))
