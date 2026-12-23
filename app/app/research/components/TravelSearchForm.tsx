@@ -202,23 +202,16 @@ export function TravelSearchForm({
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
   /**
-   * The provider whose link is hovered or focused, if any, and its tab. A
-   * hover from another tab is ignored, however the tab changed (a click, or
-   * "Use in search" on a saved link).
+   * The provider whose link is hovered or focused, if any. Its links end
+   * the hover when they unmount, including when the tab changes.
    */
-  const [hover, setHover] = useState<{ kind: SearchKind; id: string } | null>(
-    null,
-  );
-  const setHintProvider = useCallback(
-    (id: string | null) => setHover(id ? { kind, id } : null),
-    [kind],
-  );
+  const [hintProvider, setHintProvider] = useState<string | null>(null);
   const hintFields = useMemo(
     () =>
-      hover?.kind === kind
-        ? new Set<string>(PROVIDER_FIELDS[kind][hover.id] ?? [])
+      hintProvider
+        ? new Set<string>(PROVIDER_FIELDS[kind][hintProvider] ?? [])
         : null,
-    [hover, kind],
+    [hintProvider, kind],
   );
   /** Props for a field's wrapper while one of its tab's providers is hovered. */
   const hint = <F extends string>(fields: F[], className?: string) =>
@@ -482,8 +475,7 @@ export function TravelSearchForm({
     const recheck = (
       ["origin", "destination", "originCode", "destinationCode"] as const
     ).filter(
-      (name) =>
-        errors[name] || (errors[other[name]] && newValue[name]?.trim()),
+      (name) => errors[name] || (errors[other[name]] && newValue[name]?.trim()),
     );
     if (recheck.length > 0) void trigger(recheck);
   };
