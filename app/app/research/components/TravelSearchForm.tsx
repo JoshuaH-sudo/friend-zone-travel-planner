@@ -200,14 +200,24 @@ export function TravelSearchForm({
   const airportLabel = useAirportLabel();
   const [kind, setKind] = useSearchKind();
   const rangeLabel = useRangeLabel();
-  /** The provider whose link is hovered or focused, if any. */
-  const [hintProvider, setHintProvider] = useState<string | null>(null);
+  /**
+   * The provider whose link is hovered or focused, if any, and its tab. A
+   * hover from another tab is ignored, however the tab changed (a click, or
+   * "Use in search" on a saved link).
+   */
+  const [hover, setHover] = useState<{ kind: SearchKind; id: string } | null>(
+    null,
+  );
+  const setHintProvider = useCallback(
+    (id: string | null) => setHover(id ? { kind, id } : null),
+    [kind],
+  );
   const hintFields = useMemo(
     () =>
-      hintProvider
-        ? new Set<string>(PROVIDER_FIELDS[kind][hintProvider] ?? [])
+      hover?.kind === kind
+        ? new Set<string>(PROVIDER_FIELDS[kind][hover.id] ?? [])
         : null,
-    [hintProvider, kind],
+    [hover, kind],
   );
   /** Props for a field's wrapper while one of its tab's providers is hovered. */
   const hint = <F extends string>(fields: F[], className?: string) =>
@@ -803,10 +813,7 @@ export function TravelSearchForm({
       </div>
       <Tabs
         value={kind}
-        onValueChange={(value) => {
-          setHintProvider(null);
-          setKind(value as SearchKind);
-        }}
+        onValueChange={(value) => setKind(value as SearchKind)}
         className="gap-4"
       >
         <TabsList
