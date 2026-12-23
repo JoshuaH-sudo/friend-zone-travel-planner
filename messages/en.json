@@ -904,8 +904,7 @@
       "place": "Place",
       "notes": "Notes",
       "noNotes": "No notes",
-      "openOn": "Open on {site}",
-      "editField": "Edit {field}"
+      "openOn": "Open on {site}"
     },
     "form": {
       "createTitle": "New board",

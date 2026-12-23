@@ -55,13 +55,13 @@ export function InlineField<T>({
   /** The draft to start from when the field opens. */
   initial: () => T;
   onSave: (draft: T) => Promise<void> | void;
-  /** The inputs; without one the value has no pencil. */
-  editor?: (props: InlineEditor<T>) => ReactNode;
+  /** The inputs shown while the field is open. */
+  editor: (props: InlineEditor<T>) => ReactNode;
   /** Keep the label for screen readers only (e.g. for the item's name). */
   labelHidden?: boolean;
   className?: string;
 }) {
-  const t = useTranslations("boards.panel");
+  const t = useTranslations("boards.inline");
   const open = openId === id;
   const [draft, setDraftState] = useState<T>();
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -94,7 +94,7 @@ export function InlineField<T>({
     if (discard) draftRef.current = undefined;
     commitRef.current();
     focusPencil.current = returnFocus;
-    if (openId === id) onOpenChange(null);
+    if (open) onOpenChange(null);
   };
 
   const save = (value?: T) => {
@@ -167,9 +167,10 @@ export function InlineField<T>({
     // list (closing a calendar or suggestions), aren't for the field.
     if (event.nativeEvent.isComposing || event.defaultPrevented) return;
     const target = event.target as HTMLElement;
-    if (target.closest(POPUPS)) return;
+    // From a portalled popup of this field, or a trigger whose popup is open.
+    if (!fieldRef.current?.contains(target)) return;
+    if (target.closest('[aria-expanded="true"]')) return;
     if (event.key === "Escape") {
-      if (document.querySelector(POPUPS)) return;
       event.stopPropagation();
       event.preventDefault();
       close({ discard: true });
@@ -178,6 +179,7 @@ export function InlineField<T>({
     if (
       event.key === "Enter" &&
       target.tagName === "INPUT" &&
+      // A combobox's Enter belongs to its suggestion list.
       target.getAttribute("role") !== "combobox"
     ) {
       event.preventDefault();
@@ -192,36 +194,29 @@ export function InlineField<T>({
       data-cy={`field-${id}`}
       data-open={open || undefined}
     >
-      <div
-        className={cn(
-          "text-muted-foreground flex items-center gap-1 text-sm",
-          labelHidden && "sr-only",
-        )}
-      >
-        <span>{label}</span>
+      <div className={cn("text-muted-foreground text-sm", labelHidden && "sr-only")}>
+        {label}
       </div>
-      {open && editor && draft !== undefined ? (
+      {open && draft !== undefined ? (
         <div onKeyDown={onKeyDown} onBlur={onBlur} data-cy={`field-${id}-editor`}>
-          {editor({ draft, setDraft, save: (value) => save(value) })}
+          {editor({ draft, setDraft, save })}
         </div>
       ) : (
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1 break-words" data-cy={`field-${id}-value`}>
             {display}
           </div>
-          {editor && (
-            <Button
-              ref={pencilRef}
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground shrink-0"
-              aria-label={t("editField", { field: label })}
-              onClick={start}
-              data-cy={`field-${id}-edit`}
-            >
-              <Pencil />
-            </Button>
-          )}
+          <Button
+            ref={pencilRef}
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground shrink-0"
+            aria-label={t("edit", { field: label })}
+            onClick={start}
+            data-cy={`field-${id}-edit`}
+          >
+            <Pencil />
+          </Button>
         </div>
       )}
     </div>

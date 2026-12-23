@@ -238,10 +238,10 @@ describe("Boards", () => {
       boardItem("Ribeira riverside flat").find("[data-cy=board-item-select]").click();
       cy.get("[data-cy=item-panel-name]").should("have.text", "Ribeira riverside flat");
       cy.get("[data-cy=field-price-edit]").click();
-      cy.get("[data-cy=item-panel-price-input]").clear().type("100");
+      cy.get("[data-cy=item-panel-edit-price]").clear().type("100");
       // Clicking away saves the field.
       cy.get("[data-cy=item-panel-name]").click();
-      cy.get("[data-cy=item-panel-price-input]").should("not.exist");
+      cy.get("[data-cy=item-panel-edit-price]").should("not.exist");
       cy.get("[data-cy=item-panel-price]").should("have.text", "$100 / night");
     };
 
@@ -295,9 +295,9 @@ describe("Boards", () => {
       cy.get("[data-cy=field-price-edit]").click();
       cy.get("[data-cy=item-panel-notes-input]").should("not.exist");
       cy.get("[data-cy=item-panel-notes]").should("have.text", "Balcony over the river");
-      cy.get("[data-cy=item-panel-price-input]").should("be.visible");
+      cy.get("[data-cy=item-panel-edit-price]").should("be.visible");
       cy.get("[data-cy=item-panel] [data-open]").should("have.length", 1);
-      cy.get("[data-cy=item-panel-price-input]").type("{esc}");
+      cy.get("[data-cy=item-panel-edit-price]").type("{esc}");
 
       // A dropdown saves when a value is picked.
       cy.get("[data-cy=field-status-edit]").click();

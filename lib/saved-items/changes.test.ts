@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  basisFor,
   dateChanges,
   flightChanges,
   kindChanges,
@@ -125,5 +126,13 @@ describe("kindChanges", () => {
     );
     expect(changes.startDate).toBeUndefined();
     expect(changes.endDate).toBeUndefined();
+  });
+});
+
+describe("basisFor", () => {
+  test("keeps a basis the kind offers, else takes the kind's first", () => {
+    expect(basisFor("flight", "total")).toBe("total");
+    expect(basisFor("flight", "night")).toBe("person");
+    expect(basisFor("stay", undefined)).toBeUndefined();
   });
 });

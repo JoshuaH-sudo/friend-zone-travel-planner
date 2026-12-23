@@ -44,6 +44,14 @@ export function basesFor(kind: SavedItemKind): SavedItemPriceBasis[] {
   return kind === "stay" ? ["night", "total"] : ["person", "total"];
 }
 
+/** `basis` when the kind offers it, else the kind's first basis. */
+export function basisFor<B extends SavedItemPriceBasis | undefined>(
+  kind: SavedItemKind,
+  basis: B,
+): B | SavedItemPriceBasis {
+  return basis && !basesFor(kind).includes(basis) ? basesFor(kind)[0] : basis;
+}
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Dates in the shape the kind's pickers use. */
@@ -136,10 +144,7 @@ export function kindChanges(
   places?: BoardPlace[],
 ): Partial<SavedItemChanges> {
   const dates = datesFor(kind, item.startDate ?? "", item.endDate ?? "");
-  const priceBasis =
-    item.priceBasis && !basesFor(kind).includes(item.priceBasis)
-      ? basesFor(kind)[0]
-      : item.priceBasis;
+  const priceBasis = basisFor(kind, item.priceBasis);
   if (kind === "flight") {
     const flight = flightFromDraft(
       flightDraft(undefined, timezone, { start: dates.start, end: dates.end }),

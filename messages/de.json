@@ -904,8 +904,7 @@
       "place": "Ort",
       "notes": "Notizen",
       "noNotes": "Keine Notizen",
-      "openOn": "Auf {site} öffnen",
-      "editField": "{field} bearbeiten"
+      "openOn": "Auf {site} öffnen"
     },
     "form": {
       "createTitle": "Neues Board",

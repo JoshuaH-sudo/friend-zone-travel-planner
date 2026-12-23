@@ -7,10 +7,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CurrencySelect } from "@/components/ui/currency-select";
-import { DatePicker } from "@/components/ui/date-picker";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -26,7 +22,9 @@ import {
   useShortPrice,
 } from "@/components/research/ItemCard";
 import { FlightFields, FlightSummary } from "@/components/research/FlightFields";
-import { InlineField } from "@/components/research/InlineField";
+import { InlineField, type InlineEditor } from "@/components/research/InlineField";
+import { ItemDateFields, type DatesDraft } from "@/components/research/ItemDateFields";
+import { PriceFields, type PriceDraft } from "@/components/research/PriceFields";
 import { displayName } from "@/components/research/format";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useSettings } from "@/lib/SettingsProvider";
@@ -48,7 +46,6 @@ import {
   SAVED_ITEM_STATUSES,
   type BoardDocument,
   type SavedItemDocument,
-  type SavedItemPriceBasis,
   type SavedItemStatus,
 } from "@/lib/rxdb-schema";
 import { cn } from "@/lib/utils";
@@ -59,12 +56,6 @@ export type ItemPanelActions = {
   moveTo: (boardId: string | undefined, placeId: string | undefined) => Promise<void>;
   remove: () => Promise<void>;
 };
-
-const BASIS_LABEL = {
-  night: "form.basisNight",
-  person: "form.basisPerson",
-  total: "form.basisTotal",
-} as const;
 
 function ItemDetails({
   item,
@@ -105,9 +96,25 @@ function ItemDetails({
     : tr("form.inbox");
   const placeName =
     board.places.find((p) => p.id === item.placeId)?.name ?? tr("form.noPlace");
-  const muted = (value: string) => (
-    <span className="text-muted-foreground">{value}</span>
-  );
+  /** A dropdown editor that saves as soon as a value is picked. */
+  const selectEditor =
+    (label: string, options: { value: string; label: string }[], dataCy?: string) =>
+    ({ draft, save }: InlineEditor<string>) => (
+      <NativeSelect
+        autoFocus
+        aria-label={label}
+        className="w-full"
+        value={draft}
+        onChange={(e) => save(e.target.value)}
+        data-cy={dataCy}
+      >
+        {options.map((option) => (
+          <NativeSelectOption key={option.value} value={option.value}>
+            {option.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    );
 
   return (
     <div className="flex flex-col" data-cy="item-panel">
@@ -186,20 +193,9 @@ function ItemDetails({
                     kindChanges(item, kind as (typeof LINK_KINDS)[number], timezone, board.places),
                   )
                 }
-                editor={({ draft, save }) => (
-                  <NativeSelect
-                    autoFocus
-                    aria-label={tr("form.kind")}
-                    className="w-full"
-                    value={draft}
-                    onChange={(e) => save(e.target.value)}
-                  >
-                    {LINK_KINDS.map((kind) => (
-                      <NativeSelectOption key={kind} value={kind}>
-                        {tr(`kinds.${kind}`)}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                editor={selectEditor(
+                  tr("form.kind"),
+                  LINK_KINDS.map((kind) => ({ value: kind, label: tr(`kinds.${kind}`) })),
                 )}
               />
               <InlineField<string>
@@ -213,23 +209,15 @@ function ItemDetails({
                 }
                 initial={() => item.status}
                 onSave={(status) => actions.setStatus(status as SavedItemStatus)}
-                editor={({ draft, save }) => (
-                  <NativeSelect
-                    autoFocus
-                    aria-label={t("status")}
-                    className="w-full"
-                    value={draft}
-                    onChange={(e) => save(e.target.value)}
-                  >
-                    {SAVED_ITEM_STATUSES.map((status) => (
-                      <NativeSelectOption key={status} value={status}>
-                        {tr(`statuses.${status}`)}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                editor={selectEditor(
+                  t("status"),
+                  SAVED_ITEM_STATUSES.map((status) => ({
+                    value: status,
+                    label: tr(`statuses.${status}`),
+                  })),
                 )}
               />
-              <InlineField<{ amount: string; currency: string; basis: SavedItemPriceBasis }>
+              <InlineField<PriceDraft>
                 {...field}
                 id="price"
                 label={t("price")}
@@ -248,48 +236,18 @@ function ItemDetails({
                   actions.edit(priceChanges(d.amount, d.currency, d.basis, defaultCurrency))
                 }
                 editor={({ draft, setDraft }) => (
-                  <div className="flex flex-wrap gap-2">
-                    <Input
-                      autoFocus
-                      aria-label={tr("form.price")}
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="any"
-                      value={draft.amount}
-                      onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
-                      placeholder={tr("form.pricePlaceholder")}
-                      className="w-24"
-                      data-cy="item-panel-price-input"
-                    />
-                    <div className="w-28">
-                      <CurrencySelect
-                        name={id("currency")}
-                        value={draft.currency}
-                        onValueChange={(value) =>
-                          value && setDraft({ ...draft, currency: value })
-                        }
-                        placeholder={tr("form.currency")}
-                      />
-                    </div>
-                    <NativeSelect
-                      aria-label={tr("form.basis")}
-                      value={draft.basis}
-                      onChange={(e) =>
-                        setDraft({ ...draft, basis: e.target.value as SavedItemPriceBasis })
-                      }
-                    >
-                      {basesFor(item.kind).map((basis) => (
-                        <NativeSelectOption key={basis} value={basis}>
-                          {tr(BASIS_LABEL[basis])}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </div>
+                  <PriceFields
+                    id={id("price")}
+                    kind={item.kind}
+                    value={draft}
+                    onChange={setDraft}
+                    autoFocus
+                    dataCy="item-panel-edit"
+                  />
                 )}
               />
               {item.kind !== "link" && item.kind !== "flight" && (
-                <InlineField<{ start: string; end: string }>
+                <InlineField<DatesDraft>
                   {...field}
                   id="dates"
                   label={t("dates")}
@@ -301,41 +259,15 @@ function ItemDetails({
                   }
                   initial={() => datesFor(item.kind, item.startDate ?? "", item.endDate ?? "")}
                   onSave={(d) => actions.edit(dateChanges(item.kind, d.start, d.end))}
-                  editor={({ draft, setDraft }) =>
-                    item.kind === "stay" ? (
-                      <DateRangePicker
-                        id={id("dates")}
-                        from={draft.start}
-                        to={draft.end}
-                        onChange={({ from, to }) => setDraft({ start: from, end: to })}
-                        placeholder={tr("form.datePlaceholder")}
-                        data-cy="item-panel-dates-input"
-                      />
-                    ) : item.kind === "activity" ? (
-                      <DatePicker
-                        id={id("dates")}
-                        value={draft.start}
-                        onChange={(value) => setDraft({ ...draft, start: value })}
-                        placeholder={tr("form.datePlaceholder")}
-                        data-cy="item-panel-dates-input"
-                      />
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <DateTimePicker
-                          id={id("departure")}
-                          value={draft.start || undefined}
-                          onChange={(value) => setDraft({ ...draft, start: value })}
-                          placeholder={tr("form.departure")}
-                        />
-                        <DateTimePicker
-                          id={id("arrival")}
-                          value={draft.end || undefined}
-                          onChange={(value) => setDraft({ ...draft, end: value })}
-                          placeholder={tr("form.arrival")}
-                        />
-                      </div>
-                    )
-                  }
+                  editor={({ draft, setDraft }) => (
+                    <ItemDateFields
+                      id={id("dates")}
+                      kind={item.kind}
+                      value={draft}
+                      onChange={setDraft}
+                      dataCy="item-panel-dates-input"
+                    />
+                  )}
                 />
               )}
               {item.kind === "flight" && (
@@ -381,22 +313,13 @@ function ItemDetails({
             display={<span className="font-semibold">{boardName}</span>}
             initial={() => item.boardId ?? ""}
             onSave={(value) => actions.moveTo(value || undefined, undefined)}
-            editor={({ draft, save }) => (
-              <NativeSelect
-                autoFocus
-                aria-label={t("board")}
-                className="w-full"
-                value={draft}
-                onChange={(e) => save(e.target.value)}
-                data-cy="item-panel-board"
-              >
-                <NativeSelectOption value="">{tr("form.inbox")}</NativeSelectOption>
-                {boards.map((b) => (
-                  <NativeSelectOption key={b.id} value={b.id}>
-                    {b.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+            editor={selectEditor(
+              t("board"),
+              [
+                { value: "", label: tr("form.inbox") },
+                ...boards.map((b) => ({ value: b.id, label: b.name })),
+              ],
+              "item-panel-board",
             )}
           />
           {board.places.length > 0 && (
@@ -411,22 +334,13 @@ function ItemDetails({
               }
               initial={() => item.placeId ?? ""}
               onSave={(value) => actions.moveTo(board.id, value || undefined)}
-              editor={({ draft, save }) => (
-                <NativeSelect
-                  autoFocus
-                  aria-label={t("place")}
-                  className="w-full"
-                  value={draft}
-                  onChange={(e) => save(e.target.value)}
-                  data-cy="item-panel-place-input"
-                >
-                  {board.places.map((p) => (
-                    <NativeSelectOption key={p.id} value={p.id}>
-                      {p.name}
-                    </NativeSelectOption>
-                  ))}
-                  <NativeSelectOption value="">{tr("form.noPlace")}</NativeSelectOption>
-                </NativeSelect>
+              editor={selectEditor(
+                t("place"),
+                [
+                  ...board.places.map((p) => ({ value: p.id, label: p.name })),
+                  { value: "", label: tr("form.noPlace") },
+                ],
+                "item-panel-place-input",
               )}
             />
           )}
@@ -439,7 +353,7 @@ function ItemDetails({
               className="col-span-2"
               display={
                 <p className="whitespace-pre-line" data-cy="item-panel-notes">
-                  {item.notes || muted(t("noNotes"))}
+                  {item.notes || <span className="text-muted-foreground">{t("noNotes")}</span>}
                 </p>
               }
               initial={() => item.notes ?? ""}

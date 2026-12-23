@@ -6,10 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { CurrencySelect } from "@/components/ui/currency-select";
-import { DatePicker } from "@/components/ui/date-picker";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -31,6 +27,7 @@ import {
 import {
   LINK_KINDS,
   basesFor,
+  basisFor,
   dateChanges,
   datesFor,
   flightChanges,
@@ -40,13 +37,14 @@ import {
 } from "@/lib/saved-items/changes";
 import { useBoards, useCreateBoardPlace } from "./hooks";
 import { FlightFields } from "./FlightFields";
+import { ItemDateFields } from "./ItemDateFields";
+import { PriceFields } from "./PriceFields";
 import type {
   SavedItemDocument,
   SavedItemKind,
   SavedItemPriceBasis,
 } from "@/lib/rxdb-schema";
 
-export type { SavedItemChanges };
 
 type Draft = {
   kind: SavedItemKind;
@@ -113,9 +111,7 @@ export function SavedItemForm({
       return {
         ...d,
         kind,
-        priceBasis: basesFor(kind).includes(d.priceBasis)
-          ? d.priceBasis
-          : basesFor(kind)[0],
+        priceBasis: basisFor(kind, d.priceBasis),
         start: dates.start,
         end: dates.end,
         // A flight starts from the dates the other kind had.
@@ -234,63 +230,50 @@ export function SavedItemForm({
               </div>
               <div className="space-y-1">
                 <Label htmlFor={id("price")}>{t("form.price")}</Label>
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    id={id("price")}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    value={draft.price}
-                    onChange={(e) => set("price", e.target.value)}
-                    placeholder={t("form.pricePlaceholder")}
-                    className="w-28"
-                    data-cy="saved-item-form-price"
-                  />
-                  <div className="w-28" data-cy="saved-item-form-currency">
-                    <CurrencySelect
-                      name={id("currency")}
-                      value={draft.currency}
-                      onValueChange={(value) => value && set("currency", value)}
-                      placeholder={t("form.currency")}
-                    />
-                  </div>
-                  <NativeSelect
-                    aria-label={t("form.basis")}
-                    value={draft.priceBasis}
-                    onChange={(e) =>
-                      set("priceBasis", e.target.value as SavedItemPriceBasis)
-                    }
-                    data-cy="saved-item-form-basis"
-                  >
-                    {basesFor(draft.kind).map((basis) => (
-                      <NativeSelectOption key={basis} value={basis}>
-                        {t(
-                          basis === "night"
-                            ? "form.basisNight"
-                            : basis === "person"
-                              ? "form.basisPerson"
-                              : "form.basisTotal",
-                        )}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </div>
+                <PriceFields
+                  id={id("price")}
+                  kind={draft.kind}
+                  value={{
+                    amount: draft.price,
+                    currency: draft.currency,
+                    basis: draft.priceBasis,
+                  }}
+                  onChange={(price) =>
+                    setDraft((d) => ({
+                      ...d,
+                      price: price.amount,
+                      currency: price.currency,
+                      priceBasis: price.basis,
+                    }))
+                  }
+                  dataCy="saved-item-form"
+                />
               </div>
-              {draft.kind === "stay" && (
+              {(draft.kind === "stay" || draft.kind === "activity") && (
                 <div className="space-y-1">
-                  <Label htmlFor={id("dates")}>{t("form.stayDates")}</Label>
-                  <DateRangePicker
+                  <Label htmlFor={id("dates")}>
+                    {t(draft.kind === "stay" ? "form.stayDates" : "form.date")}
+                  </Label>
+                  <ItemDateFields
                     id={id("dates")}
-                    from={draft.start}
-                    to={draft.end}
-                    onChange={({ from, to }) =>
-                      setDraft((d) => ({ ...d, start: from, end: to }))
+                    kind={draft.kind}
+                    value={{ start: draft.start, end: draft.end }}
+                    onChange={(dates) => setDraft((d) => ({ ...d, ...dates }))}
+                    dataCy={
+                      draft.kind === "stay"
+                        ? "saved-item-form-dates"
+                        : "saved-item-form-date"
                     }
-                    placeholder={t("form.datePlaceholder")}
-                    data-cy="saved-item-form-dates"
                   />
                 </div>
+              )}
+              {draft.kind === "train" && (
+                <ItemDateFields
+                  id={id("dates")}
+                  kind="train"
+                  value={{ start: draft.start, end: draft.end }}
+                  onChange={(dates) => setDraft((d) => ({ ...d, ...dates }))}
+                />
               )}
               {draft.kind === "flight" && (
                 <FlightFields
@@ -300,42 +283,6 @@ export function SavedItemForm({
                   value={draft.flight}
                   onChange={(flight) => set("flight", flight)}
                 />
-              )}
-              {draft.kind === "train" && (
-                <div className="flex flex-col gap-4 sm:flex-row">
-                  <div className="space-y-1">
-                    <Label htmlFor={id("departure")}>
-                      {t("form.departure")}
-                    </Label>
-                    <DateTimePicker
-                      id={id("departure")}
-                      value={draft.start || undefined}
-                      onChange={(value) => set("start", value)}
-                      placeholder={t("form.datePlaceholder")}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor={id("arrival")}>{t("form.arrival")}</Label>
-                    <DateTimePicker
-                      id={id("arrival")}
-                      value={draft.end || undefined}
-                      onChange={(value) => set("end", value)}
-                      placeholder={t("form.datePlaceholder")}
-                    />
-                  </div>
-                </div>
-              )}
-              {draft.kind === "activity" && (
-                <div className="space-y-1">
-                  <Label htmlFor={id("date")}>{t("form.date")}</Label>
-                  <DatePicker
-                    id={id("date")}
-                    value={draft.start}
-                    onChange={(value) => set("start", value)}
-                    placeholder={t("form.datePlaceholder")}
-                    data-cy="saved-item-form-date"
-                  />
-                </div>
               )}
               <div className="space-y-1">
                 <Label htmlFor={id("notes")}>{t("form.notes")}</Label>
