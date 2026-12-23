@@ -256,13 +256,31 @@ describe("Flight search", () => {
       "Lisbon, Portugal",
     );
     cy.get("[data-cy=search-destination-input]").should("have.value", "London");
-    // Long enough for autofill to run on the swapped places.
+    // Autofill settles 250ms after a place changes; wait past that, then
+    // check the codes were not replaced and their notes followed them.
     cy.wait(600);
     cy.get("[data-cy=search-originCode-input]").should("have.value", "OPO");
     cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LON");
+    cy.get("[data-cy=search-destinationCode-note]").should(
+      "have.text",
+      "Picked for you: London – all airports (LON)",
+    );
     linkUrl("kayak").then((url) => {
       expect(url.pathname).to.match(/^\/flights\/OPO-LON\//);
     });
+  });
+
+  it("keeps an invalid airport code flagged after a swap", () => {
+    visitSearch();
+    cy.get("[data-cy=search-kind-flights]").click();
+    cy.get("[data-cy=search-origin-input]").type("London{esc}");
+    cy.get("[data-cy=search-originCode-input]").should("have.value", "LON");
+    cy.get("[data-cy=search-originCode-input]").clear().type("XY{esc}");
+    cy.get("[data-cy=search-originCode-error]").should("exist");
+    cy.get("[data-cy=search-swap-places]").click();
+    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "XY");
+    cy.get("[data-cy=search-destinationCode-error]").should("exist");
+    cy.get("[data-cy=search-originCode-error]").should("not.exist");
   });
 
   it("keeps a code the user typed until they clear it", () => {

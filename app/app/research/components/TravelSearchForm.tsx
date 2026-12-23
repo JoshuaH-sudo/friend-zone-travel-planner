@@ -419,11 +419,28 @@ export function TravelSearchForm({
     }));
     onPlaceTextChange?.("origin", destination ?? "");
     onPlaceTextChange?.("destination", origin ?? "");
-    // Re-check only fields already showing an error.
-    const shown = (
+    // Re-check a field whose error is now stale, or one that took a value
+    // whose error was showing on the other side. A field the swap left
+    // empty gets no new error.
+    const newValue = {
+      origin: destination,
+      destination: origin,
+      originCode: destinationCode,
+      destinationCode: originCode,
+    };
+    const other = {
+      origin: "destination",
+      destination: "origin",
+      originCode: "destinationCode",
+      destinationCode: "originCode",
+    } as const;
+    const recheck = (
       ["origin", "destination", "originCode", "destinationCode"] as const
-    ).filter((name) => errors[name]);
-    if (shown.length > 0) void trigger(shown);
+    ).filter(
+      (name) =>
+        errors[name] || (errors[other[name]] && newValue[name]?.trim()),
+    );
+    if (recheck.length > 0) void trigger(recheck);
   };
 
   const originMatch = useAirportAutofill({

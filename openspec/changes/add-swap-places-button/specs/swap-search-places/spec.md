@@ -36,8 +36,12 @@ On flights, selecting the swap button SHALL exchange the two airport codes toget
 - **THEN** From is "Amsterdam" with AMS and To is "Berlin" with BER, and the codes stay so after automatic filling runs
 
 ### Requirement: Errors after a swap
-After a swap, From, To and code fields that were already showing an error SHALL be checked again. Fields that were not showing an error SHALL NOT start showing one because of the swap.
+After a swap, From, To and code fields that were showing an error SHALL be checked again, and so SHALL a field that received a non-empty value from a field that was showing an error. A field the swap leaves empty SHALL NOT start showing an error.
 
 #### Scenario: Stale error cleared
 - **WHEN** To shows "required" because it is empty, From is "Berlin", and the visitor selects the swap button
 - **THEN** To is "Berlin" and its error is gone, and From, now empty, shows no new error
+
+#### Scenario: Invalid code keeps its error
+- **WHEN** on flights the From code is "XY" and flagged as invalid, the To code is empty, and the visitor selects the swap button
+- **THEN** the To code is "XY" and is flagged as invalid, and the From code, now empty, shows no error
