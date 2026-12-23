@@ -187,17 +187,20 @@ export function markCheapest(routes: Route[]): Route[] {
 }
 
 /**
- * Moves the route with `key` to the front and marks it as the favourite.
- * Unchanged when no route has that key.
+ * Marks the route with `key` as the favourite, keeping the order so route
+ * colours stay put. Unchanged when no route has that key.
  */
 export function withFavourite(routes: Route[], key: string | undefined): Route[] {
   const index = key ? routes.findIndex((route) => route.key === key) : -1;
   if (index < 0) return routes;
-  return [
-    { ...routes[index], favourite: true },
-    ...routes.slice(0, index),
-    ...routes.slice(index + 1),
-  ];
+  return routes.map((route, i) => (i === index ? { ...route, favourite: true } : route));
+}
+
+/** The favourite first, then the rest in their order. */
+export function favouriteFirst(routes: Route[]): Route[] {
+  const index = routes.findIndex((route) => route.favourite);
+  if (index <= 0) return routes;
+  return [routes[index], ...routes.slice(0, index), ...routes.slice(index + 1)];
 }
 
 /** Most places first, then cheapest (unpriced last), then earliest. */

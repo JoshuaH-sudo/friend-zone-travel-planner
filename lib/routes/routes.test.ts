@@ -6,6 +6,7 @@ import {
   boardNodes,
   bookedRoute,
   derivedRoutes,
+  favouriteFirst,
   markCheapest,
   withFavourite,
   type Route,
@@ -259,14 +260,16 @@ describe("derivedRoutes", () => {
 });
 
 describe("fixed routes and marks", () => {
-  test("the favourite is moved first and marked, keeping other marks", () => {
+  test("the favourite is marked and listed first, keeping other marks", () => {
     const route = (key: string, cost?: number) =>
       ({ key, cost, cheapest: false }) as Route;
     const marked = markCheapest([route("a", 9), route("b", 5), route("c", 7)]);
     const result = withFavourite(marked, "c");
-    expect(result.map((r) => r.key)).toEqual(["c", "a", "b"]);
-    expect(result.map((r) => !!r.favourite)).toEqual([true, false, false]);
+    // Marking keeps the order, so route colours don't move.
+    expect(result.map((r) => r.key)).toEqual(["a", "b", "c"]);
+    expect(result.map((r) => !!r.favourite)).toEqual([false, false, true]);
     expect(result.find((r) => r.key === "b")!.cheapest).toBe(true);
+    expect(favouriteFirst(result).map((r) => r.key)).toEqual(["c", "a", "b"]);
   });
 
   test("an unknown or missing favourite leaves the list as it is", () => {

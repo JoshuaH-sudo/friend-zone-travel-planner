@@ -21,7 +21,7 @@ Routes are built in `lib/routes/routes.ts` and listed by `RoutesView`. Each rout
 *Alternative:* localStorage next to the shown routes. Simpler (no schema change), but the favourite would be lost on export/import, clearing site data or another browser, and the favourite reads as a decision about the plan, not a view setting.
 
 ### Ordering
-A pure `withFavourite(routes, key)` moves the matching route to the front and sets `favourite: true` on it; with no match it returns the list unchanged. It runs after `markCheapest`, so the Cheapest mark is unaffected. The favourite is placed first even before Booked.
+A pure `withFavourite(routes, key)` sets `favourite: true` on the matching route and keeps the order, so route colours (assigned by position) do not change when a route is starred; with no match it returns the list unchanged. The Routes view lists the favourite first with `favouriteFirst`. It runs after `markCheapest`, so the Cheapest mark is unaffected. The favourite is placed first even before Booked.
 
 ### Default shown
 `defaultShown` picks the favourite first. It only applies when nothing is remembered for the board or trip on this device (or every remembered route is gone), so starring a route does not change what the user has chosen to show. Starring a route that is hidden also shows it, so the star never refers to something invisible on the map.

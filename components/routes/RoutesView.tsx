@@ -7,7 +7,7 @@ import { BedDouble, Bus, Car, ChevronDown, Plane, Star, Train } from "lucide-rea
 import { money } from "@/components/research/format";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import type { RouteNode } from "@/lib/routes/parts";
-import type { Route, RouteStep } from "@/lib/routes/routes";
+import { favouriteFirst, type Route, type RouteStep } from "@/lib/routes/routes";
 import { cn } from "@/lib/utils";
 import { greatCircle, type MapLine, type MapRoute } from "./geometry";
 import { usePlaceCoordinates, type LngLat } from "./usePlaceCoordinates";
@@ -136,7 +136,9 @@ export function RoutesView({
   const narrow = useMediaQuery("(max-width: 767px)");
   const [expanded, setExpanded] = useState(false);
   const { coordinates, missing } = usePlaceCoordinates(nodes);
+  // Colours follow the given order, so starring a route doesn't recolour others.
   const colors = useMemo(() => colorsOf(routes), [routes]);
+  const listed = useMemo(() => favouriteFirst(routes), [routes]);
   const nodeName = useMemo(
     () => new Map(nodes.map((node) => [node.id, node.name])),
     [nodes],
@@ -265,7 +267,7 @@ export function RoutesView({
         </p>
       )}
       <ul className="flex flex-col gap-2">
-        {routes.map((route) => {
+        {listed.map((route) => {
           const color = colors.get(route.key)!;
           const isShown = shown.includes(route.key);
           const dates = formatDates(route.start, route.end);
