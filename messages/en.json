@@ -931,6 +931,7 @@
       "defaultName": "Untitled board"
     },
     "inline": {
+      "saveError": "Couldn't save {field}.",
       "edit": "Edit {field}",
       "save": "Save",
       "cancel": "Cancel",

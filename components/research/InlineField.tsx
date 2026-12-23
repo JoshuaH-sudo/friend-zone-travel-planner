@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { Pencil } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +72,8 @@ export function InlineField<T>({
   const focusPencil = useRef(false);
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
+  const saveErrorRef = useRef("");
+  saveErrorRef.current = t("saveError", { field: label });
 
   const setDraft = (next: T) => {
     if (draftRef.current) draftRef.current.current = next;
@@ -84,9 +87,10 @@ export function InlineField<T>({
     draftRef.current = undefined;
     if (!drafts) return;
     if (JSON.stringify(drafts.current) === JSON.stringify(drafts.start)) return;
-    Promise.resolve(onSaveRef.current(drafts.current)).catch((error) =>
-      console.error(error),
-    );
+    Promise.resolve(onSaveRef.current(drafts.current)).catch((error) => {
+      console.error(error);
+      toast.error(saveErrorRef.current);
+    });
   };
 
   /** Save (or with `discard`, drop) the draft and show the text again. */
@@ -140,6 +144,18 @@ export function InlineField<T>({
   // The panel closed or showed another item: save the draft.
   useEffect(() => () => commitRef.current(), []);
 
+  // An editor without an autofocused input still takes focus, so Escape,
+  // Enter and Tab reach it.
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!open || !field || field.contains(document.activeElement)) return;
+    field
+      .querySelector<HTMLElement>(
+        '[data-cy$="-editor"] :is(input, select, textarea, button, [tabindex]):not([disabled]):not([tabindex="-1"])',
+      )
+      ?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open && focusPencil.current) {
       focusPencil.current = false;
@@ -178,7 +194,7 @@ export function InlineField<T>({
     }
     if (
       event.key === "Enter" &&
-      target.tagName === "INPUT" &&
+      (target.tagName === "INPUT" || target.tagName === "SELECT") &&
       // A combobox's Enter belongs to its suggestion list.
       target.getAttribute("role") !== "combobox"
     ) {

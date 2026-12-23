@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -57,6 +57,51 @@ export type ItemPanelActions = {
   remove: () => Promise<void>;
 };
 
+/**
+ * A dropdown editor that saves as soon as a value is picked. Arrow and
+ * letter keys on a closed select change its value on some platforms, so a
+ * change from the keyboard only updates the draft; Enter, Tab or clicking
+ * away saves it.
+ */
+function SelectEditor({
+  draft,
+  setDraft,
+  save,
+  label,
+  options,
+  dataCy,
+}: InlineEditor<string> & {
+  label: string;
+  options: { value: string; label: string }[];
+  dataCy?: string;
+}) {
+  const keyed = useRef(false);
+  return (
+    <NativeSelect
+      autoFocus
+      aria-label={label}
+      className="w-full"
+      value={draft}
+      onPointerDown={() => (keyed.current = false)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== "Tab" && e.key !== "Escape") {
+          keyed.current = true;
+        }
+      }}
+      onChange={(e) =>
+        keyed.current ? setDraft(e.target.value) : save(e.target.value)
+      }
+      data-cy={dataCy}
+    >
+      {options.map((option) => (
+        <NativeSelectOption key={option.value} value={option.value}>
+          {option.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
+}
+
 function ItemDetails({
   item,
   board,
@@ -96,24 +141,10 @@ function ItemDetails({
     : tr("form.inbox");
   const placeName =
     board.places.find((p) => p.id === item.placeId)?.name ?? tr("form.noPlace");
-  /** A dropdown editor that saves as soon as a value is picked. */
   const selectEditor =
     (label: string, options: { value: string; label: string }[], dataCy?: string) =>
-    ({ draft, save }: InlineEditor<string>) => (
-      <NativeSelect
-        autoFocus
-        aria-label={label}
-        className="w-full"
-        value={draft}
-        onChange={(e) => save(e.target.value)}
-        data-cy={dataCy}
-      >
-        {options.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+    (editor: InlineEditor<string>) => (
+      <SelectEditor {...editor} label={label} options={options} dataCy={dataCy} />
     );
 
   return (

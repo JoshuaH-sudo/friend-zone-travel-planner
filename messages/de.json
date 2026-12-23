@@ -931,6 +931,7 @@
       "defaultName": "Unbenanntes Board"
     },
     "inline": {
+      "saveError": "{field} konnte nicht gespeichert werden.",
       "edit": "{field} bearbeiten",
       "save": "Speichern",
       "cancel": "Abbrechen",

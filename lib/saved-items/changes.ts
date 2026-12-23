@@ -146,8 +146,11 @@ export function kindChanges(
   const dates = datesFor(kind, item.startDate ?? "", item.endDate ?? "");
   const priceBasis = basisFor(kind, item.priceBasis);
   if (kind === "flight") {
+    // As in the edit form, the flight starts from the dates in the old
+    // kind's shape: a stay's check-out becomes the return flight.
+    const old = datesFor(item.kind, item.startDate ?? "", item.endDate ?? "");
     const flight = flightFromDraft(
-      flightDraft(undefined, timezone, { start: dates.start, end: dates.end }),
+      flightDraft(undefined, timezone, { start: old.start, end: old.end }),
     );
     return { kind, priceBasis, ...flightChanges(flight, item, places) };
   }

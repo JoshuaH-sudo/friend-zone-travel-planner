@@ -91,11 +91,12 @@ describe("kindChanges", () => {
     );
     expect(changes.kind).toBe("flight");
     expect(changes.priceBasis).toBe("person");
-    expect(changes.flight?.outbound.depart).toBe("2027-03-10T12:00");
-    // As in the edit form, an end with a time is the outbound's arrival.
-    expect(changes.flight?.outbound.arrive).toBe("2027-03-14T12:00");
-    expect(changes.startDate).toBe("2027-03-10T12:00");
-    expect(changes.endDate).toBe("2027-03-14T12:00");
+    expect(changes.flight?.outbound.depart).toBe("2027-03-10");
+    // As in the edit form, a stay's check-out becomes the return flight.
+    expect(changes.flight?.outbound.arrive).toBeUndefined();
+    expect(changes.flight?.return?.depart).toBe("2027-03-14");
+    expect(changes.startDate).toBe("2027-03-10");
+    expect(changes.endDate).toBe("2027-03-14");
   });
 
   test("flight → stay drops the flight and keeps the days", () => {
