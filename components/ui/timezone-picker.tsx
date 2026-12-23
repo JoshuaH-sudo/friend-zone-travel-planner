@@ -117,12 +117,21 @@ interface TimezonePickerProps {
   onValueChange: (tz: string) => void;
   /** Optional CSS class for the trigger button. */
   className?: string;
+  /** Optional CSS class for the full label ("Europe/Amsterdam (GMT+1)"). */
+  labelClassName?: string;
+  /**
+   * When set, the trigger also renders the offset alone ("GMT+1") with this
+   * class, so a narrow layout can show it in place of the full label.
+   */
+  shortLabelClassName?: string;
 }
 
 export function TimezonePicker({
   value,
   onValueChange,
   className,
+  labelClassName,
+  shortLabelClassName,
 }: TimezonePickerProps) {
   const t = useTranslations("timezonePicker");
   const locale = useLocale();
@@ -184,23 +193,56 @@ export function TimezonePicker({
     });
   }, [filtered]);
 
-  // Display label for the trigger button
-  const displayLabel = useMemo(() => {
-    const entry = allTimezones.find((e) => e.tz === value);
-    return entry ? `${entry.label} (${entry.offset})` : value;
-  }, [value, allTimezones]);
+  // Name and offset for the trigger button
+  const selected = useMemo(
+    () => allTimezones.find((e) => e.tz === value),
+    [value, allTimezones],
+  );
+  const displayLabel = selected
+    ? `${selected.label} (${selected.offset})`
+    : value;
+  // A valid zone missing from the list (e.g. "UTC", or a legacy alias the
+  // browser resolved to) still gets its offset, not its whole name.
+  const shortLabel = useMemo(() => {
+    if (selected) return selected.offset;
+    if (!value) return value;
+    try {
+      new Intl.DateTimeFormat(locale, { timeZone: value });
+    } catch {
+      return value;
+    }
+    return getUtcOffset(value, locale);
+  }, [selected, value, locale]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("pickTimezoneAriaLabel")}
+        title={displayLabel}
         className={cn(
           "border-input data-placeholder:text-muted-foreground bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 min-w-0 items-center gap-1.5 truncate rounded-4xl border px-3 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
       >
-        <span className="truncate">{displayLabel}</span>
+        {/* Only the name truncates, so the offset always shows. */}
+        <span
+          className={cn("flex min-w-0", labelClassName)}
+          data-cy="timezone-label"
+        >
+          <span className="truncate">{selected?.label ?? value}</span>
+          {selected && (
+            <span className="shrink-0">{`\u00a0(${selected.offset})`}</span>
+          )}
+        </span>
+        {shortLabelClassName && (
+          <span
+            className={cn("truncate", shortLabelClassName)}
+            data-cy="timezone-short-label"
+          >
+            {shortLabel}
+          </span>
+        )}
       </button>
 
       <DialogContent className="flex max-w-sm flex-col gap-4 p-6 sm:max-w-lg">

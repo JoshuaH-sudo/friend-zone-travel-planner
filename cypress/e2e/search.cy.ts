@@ -778,7 +778,11 @@ describe("Saved stays", () => {
     paste(
       "https://www.rome2rio.com/map/Berlin/Wroc%C5%82aw?accom_comparison=true&route=Train",
     );
-    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+    cy.get("[data-cy=saved-stay-kind]").should(
+      "have.attr",
+      "data-kind",
+      "train",
+    );
   });
 
   it("changes a link's type by hand and keeps it after a reload", () => {
@@ -797,9 +801,17 @@ describe("Saved stays", () => {
     // A train has no nights to price.
     cy.get("[data-cy=saved-stay-edit-basis]").should("not.exist");
     cy.get("[data-cy=saved-stay-save]").click();
-    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+    cy.get("[data-cy=saved-stay-kind]").should(
+      "have.attr",
+      "data-kind",
+      "train",
+    );
     cy.reload();
-    cy.get("[data-cy=saved-stay-kind]").should("have.attr", "data-kind", "train");
+    cy.get("[data-cy=saved-stay-kind]").should(
+      "have.attr",
+      "data-kind",
+      "train",
+    );
   });
 
   it("groups links by type, stays first, and keeps the choice", () => {
@@ -828,6 +840,56 @@ describe("Saved stays", () => {
     cy.get("[data-cy=saved-stay-group]").should("have.length", 3);
   });
 
+  // The date gets the room first: the zone shortens to its offset, then
+  // moves under the date, and never covers it.
+  (
+    [
+      ["mobile", 320],
+      ["mobile", 375],
+      ["desktop", 1280],
+    ] as const
+  ).forEach(([viewport, width]) => {
+    it(`keeps a flight's date and time zone apart at ${width}px`, () => {
+      visit(viewport);
+      cy.viewport(width, 900);
+      paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
+      cy.get("[data-cy=saved-stay-edit]").click();
+      cy.get("[data-cy=flight-outbound-depart-zone] button").click();
+      cy.get("[role=dialog]").last().find("input").type("Europe/Amsterdam");
+      cy.get("[role=dialog]")
+        .last()
+        .contains("button", "Europe/Amsterdam")
+        .click();
+      cy.get("[data-cy=flight-outbound-depart]").then(($date) => {
+        cy.get("[data-cy=flight-outbound-depart-zone]").then(($zone) => {
+          const date = $date[0].getBoundingClientRect();
+          const zone = $zone[0].getBoundingClientRect();
+          const row = $date[0].parentElement!.getBoundingClientRect();
+          const root = $date[0].ownerDocument.documentElement;
+          const remWidth =
+            row.width / parseFloat(getComputedStyle(root).fontSize);
+          const stacked = zone.top >= date.bottom;
+          expect(stacked || zone.left >= date.right, "no overlap").to.equal(
+            true,
+          );
+          expect(stacked, "stacked below 20rem").to.equal(remWidth < 20);
+          const shortShown = remWidth >= 20 && remWidth < 28;
+          cy.get("[data-cy=flight-outbound-depart-zone]")
+            .find("[data-cy=timezone-short-label]")
+            .should(shortShown ? "be.visible" : "not.be.visible")
+            // Summer time makes it GMT+2.
+            .invoke("text")
+            .should("match", /^GMT\+[12]$/);
+          cy.get("[data-cy=flight-outbound-depart-zone]")
+            .find("[data-cy=timezone-label]")
+            .should(shortShown ? "not.be.visible" : "be.visible")
+            .invoke("text")
+            .should("match", /^Europe\/Amsterdam\s\(GMT\+[12]\)$/);
+        });
+      });
+    });
+  });
+
   it("saves a flight's times, time zones and stops, with its duration", () => {
     visit("mobile");
     paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
@@ -838,13 +900,20 @@ describe("Saved stays", () => {
       cy.get("[role=dialog]").last().find("input").type(name);
       cy.get("[role=dialog]").last().contains("button", name).click();
     };
-    cy.get("[data-cy=flight-outbound-depart] input").type(`${year}-06-10T10:00`);
+    cy.get("[data-cy=flight-outbound-depart] input").type(
+      `${year}-06-10T10:00`,
+    );
     zone("flight-outbound-depart-zone", "Europe/London");
-    cy.get("[data-cy=flight-outbound-arrive] input").type(`${year}-06-10T13:00`);
+    cy.get("[data-cy=flight-outbound-arrive] input").type(
+      `${year}-06-10T13:00`,
+    );
     zone("flight-outbound-arrive-zone", "America/New York");
     // London to New York is 8 hours, not the 3 the clocks show. June keeps
     // both sides on summer time, whatever the year.
-    cy.get("[data-cy=flight-outbound-duration]").should("contain.text", "8h 00m");
+    cy.get("[data-cy=flight-outbound-duration]").should(
+      "contain.text",
+      "8h 00m",
+    );
     cy.get("[data-cy=flight-outbound-stops]").select("Direct");
 
     // The return starts in the outbound's zones, swapped.
@@ -884,7 +953,10 @@ describe("Saved stays", () => {
     cy.get("[data-cy=search-origin-input]").type("Potsdam{esc}");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
     cy.get("[data-cy=search-destination-input]").type("Wien{esc}");
-    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "VIE");
+    cy.get("[data-cy=search-destinationCode-input]").should(
+      "have.value",
+      "VIE",
+    );
 
     paste("https://www.google.com/travel/flights/s/qTVQYfHYDwpnk4oJ8");
     cy.get("[data-cy=flight-summary-outbound]").should(
@@ -908,7 +980,10 @@ describe("Saved stays", () => {
       .closest("[data-cy=saved-stay-card]")
       .find("[data-cy=saved-stay-edit]")
       .click();
-    cy.get("[data-cy=flight-outbound-fromPlace]").should("have.value", "Potsdam");
+    cy.get("[data-cy=flight-outbound-fromPlace]").should(
+      "have.value",
+      "Potsdam",
+    );
     cy.get("[data-cy=flight-outbound-from]").should("have.value", "BER");
     cy.get("[data-cy=flight-outbound-toPlace]").should("have.value", "Wien");
     cy.get("[data-cy=flight-outbound-to]").should("have.value", "VIE");
@@ -941,8 +1016,9 @@ describe("Saved stays", () => {
       "contain.text",
       "booking.com",
     );
-    cy.get('[data-cy=saved-stay-group][data-destination="No destination"]')
-      .should("contain.text", "airbnb.com");
+    cy.get(
+      '[data-cy=saved-stay-group][data-destination="No destination"]',
+    ).should("contain.text", "airbnb.com");
   });
 
   it("flags an arrival before the departure", () => {
@@ -953,8 +1029,12 @@ describe("Saved stays", () => {
       "contain.text",
       "Set both times",
     );
-    cy.get("[data-cy=flight-outbound-depart] input").type(`${year}-03-10T10:00`);
-    cy.get("[data-cy=flight-outbound-arrive] input").type(`${year}-03-10T09:00`);
+    cy.get("[data-cy=flight-outbound-depart] input").type(
+      `${year}-03-10T10:00`,
+    );
+    cy.get("[data-cy=flight-outbound-arrive] input").type(
+      `${year}-03-10T09:00`,
+    );
     cy.get("[data-cy=flight-outbound-duration]").should(
       "contain.text",
       "Arrives before it departs",
@@ -1453,7 +1533,10 @@ describe("Use a saved link in the search", () => {
     // Once the airport list has loaded, the link's codes are still there.
     cy.get("[data-cy=search-destinationCode-note]").should("be.visible");
     cy.get("[data-cy=search-originCode-input]").should("have.value", "BER");
-    cy.get("[data-cy=search-destinationCode-input]").should("have.value", "LIS");
+    cy.get("[data-cy=search-destinationCode-input]").should(
+      "have.value",
+      "LIS",
+    );
     // One way: only the departure day, in the native date input on mobile.
     cy.get("[data-cy=search-departure-input]").should("have.value", day(10));
   });

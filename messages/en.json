@@ -486,6 +486,7 @@
     "boardDescription": "This adds a copy of the board and its saved items to your Library."
   },
   "search": {
+    "swapPlaces": "Swap From and To",
     "eyebrow": "Research",
     "title": "Find stays and flights",
     "description": "Fill in your trip details once and open ready-to-go searches on popular booking and flight sites.",
@@ -987,6 +988,7 @@
     },
     "noMatches": "No matching places. You can still use what you typed.",
     "addToBoard": "Add “{name}” to places",
+    "addButtonTooltip": "Add “{name}” to this board's places",
     "listLabel": "Suggested places",
     "attribution": "City data: <link>GeoNames</link> (CC BY 4.0)"
   },

@@ -255,6 +255,10 @@ export function BoardSearch({
       });
   };
 
+  // A full board can't take more places, so fields stop offering to add one.
+  const onCreatePlace =
+    places.length < BOARD_MAX_PLACES ? createPlace : undefined;
+
   return (
     <SearchDatesProvider storageKey={`fzt-search-dates:${board.id}`}>
       <div
@@ -276,7 +280,12 @@ export function BoardSearch({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SavedStaysList source={{ ...source, createPlace }} />
+            <SavedStaysList
+              source={{
+                ...source,
+                createPlace: onCreatePlace,
+              }}
+            />
           </CardContent>
         </Card>
 
@@ -297,9 +306,7 @@ export function BoardSearch({
               savedCodeFor={savedCodeFor}
               onCodeChosen={saveAirportCode}
               boardPlaces={boardPlaceNames}
-              onCreatePlace={
-                places.length < BOARD_MAX_PLACES ? createPlace : undefined
-              }
+              onCreatePlace={onCreatePlace}
               onPlaceTextChange={(which, value) => {
                 // Saved stays follow the destination, not the origin.
                 if (which === "destination") setDestination(value);

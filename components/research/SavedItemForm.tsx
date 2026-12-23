@@ -372,7 +372,11 @@ export function SavedItemForm({
                 <FlightFields
                   idPrefix={id("flight")}
                   places={board?.places}
-                  onCreatePlace={board ? createPlace : undefined}
+                  onCreatePlace={
+                    board && board.places.length < BOARD_MAX_PLACES
+                      ? createPlace
+                      : undefined
+                  }
                   value={draft.flight}
                   onChange={(flight) => set("flight", flight)}
                 />

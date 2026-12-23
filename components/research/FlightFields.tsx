@@ -200,21 +200,33 @@ function LegFields({
         <Label htmlFor={id(which)} className="text-xs">
           {t(which === "depart" ? "departure" : "arrival")}
         </Label>
-        <div className="flex flex-wrap gap-2">
-          <div className="min-w-0 flex-1" data-cy={cy(which)}>
-            <DateTimePicker
-              id={id(which)}
-              value={leg[which] || undefined}
-              onChange={set(which)}
-              placeholder={t(which === "depart" ? "departure" : "arrival")}
-            />
-          </div>
-          <div
-            className="min-w-0"
-            title={t(which === "depart" ? "departureZone" : "arrivalZone")}
-            data-cy={cy(`${which}-zone`)}
-          >
-            <TimezonePicker value={leg[zone]} onValueChange={set(zone)} />
+        {/* The row's own width picks the layout (it also sits in narrow
+            columns on wide screens): stacked with the full zone name, then
+            side by side with just the offset, then the full name again. The
+            date always gets the room first. */}
+        <div className="@container/time">
+          <div className="flex flex-col gap-2 @xs/time:flex-row">
+            <div className="min-w-0 @xs/time:flex-1" data-cy={cy(which)}>
+              <DateTimePicker
+                id={id(which)}
+                value={leg[which] || undefined}
+                onChange={set(which)}
+                placeholder={t(which === "depart" ? "departure" : "arrival")}
+              />
+            </div>
+            <div
+              className="min-w-0 @xs/time:max-w-1/2 @xs/time:shrink-0"
+              title={t(which === "depart" ? "departureZone" : "arrivalZone")}
+              data-cy={cy(`${which}-zone`)}
+            >
+              <TimezonePicker
+                value={leg[zone]}
+                onValueChange={set(zone)}
+                className="w-full"
+                labelClassName="@xs/time:hidden @md/time:flex"
+                shortLabelClassName="hidden @xs/time:inline @md/time:hidden"
+              />
+            </div>
           </div>
         </div>
       </div>

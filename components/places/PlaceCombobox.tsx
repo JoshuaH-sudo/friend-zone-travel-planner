@@ -10,6 +10,11 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Check, Clock, MapPin, Plus, Route } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import {
+  TooltipContent,
+  TooltipRoot,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   cityLabels,
@@ -23,6 +28,7 @@ import {
   type OwnPlaceGroup,
 } from "@/lib/places/match";
 import { normalise } from "@/lib/places/normalise";
+import { samePlace } from "@/lib/saved-items/place";
 import { addRecentPlace, getRecentPlaces } from "@/lib/places/recent";
 import type { PlaceRef } from "@/lib/places/types";
 import { useCityIndex } from "@/lib/places/useCityIndex";
@@ -91,6 +97,8 @@ export function PlaceCombobox({
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
+  // The add button shows only while the field is in use.
+  const [focused, setFocused] = useState(false);
   // Until the user types, list their own places as a picker.
   const [filtering, setFiltering] = useState(false);
   // City data starts loading on first focus, and retries on later ones.
@@ -117,6 +125,13 @@ export function PlaceCombobox({
     return typed ? matchOwnPlaces(unique, query) : unique;
   }, [ownPlaces, recent, typed, query]);
 
+  // Text that isn't a board place yet can be added as one. Matched like the
+  // add handlers do ("Lisbon, Portugal" is Lisbon), so adding never no-ops.
+  const canCreate =
+    !!onCreate &&
+    query !== "" &&
+    !ownPlaces.some((p) => p.group === "board" && samePlace(p.label, query));
+
   const options: Option[] = useMemo(() => {
     const list: Option[] = [];
     for (const group of ["board", "stop", "recent"] as const) {
@@ -136,14 +151,9 @@ export function PlaceCombobox({
         list.push({ kind: "city", match, label: labels[i] }),
       );
     }
-    const onBoard = ownPlaces.some(
-      (p) => p.group === "board" && normalise(p.label) === normalise(query),
-    );
-    if (onCreate && query && !onBoard) {
-      list.push({ kind: "create", name: query });
-    }
+    if (canCreate) list.push({ kind: "create", name: query });
     return list;
-  }, [own, typed, cities, query, locale, ownPlaces, onCreate]);
+  }, [own, typed, cities, query, locale, canCreate]);
 
   const active = Math.min(highlighted, Math.max(options.length - 1, 0));
   const showsCities = options.some((o) => o.kind === "city");
@@ -152,7 +162,8 @@ export function PlaceCombobox({
     if (option.kind === "create") {
       onCreate?.(option.name);
       field.onChange(option.name);
-      onPlaceChange(undefined);
+      // Keep a picked city's coordinates when its text is what's added.
+      if (place?.label !== option.name) onPlaceChange(undefined);
     } else if (option.kind === "own") {
       field.onChange(option.own.label);
       onPlaceChange(option.own.place);
@@ -189,6 +200,7 @@ export function PlaceCombobox({
   };
 
   const showList = open && (options.length > 0 || typed);
+  const showAdd = canCreate && focused;
 
   return (
     <div className="relative">
@@ -210,7 +222,7 @@ export function PlaceCombobox({
         aria-required={field.required ?? true}
         placeholder={field.placeholder}
         aria-invalid={field.invalid ? true : undefined}
-        className="pl-9"
+        className={cn("pl-9", showAdd && "pr-10")}
         value={field.value}
         onChange={(e) => {
           const text = e.target.value;
@@ -222,12 +234,14 @@ export function PlaceCombobox({
           setOpen(true);
         }}
         onFocus={() => {
+          setFocused(true);
           setRecent(getRecentPlaces());
           setFocusCount((n) => n + 1);
           setOpen(true);
         }}
         onClick={() => setOpen(true)}
         onBlur={() => {
+          setFocused(false);
           setOpen(false);
           setFiltering(false);
           field.onBlur();
@@ -236,6 +250,28 @@ export function PlaceCombobox({
         data-cy={field["data-cy"] ?? `search-${field.name}-input`}
         data-place={place ? `${place.lat},${place.lng}` : undefined}
       />
+      {showAdd && (
+        <TooltipRoot>
+          <TooltipTrigger
+            type="button"
+            // Pointer only: keyboard users add from the list's last row,
+            // and a focused button would vanish (and drop focus) on add.
+            tabIndex={-1}
+            aria-label={t("addButtonTooltip", { name: query })}
+            className="text-primary hover:bg-muted focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+            // Keep focus in the input so its blur doesn't reset the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => choose({ kind: "create", name: query })}
+            data-cy={`${field.name}-create-button`}
+          >
+            <Plus className="size-4" aria-hidden />
+          </TooltipTrigger>
+          {/* Long typed names wrap within the tooltip's max width. */}
+          <TooltipContent className="break-words">
+            {t("addButtonTooltip", { name: query })}
+          </TooltipContent>
+        </TooltipRoot>
+      )}
       {showList && (
         <div
           className="bg-popover text-popover-foreground ring-foreground/5 absolute z-50 mt-1.5 w-full overflow-hidden rounded-2xl shadow-2xl ring-1"

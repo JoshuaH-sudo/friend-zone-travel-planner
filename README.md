@@ -49,25 +49,26 @@ If it finds something:
 
 ## Automatic review and merge
 
-When a pull request is opened as ready for review, or a draft is marked ready, the `claude-pr-review` workflow runs these steps on the PR, in order:
+When a Claude Code session in this repo opens a pull request (`gh pr create`) or marks one ready (`gh pr ready`), a `PostToolUse` hook (`scripts/claude/pr-review-hook.sh`, registered in `.claude/settings.json`) tells it to run one review pass on the branch:
 
 1. **`/simplify`** looks for duplicated code, missed reuse of existing helpers and other quality fixes (see the "Reuse before you add" rule in `AGENTS.md`). Its fixes are pushed as a `chore: apply /simplify review` commit.
-2. **`/code-review --fix`** reviews the PR, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
-3. **Merge gate** (`scripts/ci/pr-merge-gate.sh`): it squash-merges the PR when both passes succeeded, the review left no unresolved findings, and every check on the latest commit is green. It re-runs gitleaks on bot commits itself.
+2. **`/code-review medium --fix`** reviews the branch, including the `/simplify` commit, for bugs and fixes the ones it is confident about. Its fixes are pushed as a `fix: apply /code-review findings` commit.
+3. **Record** the result: `scripts/claude/pr-review-hook.sh --done --unresolved <n> [--hold "<reason>"]…`, with the number of real bugs left unfixed and one reason per owner-approval rule that applies.
+4. **Merge**: `scripts/claude/pr-merge.sh` squash-merges the PR when it's ready for review (not a draft), the recorded review covers its latest commit and left 0 unfixed bugs, no owner-approval rule applies, and every other check (gitleaks, Vercel…) has passed. It waits for the checks for up to 20 minutes. Otherwise it doesn't merge, and it comments why on the PR.
 
-Each Claude pass keeps a fix only if lint and unit tests still pass, and leaves a summary comment.
+Each pass keeps a fix only if the unit tests still pass. There is no second review loop: the hook doesn't review again while the only new commits are these review fixes. When a reviewed draft is marked ready later, the hook asks only for the merge step.
 
-The gate never merges these. Instead it labels the PR `needs-owner-approval` and @mentions the repo owner:
+These always need the owner to merge by hand. The PR gets the `needs-owner-approval` label and a comment @mentioning the owner:
 
-- **Migrations that drop or rename data.** This includes any RxDB schema version bump or `migrationStrategies` change: they run once in users' browsers and a revert doesn't undo them.
+- **Migrations that drop or rename data.** This includes any RxDB schema version bump or `migrationStrategies` change: they run once in users' browsers, and a revert doesn't undo them.
 - **Irreversible effects**, such as sending messages, deleting or overwriting data, or external or infrastructure changes.
 - **No verified rollback**: changes where reverting the merge wouldn't fully restore the previous behaviour and data.
 
-If anything else stops it (failed checks, a timeout, conflicts, new pushes, or a step error), it doesn't merge and comments why.
+The session flags these, and `pr-merge.sh` also checks the diff itself for RxDB schema or migration changes, SQL `DROP`/`RENAME`/`TRUNCATE`, and files in `migrations/` or `supabase/`.
 
-- It runs once per PR, not on later pushes. Drafts and fork PRs are skipped. To merge by hand, keep the PR as a draft.
-- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (create it with `claude setup-token`). Without it, the job is skipped with a notice and nothing is merged.
-- To try the gate locally without changing anything: `DRY_RUN=1 PR_NUMBER=… BASE_REF=main HEAD_REF=… OWNER=… SIMPLIFY_OUTCOME=success REVIEW_OUTCOME=success REVIEW_JSON='{…}' scripts/ci/pr-merge-gate.sh`.
+- PRs opened another way (GitHub web page, Copilot, other tools) get no automatic review or merge.
+- Set `CLAUDE_PR_REVIEW_HOOK=off` to skip the hook for a session. Keep a PR as a draft to stop it merging. The scripts need `jq` and `gh`.
+- `DRY_RUN=1 scripts/claude/pr-merge.sh` shows what it would do without labelling, commenting or merging.
 
 ## Data sources
 
